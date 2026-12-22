@@ -2,7 +2,8 @@
 
 | Place | Who can read it |
 |---|---|
-| `ENV` in the Dockerfile or `-e` at run time | Anyone who can pull the image (`docker inspect`), see the container config, or read `/proc/<pid>/environ` |
+| `ENV` in the Dockerfile | Anyone who can pull the image (`docker inspect`, `docker history`), plus everyone below |
+| `-e` / `env:` at run time | Not in the image, but anyone who can see the container or pod config (`docker inspect`, `kubectl get pod -o yaml`) or read `/proc/<pid>/environ` |
 | `ARG` build arguments | Anyone with the image (`docker history` shows them) |
 | A file copied in, even if deleted later | Anyone with the image (module 2) |
 | Logs and crash dumps | Whoever reads the logging system, often many people |

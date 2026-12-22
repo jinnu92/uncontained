@@ -16,8 +16,8 @@
   },
   {
     "title": "Clone as gitops-dev (terminal 2)",
-    "cmd": "GITEA_PASS='<gitops-dev password from lab step 4>'\nrm -rf /tmp/gitops-team-web\ngit clone -q -c credential.helper= \"http://gitops-dev:$GITEA_PASS@127.0.0.1:3001/gitops-fleet/team-web.git\" /tmp/gitops-team-web\ngit -C /tmp/gitops-team-web log --oneline",
-    "explain": "Use the gitops-dev login given in lab step 4. `Authentication failed` means a wrong password; `Connection refused` means the tunnel in terminal 1 stopped."
+    "cmd": "read -rs -p 'gitops-dev password: ' DEV_PASS; echo; export DEV_PASS\nrm -rf /tmp/gitops-team-web\ngit clone -q -c credential.helper= -c credential.helper='!f() { echo username=gitops-dev; echo \"password=$DEV_PASS\"; }; f' http://127.0.0.1:3001/gitops-fleet/team-web.git /tmp/gitops-team-web\ngit -C /tmp/gitops-team-web log --oneline",
+    "explain": "Type the gitops-dev password from `lab/platform/README.md` at the prompt (lab step 4). `Authentication failed` means a wrong password; `Connection refused` means the tunnel in terminal 1 stopped."
   },
   {
     "title": "Commit and push a Job into gitops-vault",
@@ -36,11 +36,11 @@
   },
   {
     "title": "Argo CD review and the fixes",
-    "explain": "Work through lab steps 9–16: the default AppProject allows any repo, destination and kind; Fix 1 sets `serviceAccountName: gitops-team-deployer` on the Kustomization (the same commit then fails with `Forbidden`), Fix 2 a dedicated AppProject, Fix 3 branch protection with signed commits. The Argo CD steps use the admin password in a shell variable only: never print it or put it in a report."
+    "explain": "Work through lab steps 10–17: the default AppProject allows any repo, destination and kind; Fix 1 sets `serviceAccountName: gitops-team-deployer` on the Kustomization (the same commit then fails with `Forbidden`), Fix 2 a dedicated AppProject, Fix 3 branch protection with signed commits. The Argo CD steps use the admin password in a shell variable only: never print it or put it in a report."
   },
   {
     "title": "Put the lab back",
     "cmd": "./setup.sh --scenario k8s-14-gitops-attack-paths-flux-and-argo-cd\nrm -rf /tmp/gitops-team-web",
-    "explain": "Resets Flux, Argo CD and Gitea in one go (lab step 17 does the same by hand) and deletes the clone, whose `.git/config` stores the password. Stop both port-forwards with Ctrl-C."
+    "explain": "Resets Flux, Argo CD and Gitea in one go (lab step 18 does the same by hand) and deletes the clone (its `.git/config` holds only the credential helper, not the password). Stop both port-forwards with Ctrl-C."
   }
 ]

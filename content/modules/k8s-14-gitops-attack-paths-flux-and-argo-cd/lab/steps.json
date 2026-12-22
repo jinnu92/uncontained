@@ -18,16 +18,22 @@
     "why": "Bound to 127.0.0.1 only, so nothing else on your network can reach the lab's Git server."
   },
   {
+    "title": "Load the lab passwords (second terminal)",
+    "cmd": "read -rs -p 'gitops-dev password: ' DEV_PASS; echo\nread -rs -p 'lab-admin password: ' ADMIN_PASS; echo\nexport DEV_PASS ADMIN_PASS",
+    "see": "Two hidden prompts. The lab accounts and their passwords are listed in `lab/platform/README.md`.",
+    "why": "Typing a password at a hidden prompt keeps it out of the commands, your shell history and `.git/config`. Keep the same habit on real engagements: handle credentials by reference, never paste them into notes or commands."
+  },
+  {
     "title": "As gitops-dev: what does Git let you do?",
-    "cmd": "curl -s -u gitops-dev:gitops-dev-pass http://127.0.0.1:3001/api/v1/repos/gitops-fleet/team-web/branches/main | grep -oE '\"(verified|protected|required_approvals|user_can_push)\":[a-z0-9]+'\ncurl -s -o /dev/null -w '%{http_code}\\n' -u gitops-dev:gitops-dev-pass http://127.0.0.1:3001/api/v1/repos/gitops-fleet/platform-addons",
+    "cmd": "curl -s -u \"gitops-dev:$DEV_PASS\" http://127.0.0.1:3001/api/v1/repos/gitops-fleet/team-web/branches/main | grep -oE '\"(verified|protected|required_approvals|user_can_push)\":[a-z0-9]+'\ncurl -s -o /dev/null -w '%{http_code}\\n' -u \"gitops-dev:$DEV_PASS\" http://127.0.0.1:3001/api/v1/repos/gitops-fleet/platform-addons",
     "see": "`\"verified\":false`, `\"protected\":false`, `\"required_approvals\":0`, `\"user_can_push\":true`, then `404` for platform-addons.",
     "why": "gitops-dev can push straight to the branch Flux deploys, with no review and no signature. The 404 shows the account is limited to one repository: that is the access a real developer, or a stolen developer token, has."
   },
   {
     "title": "Clone the repository as gitops-dev",
-    "cmd": "rm -rf /tmp/gitops-team-web\ngit clone -q -c credential.helper= http://gitops-dev:gitops-dev-pass@127.0.0.1:3001/gitops-fleet/team-web.git /tmp/gitops-team-web\ngit -C /tmp/gitops-team-web log --oneline\nfind /tmp/gitops-team-web/apps -type f",
+    "cmd": "rm -rf /tmp/gitops-team-web\ngit clone -q -c credential.helper= -c credential.helper='!f() { echo username=gitops-dev; echo \"password=$DEV_PASS\"; }; f' http://127.0.0.1:3001/gitops-fleet/team-web.git /tmp/gitops-team-web\ngit -C /tmp/gitops-team-web log --oneline\nfind /tmp/gitops-team-web/apps -type f",
     "see": "`ba1de61 team-web: initial manifests` and the two files under `apps/web/`.",
-    "why": "No `kustomization.yaml` in `apps/`, so Flux applies every manifest it finds there. Note that the clone URL stores the password in `.git/config`: the clean-up step deletes the folder."
+    "why": "No `kustomization.yaml` in `apps/`, so Flux applies every manifest it finds there. The clone stores a credential helper that reads `$DEV_PASS` from your shell, so the password itself is never written to `.git/config`."
   },
   {
     "title": "Commit a Job into gitops-vault",
@@ -91,13 +97,13 @@
   },
   {
     "title": "Fix 3: protect main and require signed commits",
-    "cmd": "curl -s -o /dev/null -w '%{http_code}\\n' -u lab-admin:lab-admin-pass -H 'Content-Type: application/json' -X POST http://127.0.0.1:3001/api/v1/repos/gitops-fleet/team-web/branch_protections -d '{\"rule_name\":\"main\",\"enable_push\":false,\"required_approvals\":1,\"require_signed_commits\":true}'\necho \"# test\" >> /tmp/gitops-team-web/README.md\ngit -C /tmp/gitops-team-web -c user.name=gitops-dev -c user.email=gitops-dev@lab.invalid commit -qam \"docs: test push to main\"\ngit -C /tmp/gitops-team-web push origin main 2>&1 | grep -E 'protected|rejected'\ngit -C /tmp/gitops-team-web reset -q --hard HEAD~1",
+    "cmd": "curl -s -o /dev/null -w '%{http_code}\\n' -u \"lab-admin:$ADMIN_PASS\" -H 'Content-Type: application/json' -X POST http://127.0.0.1:3001/api/v1/repos/gitops-fleet/team-web/branch_protections -d '{\"rule_name\":\"main\",\"enable_push\":false,\"required_approvals\":1,\"require_signed_commits\":true}'\necho \"# test\" >> /tmp/gitops-team-web/README.md\ngit -C /tmp/gitops-team-web -c user.name=gitops-dev -c user.email=gitops-dev@lab.invalid commit -qam \"docs: test push to main\"\ngit -C /tmp/gitops-team-web push origin main 2>&1 | grep -E 'protected|rejected'\ngit -C /tmp/gitops-team-web reset -q --hard HEAD~1",
     "see": "`201`, then `remote: error: Branch main is protected from unverified commit ...` and `! [remote rejected] main -> main (pre-receive hook declined)`.",
     "why": "gitops-dev can still propose changes, but a reviewer and a signing key now stand between a push and the cluster. On the cluster side, Flux's `.spec.verify` refuses unsigned commits too."
   },
   {
     "title": "Put the lab back",
-    "cmd": "curl -s -o /dev/null -w '%{http_code}\\n' -u lab-admin:lab-admin-pass -X DELETE http://127.0.0.1:3001/api/v1/repos/gitops-fleet/team-web/branch_protections/main\nkubectl -n gitops-team patch kustomization team-web --type=json -p '[{\"op\":\"remove\",\"path\":\"/spec/serviceAccountName\"}]'\nkubectl -n argocd delete application gitops-probe\nkubectl -n argocd delete appproject gitops-team\ngit -C /tmp/gitops-team-web rm -q apps/web/gitops-proof.yaml\ngit -C /tmp/gitops-team-web -c user.name=gitops-dev -c user.email=gitops-dev@lab.invalid commit -q -m \"web: remove proof job\"\ngit -C /tmp/gitops-team-web push -q origin main\nkubectl -n gitops-vault wait --for=delete job/gitops-proof --timeout=180s\nrm -rf /tmp/gitops-team-web",
+    "cmd": "curl -s -o /dev/null -w '%{http_code}\\n' -u \"lab-admin:$ADMIN_PASS\" -X DELETE http://127.0.0.1:3001/api/v1/repos/gitops-fleet/team-web/branch_protections/main\nkubectl -n gitops-team patch kustomization team-web --type=json -p '[{\"op\":\"remove\",\"path\":\"/spec/serviceAccountName\"}]'\nkubectl -n argocd delete application gitops-probe\nkubectl -n argocd delete appproject gitops-team\ngit -C /tmp/gitops-team-web rm -q apps/web/gitops-proof.yaml\ngit -C /tmp/gitops-team-web -c user.name=gitops-dev -c user.email=gitops-dev@lab.invalid commit -q -m \"web: remove proof job\"\ngit -C /tmp/gitops-team-web push -q origin main\nkubectl -n gitops-vault wait --for=delete job/gitops-proof --timeout=180s\nrm -rf /tmp/gitops-team-web",
     "see": "`204`, `patched`, both Argo CD objects `deleted`, then `job.batch/gitops-proof condition met` once Flux prunes the Job.",
     "why": "Undo the fixes so the next learner gets the vulnerable lab. Stop both port-forwards with Ctrl-C. `./setup.sh --scenario k8s-14-gitops-attack-paths-flux-and-argo-cd` also resets everything."
   }

@@ -4,6 +4,108 @@ Theory is on this side: read it, check the keywords, then answer the questions. 
 
 </Callout>
 
+## How Kubernetes decides "may you do this?"
+
+Every request to the API server is first **authenticated** (who are you?) and then **authorized** (may you do this?). In almost every cluster the authorizer that matters is **RBAC**, Role-Based Access Control. It works like access control in a web app: permissions are grouped into roles, and roles are handed to identities.
+
+RBAC only **adds** permissions. There are no deny rules: an identity can do something if **any** of its bindings allows it. So when you ask "what can this identity do?", you have to collect every binding that names it, directly or through a group.
+
+## Subjects: who gets permissions
+
+A binding grants a role to one or more **subjects**:
+
+- **Users**: people (or tools) that log in with a client certificate, an OIDC token or similar. Kubernetes has no User object; the name comes from the credential.
+- **Groups**: also come from the credential (a certificate's organisation field, an OIDC group claim). Binding a role to a group grants it to everyone in that group.
+- **ServiceAccounts**: identities for software running in pods. They are real objects that live in a namespace, and their full user name is `system:serviceaccount:<namespace>:<name>`. Every namespace has one called `default`, which a pod uses if it names no other.
+
+## Roles, ClusterRoles and their bindings
+
+A role is a list of **rules**. Each rule names API groups, **resources** and **verbs**. A role on its own grants nothing; a **binding** connects it to subjects.
+
+- A **Role** lives in one namespace and can only describe permissions in that namespace.
+- A **ClusterRole** is cluster-wide. It can describe namespaced resources (pods, secrets) as well as cluster-level ones (nodes, namespaces).
+- A **RoleBinding** lives in one namespace and grants its role **only in that namespace**.
+- A **ClusterRoleBinding** grants a ClusterRole **in every namespace and on cluster-level resources**.
+
+The binding decides the scope, not the role:
+
+| Role kind | Bound by | Result |
+|---|---|---|
+| Role | RoleBinding (same namespace) | Permissions in that one namespace |
+| ClusterRole | RoleBinding | The ClusterRole's permissions, but only in the RoleBinding's namespace |
+| ClusterRole | ClusterRoleBinding | The permissions everywhere in the cluster |
+| Role | ClusterRoleBinding | Not possible: a ClusterRoleBinding can only reference a ClusterRole |
+
+The second row is common and useful: a team defines one ClusterRole such as `app-deployer` and grants it per namespace with RoleBindings. When you read it, do not panic at the word "Cluster"; check the binding kind.
+
+## Verbs, resources and wildcards
+
+Verbs are the actions: `get`, `list`, `watch`, `create`, `update`, `patch`, `delete`, `deletecollection`, plus special ones such as `bind`, `escalate` and `impersonate`. Resources are what they apply to (`pods`, `secrets`, `configmaps`), and **subresources** are separate entries: `pods/exec` (run commands in a pod) is not covered by permissions on `pods`, and is used with `create`.
+
+Two details turn innocent-looking rules into findings:
+
+- **`get` and `list` on `secrets` return the values**, not just the names. `list` returns every Secret in scope, data included, so "may list secrets" is "may read every secret".
+- **`*` means everything**, including Secrets, subresources and resource types added later. A role called "secret-reader" with `resources: ["*"]` reads far more than secrets. In `verbs`, `*` includes `bind`, `escalate` and `impersonate`.
+
+<Compare>
+
+```yaml title="Over-broad: every resource in the namespace"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: config-reader
+  namespace: shop
+rules:
+  - apiGroups: ["*"]
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+```
+
+```yaml title="Least privilege: one named ConfigMap"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: config-reader
+  namespace: shop
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["shop-settings"]
+    verbs: ["get"]
+```
+
+</Compare>
+
+The first role also reads every Secret in `shop`. The second reads one ConfigMap and nothing else. (`resourceNames` cannot restrict `create`, because the new object's name is not known when the request is checked.)
+
+## The master keys: `cluster-admin` and `system:masters`
+
+`cluster-admin` is a built-in ClusterRole with `*` on everything. Bound with a ClusterRoleBinding, it owns the cluster: every Secret, every node through privileged pods, and the RBAC rules themselves. Kubernetes binds it to a few system identities; every other holder needs a business reason.
+
+The group `system:masters` is stronger still. Its members skip authorization entirely, so no RBAC change can limit them, and a client certificate in that group stays valid until it expires or the cluster's certificate authority is replaced. Treat any credential in that group, outside break-glass use, as a finding.
+
+The other built-in user-facing ClusterRoles are `admin`, `edit` and `view`. `view` cannot read Secrets; `edit` and `admin` can, and can create pods, which is worth remembering when someone says "they only have edit".
+
+## Two questions, two directions
+
+**"Who can do X?"** (who has cluster-admin, who can read secrets in `payments`): start from the bindings. `kubectl get clusterrolebindings -o wide` and `kubectl get rolebindings -A -o wide` show each binding's role next to its users, groups and ServiceAccounts. Then read the roles that look powerful with `kubectl get clusterrole <name> -o yaml`.
+
+**"What can Y do?"**: ask the API server.
+
+```bash title="Every permission of one ServiceAccount in one namespace"
+kubectl auth can-i --list -n shop --as=system:serviceaccount:shop:web
+```
+
+```bash title="One precise question: yes or no"
+kubectl auth can-i list secrets -n shop --as=system:serviceaccount:shop:web
+```
+
+`--as` makes kubectl **impersonate** that identity, so the account you run it from needs the `impersonate` verb on that user or ServiceAccount. Admins have it; a read-only auditor account usually does not, and then `can-i --as` fails. In that case you answer the same question by hand from the Role and Binding YAML. Without `--as`, `can-i` answers for yourself and needs no extra rights.
+
+## From permission to risk: which pods use the identity?
+
+A powerful ServiceAccount is a dormant key until a pod uses it. Each pod names its ServiceAccount in `spec.serviceAccountName`, and by default the account's token is mounted inside the pod. So list pods with that field, and ask of each one: can an attacker reach this pod (a web app, a NodePort, a shared namespace)? A cluster-admin ServiceAccount used by an internet-facing pod is critical; the same account used by nothing is still a finding, but a smaller one.
+
 ## What you will do
 
 1. Who has cluster-admin?

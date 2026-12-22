@@ -4,6 +4,77 @@ Theory is on this side: read it, check the keywords, then answer the questions. 
 
 </Callout>
 
+## Why recon comes first
+
+Every assessment starts with a map. Before you can say "this pod is over-privileged" or "this Service should not be public", you need to know what exists: which servers, which teams' namespaces, which applications, and which of them can be reached from outside. Recon is that map. It also sets the scope of your later findings: you can only test what you have found.
+
+## The context gate
+
+`kubectl` has no idea which cluster you "mean". It reads a **kubeconfig** file (by default `~/.kube/config`, or the files named in the `KUBECONFIG` variable). A kubeconfig can hold many clusters and many sets of credentials; a **context** pairs one cluster with one user, and the file's **current context** decides where every command goes.
+
+So the first command of every session is:
+
+```bash title="Which cluster will my next command hit?"
+kubectl config current-context
+```
+
+If it does not print the name you expect, stop and fix it before you type anything else. Running even a read-only command against the wrong client is a scope breach; running a change there is an incident. Two habits help: one terminal per engagement with `KUBECONFIG` set to that client's file only, and a glance at the context name before any command that changes something.
+
+## What you inventory
+
+Kubernetes describes everything as **resources** of a given **kind**. On day one you list the kinds below, across all namespaces (`-A`) and with extra columns (`-o wide`) where they help.
+
+| Kind | What it is | What it tells an assessor |
+|---|---|---|
+| Node | One server in the cluster | Operating system, kernel and container runtime versions to compare with patch levels; internal IPs; which nodes are control plane |
+| Namespace | A named section for a team or app | How the cluster is divided, and where permissions, quotas and network rules are probably set; your scope is often one namespace |
+| Pod | One or more containers running together | What actually runs, on which node, with how many containers (`READY 2/2`) |
+| Deployment | Keeps N identical pods running | The long-running applications; the pod template shows images, ServiceAccount and security settings |
+| DaemonSet | One pod on every node (or a chosen set) | Node agents: logging, monitoring, networking. They often run privileged or mount host paths, so one compromise reaches every node |
+| StatefulSet | Pods with stable names and their own storage | Databases and queues: where the data lives |
+| Job / CronJob | A pod that runs a task to the end, once or on a schedule | Backups, migrations, data copies: often given powerful credentials, rarely reviewed |
+
+Pods are what runs; the other workload kinds are what **creates** pods. A pod with a random suffix in its name (`build-code-deployment-5d8...`) belongs to a Deployment; delete it and it comes back. When you report a problem, name the workload that owns the pod, because that is what the client has to fix.
+
+A shortcut such as `kubectl get all -A` is tempting, but "all" is only a fixed list of common kinds. It leaves out Ingresses, ConfigMaps, Secrets, ServiceAccounts and every RBAC object, so ask for kinds by name.
+
+## Services: what can be reached, and from where
+
+Pods come and go and change IP addresses. A **Service** gives a group of pods (chosen by a label selector) one stable name and address. Its **type** decides who can reach it:
+
+| How it is exposed | Reachable from | What to check |
+|---|---|---|
+| `ClusterIP` (the default) | Inside the cluster only | Normal for internal services. Still reachable by any pod unless NetworkPolicy says otherwise |
+| `NodePort` | Every node's IP, on a port from 30000–32767 | Opens a side door on every node that skips the ingress: often no TLS, no authentication, no access logs |
+| `LoadBalancer` | Its own external IP from the cloud or a load-balancer add-on | Anything with an `EXTERNAL-IP` should be meant to be public. It usually gets a NodePort too |
+| Ingress (a separate resource, not a Service type) | Outside HTTP(S) traffic, routed by host name and path to Services | TLS, authentication and logging normally happen at the ingress controller; check which hosts and paths lead where |
+
+The `PORT(S)` column is written `port:nodePort/protocol`. Take `5000:30003/TCP`:
+
+- `5000` is the **Service port**: other pods connect to the Service's ClusterIP (or DNS name) on 5000.
+- `30003` is the **NodePort**: the same Service is also open on port 30003 of **every node's IP**.
+- `TCP` is the protocol.
+
+A plain ClusterIP Service shows only one number, such as `80/TCP`. The container's own port (the `targetPort`) is not in this column at all; `kubectl describe service` shows it.
+
+## Where to look closer
+
+Three patterns in a fresh inventory deserve a note even before you know whether they are exploitable:
+
+- **Multi-container pods.** Containers in one pod share one network namespace, so they reach each other on `localhost`. A port that an app binds "to localhost only, for safety" is open to its neighbour, and NetworkPolicy does not filter traffic inside a pod. Sidecars (proxies, log shippers, secret agents) often hold their own credentials.
+- **Jobs and CronJobs.** They exist to do privileged chores, so they tend to receive Secrets and powerful ServiceAccounts, run images nobody scans, and stay forgotten after the task is done. Attackers also create CronJobs to come back on a schedule.
+- **Applications in `default`.** Anything created without `-n` lands in `default`. Application pods there usually mean nobody set up a dedicated namespace, so there are probably no namespace-specific RBAC, quotas, NetworkPolicies or Pod Security labels. It is a common, easy-to-explain finding.
+
+## Read-only, always
+
+Recon observes; it never changes. Stick to `get`, `describe` and `logs`, and keep commands like `apply`, `edit`, `delete`, `scale`, `exec` and `run` for the phases where the client has agreed to them. Even reads are recorded in a well-configured cluster's audit log, so note what you ran and when; it makes your report reproducible and keeps any alert explainable.
+
+<Callout type="tip" title="Same commands, different intent">
+
+MITRE ATT&CK lists recon as **T1613 Container and Resource Discovery**: after stealing a kubeconfig or a pod's token, an intruder lists pods, Services and nodes to decide where to go next, with exactly the commands in this lab. A client whose monitoring never notices a burst of `list` calls across every namespace from an unusual identity has a detection gap worth mentioning in your report.
+
+</Callout>
+
 ## What you will do
 
 1. Point kubectl at the lab, and only the lab

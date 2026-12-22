@@ -31,8 +31,8 @@
   },
   {
     "title": "A “deleted” file in an image layer",
-    "cmd": "docker history --no-trunc madhuakula/k8s-goat-hidden-in-layers:latest\nmkdir -p /tmp/hil && docker save madhuakula/k8s-goat-hidden-in-layers:latest | tar -x -C /tmp/hil\nfor l in /tmp/hil/blobs/sha256/*; do tar -tf \"$l\" 2>/dev/null | grep -q '^root/secret.txt$' && tar -xOf \"$l\" root/secret.txt; done; echo\nrm -rf /tmp/hil",
+    "cmd": "docker history --no-trunc madhuakula/k8s-goat-hidden-in-layers:latest\nmkdir -p /tmp/hil && docker save madhuakula/k8s-goat-hidden-in-layers:latest | tar -x -C /tmp/hil\nfind /tmp/hil -type f | while read -r l; do tar -tf \"$l\" 2>/dev/null | grep -q '^root/secret.txt$' && tar -xOf \"$l\" root/secret.txt; done; echo\nrm -rf /tmp/hil",
     "see": "History shows `ADD secret.txt` then `rm -rf /root/secret.txt`; the loop prints the file's content from the old layer.",
-    "why": "Deleting in a later step does not remove data from earlier layers."
+    "why": "Deleting in a later step does not remove data from earlier layers. The `find` loop works with both `docker save` layouts (newer `blobs/sha256/`, older `<id>/layer.tar`). If `docker save` says the image is missing, run `docker pull madhuakula/k8s-goat-hidden-in-layers:latest` first."
   }
 ]

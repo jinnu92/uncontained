@@ -9,3 +9,6 @@ certs/*
 .DS_Store
 .lab/
 .playwright-mcp/
+
+# Written automatically by `next dev`
+AGENTS.md
