@@ -1,0 +1,36 @@
+[
+  {
+    "title": "Check you are on the lab cluster",
+    "cmd": "kubectl config current-context",
+    "explain": "Must print `kind-seclab`. If it prints anything else (or an error), run `export KUBECONFIG=\"$PWD/.lab/kubeconfig-local\"` from the project folder first; every new terminal needs this again. kubescape and trivy read your current kubeconfig, so the same check protects you from scanning the wrong cluster."
+  },
+  {
+    "title": "Run kubescape and keep the results",
+    "cmd": "kubescape scan framework nsa --include-namespaces default,big-monolith,secure-middleware | tee kubescape-nsa.txt",
+    "explain": "Note the failed controls and the `Scan coverage` warning (cloud and kubelet controls cannot be evaluated on kind). `command not found` means the tool is not installed (`brew install kubescape`)."
+  },
+  {
+    "title": "Run trivy with full detail",
+    "cmd": "trivy k8s --include-namespaces default,big-monolith,secure-middleware --disable-node-collector --scanners misconfig,secret --report all > trivy-all.txt\ngrep -c 'KSV' trivy-all.txt",
+    "explain": "`--report all` gives each check's ID (KSV-...) per workload, which you need for the table. The first run downloads trivy's check bundle and can take a few minutes."
+  },
+  {
+    "title": "Run kube-bench",
+    "cmd": "kubectl apply -f lab/tools/kube-bench-job.yaml\nkubectl wait --for=condition=complete job/kube-bench --timeout=180s\nkubectl logs job/kube-bench > kube-bench.txt\ngrep -A5 '== Summary total ==' kube-bench.txt\nkubectl delete job kube-bench",
+    "explain": "Run from the project folder (relative path). If the job already exists from k8s-07, delete it first. kube-bench checks node and control-plane settings, so it finds none of the application issues."
+  },
+  {
+    "title": "Map each manual finding to the tool output",
+    "cmd": "grep -E 'system-monitor|health-check|hunger-check' trivy-all.txt | head\ngrep -E 'C-0057|C-0034|C-0030' kubescape-nsa.txt",
+    "explain": "For each row of the lesson's table, search the saved outputs for the workload name or control ID and mark y / p / n."
+  },
+  {
+    "title": "Model answer",
+    "explain": "Both tools find privileged/host settings, root and missing limits; only trivy flags the wildcard Role; only kubescape flags token automount and the missing NetworkPolicies. Neither finds SSRF, command injection, the exposed `.git`, cross-namespace Redis, the secret env var, the deleted-layer secret or the key in the registry image: anything that depends on application behaviour needs a human."
+  },
+  {
+    "title": "Tidy up",
+    "cmd": "rm -f kubescape-nsa.txt trivy-all.txt kube-bench.txt",
+    "explain": "Scan output describes a client's weaknesses: on a real test it goes into your evidence store, not loose in a working folder."
+  }
+]

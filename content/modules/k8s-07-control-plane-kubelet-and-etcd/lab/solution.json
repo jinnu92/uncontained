@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Check you are on the lab cluster",
+    "cmd": "kubectl config current-context",
+    "explain": "Must print `kind-seclab`. If it prints anything else (or an error), run `export KUBECONFIG=\"$PWD/.lab/kubeconfig-local\"` from the project folder first; every new terminal needs this again. Keep one terminal for the whole lab: `$API` and `$NODE_IP` are shell variables."
+  },
+  {
+    "title": "Find the API server address",
+    "cmd": "API=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')\necho \"$API\"",
+    "explain": "Prints `https://127.0.0.1:<port>`; the port is different on every laptop. If curl later says `URL rejected` or connects to nowhere, `$API` is empty: rerun this."
+  },
+  {
+    "title": "Prove anonymous auth is on",
+    "cmd": "curl -sk \"$API/api/v1/namespaces/kube-system/secrets\" | grep -E '\"message\"|\"code\"'",
+    "explain": "403 with `system:anonymous` means authentication accepted you as anonymous and RBAC refused. A 401 would mean `--anonymous-auth=false`."
+  },
+  {
+    "title": "Find the binding that opens cp-legacy",
+    "cmd": "kubectl get rolebindings -n cp-legacy -o custom-columns='NAME:.metadata.name,ROLE:.roleRef.name,SUBJECTS:.subjects[*].name'",
+    "explain": "`legacy-status-page-anonymous` grants `cp-legacy-config-reader` (get, list ConfigMaps) to `system:unauthenticated`. This is the planted misconfiguration."
+  },
+  {
+    "title": "Read the support_token with no credentials",
+    "cmd": "curl -sk \"$API/api/v1/namespaces/cp-legacy/configmaps/legacy-status-page\" | grep support_token",
+    "explain": "The quoted CSL{...} value after `\"support_token\":` is the flag: submit it without the quotes. Do not add `-H Authorization` or use kubectl here — the point is that a stranger with no token reads it."
+  },
+  {
+    "title": "Record the boundary",
+    "cmd": "curl -sk \"$API/api/v1/namespaces/cp-legacy/secrets\" | grep -E '\"code\"'",
+    "explain": "`403`: the binding covers ConfigMaps only. Report both: what anonymous users can read, and where it stops."
+  },
+  {
+    "title": "Kubelet and etcd review (no flag, but part of the lab)",
+    "cmd": "docker exec seclab-control-plane grep -A3 '^authentication:' /var/lib/kubelet/config.yaml\ndocker exec seclab-control-plane grep -E -- '--client-cert-auth' /etc/kubernetes/manifests/etcd.yaml",
+    "explain": "Kubelet anonymous access is `enabled: false` and etcd requires client certificates: those are passes. Run lab steps 8–13 for the full evidence; steps 14–18 are optional and use a separate throwaway cluster."
+  },
+  {
+    "title": "Clean up",
+    "cmd": "kubectl -n cp-legacy delete pod kubelet-probe --now --ignore-not-found\nrm -f /tmp/cp-secret.bin /tmp/cp-kube-bench.txt",
+    "explain": "Removes the probe pod and the etcd/kube-bench copies. If you did the optional encryption steps, also run `kind delete cluster --name cpenc-test` and reset `fs.inotify.max_user_instances`."
+  }
+]

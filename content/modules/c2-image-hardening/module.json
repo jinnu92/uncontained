@@ -3,6 +3,12 @@
   "track": "container",
   "order": 2,
   "summary": "Images are stacks of layers, and deleting a file never removes it from an earlier layer. Find a secret someone thought they deleted, then see what a small, non-root, distroless image changes.",
+  "objectives": [
+    "Explain why a file deleted in a later layer is still readable in an earlier one",
+    "Recover a deleted secret from an image with `docker save`, `tar` and `docker history`",
+    "Check an image's run-as user with `docker inspect` and scan it for CVEs and secrets with `trivy`",
+    "Rewrite a Dockerfile as a multi-stage, non-root distroless build with no secrets in layers"
+  ],
   "difficulty": "Beginner",
   "minutes": 45,
   "tags": [

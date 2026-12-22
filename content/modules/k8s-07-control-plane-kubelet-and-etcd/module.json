@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 8,
   "summary": "Review the API server's flags, probe it and the kubelet without credentials, and read a Secret straight out of etcd.",
+  "objectives": [
+    "Review API server, kubelet and etcd flags for anonymous auth, authorization mode, read-only port and encryption",
+    "Probe the API server and the kubelet without credentials and tell a 401 from a 403",
+    "Find non-default RBAC bindings to `system:anonymous` and `system:unauthenticated`",
+    "Show unencrypted Secrets in etcd with `etcdctl`, explain encryption at rest and cross-check with kube-bench"
+  ],
   "difficulty": "Intermediate",
   "minutes": 90,
   "tags": [

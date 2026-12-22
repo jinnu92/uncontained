@@ -103,6 +103,12 @@ body {
   line-height: 1.75;
   font-size: 0.975rem;
 }
+.prose-lab img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
 .prose-lab > * + * {
   margin-top: 1rem;
 }

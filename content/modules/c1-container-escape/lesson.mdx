@@ -36,6 +36,10 @@ With all of that, a single `mount` command gives the container the host's disk.
 5. **Runtime bugs:** the container runtime that starts containers, for example runc CVE-2019-5736 (overwrite runc on the host) and CVE-2024-21626 "Leaky Vessels" (a leaked host file descriptor).
 6. **Kernel bugs:** the kernel every container shares, for example CVE-2022-0185 and Dirty Pipe (CVE-2022-0847). Seccomp blocks some of these; patching the node is the real fix.
 
+![A root shell in a container reaches root on the host three ways: --privileged plus mounting the host disk, a -v /:/host or hostPath mount, or a mounted docker.sock used to start a privileged container.](/diagrams/c1-container-escape.svg)
+
+*The first three escape paths, and the setting that closes each one.*
+
 <Callout type="incident" title="Cryptojacking through open Docker APIs">
 Campaigns such as TeamTNT (2020–2021) scanned the internet for Docker APIs left open, then ran
 containers with `--privileged` and the host's root filesystem mounted, and used them to install miners and

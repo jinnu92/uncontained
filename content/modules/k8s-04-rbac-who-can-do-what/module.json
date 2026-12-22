@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 5,
   "summary": "Find identities with too much power. RBAC is to Kubernetes what access control testing is to web apps.",
+  "objectives": [
+    "Explain how Roles, ClusterRoles and their bindings grant verbs on resources, and why `*` includes Secrets",
+    "Find every non-system holder of `cluster-admin` from the ClusterRoleBindings",
+    "Prove one identity's permissions with `kubectl auth can-i --list --as=system:serviceaccount:<ns>:<name>`",
+    "Map ServiceAccounts to the pods that use them to judge whether a powerful identity is reachable"
+  ],
   "difficulty": "Beginner",
   "minutes": 60,
   "tags": [

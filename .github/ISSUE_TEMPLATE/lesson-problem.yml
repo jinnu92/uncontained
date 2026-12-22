@@ -1,0 +1,40 @@
+name: Lesson or lab problem
+description: A mistake in a lesson, a quiz answer that looks wrong, or a lab you are stuck on.
+labels: ["content"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve the course. **Please don't paste flag values (`CSL{...}`)** or lab answers: other learners read these issues.
+  - type: input
+    id: module
+    attributes:
+      label: Module
+      description: The module's name or URL slug, e.g. `c1-container-escape`.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem?
+      options:
+        - Something in the lesson is wrong or unclear
+        - A quiz question or answer looks wrong
+        - Stuck on the lab (the hints didn't help)
+        - The lab terminal didn't recognise a valid command
+        - Setup / practice cluster problem
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened?
+      description: What you expected, what you saw, and the command or text involved.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Your setup
+      description: OS, Docker engine (Colima, Docker Desktop, Docker Engine), Apple Silicon or Intel. Only needed for setup or lab problems.

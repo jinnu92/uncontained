@@ -26,6 +26,10 @@ So for every GitOps setup, an assessor asks two questions:
 
 The finding is the gap between the two: “every developer with write access to team-web is effectively cluster-admin”.
 
+![A developer with Git write access pushes to main, Flux fetches it and applies it as cluster-admin, and a Job lands in gitops-vault; in Argo CD the stored initial admin password and the unrestricted default AppProject let an Application target kube-system.](/diagrams/k8s-14-gitops-attack-paths-flux-and-argo-cd.svg)
+
+*The two paths this lesson tests, and the fix that breaks each step.*
+
 ### Flux
 
 Flux v2 is a set of controllers in `flux-system`. **source-controller** fetches Git (a `GitRepository`), and **kustomize-controller** applies it (a `Kustomization`). Helm charts go through helm-controller (a `HelmRelease`). The standard install binds `cluster-admin` to kustomize-controller and helm-controller (ClusterRoleBinding `cluster-reconciler`, as you will see in the lab). Flux's docs say plainly that by default a Kustomization apply runs as cluster admin and can create, change and delete cluster-level objects.

@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 20,
   "summary": "A client engagement from scope to report: review the Acme payments tenant with a read-only identity, run an assume-breach exercise from its API pod, chain what you find to a node-level credential and write the findings.",
+  "objectives": [
+    "Plan a time-boxed assessment from a scope statement and rules of engagement",
+    "Run a configuration review with a read-only auditor identity and record its limitations",
+    "Test from an assume-breach foothold using only the pod's own identity, and prove how findings chain",
+    "Write a findings report with evidence, severity, fixes and the cheapest link to break first"
+  ],
   "difficulty": "Advanced",
   "minutes": 150,
   "tags": [

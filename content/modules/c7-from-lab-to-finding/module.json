@@ -3,6 +3,12 @@
   "track": "container",
   "order": 7,
   "summary": "A lab result is not a finding until a client can read it, re-run it and fix it. Turn each container lab into a report finding with a clear title, re-runnable evidence, a fair severity, a concrete fix and an OWASP 2025 and CIS Docker 1.9.1 mapping.",
+  "objectives": [
+    "Explain the parts of a report finding and what makes evidence re-runnable, minimal and safe",
+    "Collect read-only evidence for each container lab and mask secrets with `sed` before saving it",
+    "Rate a finding by likelihood and impact, and write one sentence that explains the rating",
+    "Write a finding with a specific fix, a guardrail and an OWASP K8s Top 10 2025 and CIS Docker 1.9.1 mapping"
+  ],
   "difficulty": "Intermediate",
   "minutes": 50,
   "tags": [

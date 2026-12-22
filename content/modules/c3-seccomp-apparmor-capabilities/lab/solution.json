@@ -1,0 +1,47 @@
+[
+  {
+    "title": "See how web was started",
+    "cmd": "docker inspect --format '{{.HostConfig.CapAdd}} {{.HostConfig.SecurityOpt}}' web",
+    "explain": "Measure before you change anything: the container has `SYS_ADMIN` and `NET_RAW` added, and both seccomp and AppArmor set to `unconfined`."
+  },
+  {
+    "title": "Check from inside the container",
+    "cmd": "docker exec web grep -E 'CapEff|Seccomp' /proc/1/status",
+    "explain": "`CapEff` shows Docker's default set plus `SYS_ADMIN`, and `Seccomp: 0` means no syscall filter is active."
+  },
+  {
+    "title": "Prove the impact",
+    "cmd": "docker exec web mount -t tmpfs none /mnt",
+    "explain": "No error: with `SYS_ADMIN` and no AppArmor, the container can mount filesystems, a first step in many escapes."
+  },
+  {
+    "title": "Remove the container",
+    "cmd": "docker rm -f web",
+    "explain": "Capabilities and security options are fixed when a container starts, so you have to replace it, not edit it."
+  },
+  {
+    "title": "Start with the bare minimum",
+    "cmd": "docker run -d --name web --cap-drop ALL --cap-add NET_BIND_SERVICE --security-opt no-new-privileges:true shop/web:2.0",
+    "explain": "Drop **all** capabilities, add back only `NET_BIND_SERVICE` (to bind port 80) and set `no-new-privileges`. Leaving out `seccomp=unconfined` and `apparmor=unconfined` keeps the default profiles. The container stops after a second."
+  },
+  {
+    "title": "Ask why it stopped",
+    "cmd": "docker logs web",
+    "explain": "nginx failed on `chown(...)`: its master process needs `CHOWN`, `SETUID` and `SETGID` to hand its folders to the nginx user and switch to it. Let the application's errors tell you what to add back, one capability at a time."
+  },
+  {
+    "title": "Remove the failed container",
+    "cmd": "docker rm -f web",
+    "explain": "The stopped container still holds the name `web`, so remove it before starting the corrected one."
+  },
+  {
+    "title": "Start the hardened container",
+    "cmd": "docker run -d --name web --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --cap-add NET_BIND_SERVICE --security-opt no-new-privileges:true shop/web:2.0",
+    "explain": "This is the fix: four capabilities, default seccomp and AppArmor, `no-new-privileges`. nginx now starts cleanly."
+  },
+  {
+    "title": "Re-test, then verify",
+    "cmd": "docker exec web grep -E 'CapEff|Seccomp' /proc/1/status",
+    "explain": "`CapEff` now shows only four capabilities and `Seccomp: 2` (filtering). Re-run the `mount` test too (it is now denied), then press **Verify fix**."
+  }
+]

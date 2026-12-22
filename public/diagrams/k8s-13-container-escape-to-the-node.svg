@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="100%" role="img" aria-labelledby="t d" font-family="Inter, system-ui, -apple-system, Segoe UI, sans-serif">
+  <title id="t">Container escape to the node: two routes from one weak pod to the whole cluster</title>
+  <desc id="d">Route 1: a shell in the system-monitor pod, which is privileged with hostPID and the node's root filesystem mounted at /host-system, sees the node's processes and disk, and chroot /host-system makes the attacker the node. Route 2: command injection in the health-check ping page gives root in a privileged pod that holds containerd.sock, and a client such as ctr or crictl controls every container on the node. On the node are every container, the kubelet certificates and, on this control-plane node, admin.conf, a cluster-admin kubeconfig: the whole cluster. Pod Security baseline blocks privileged, hostPID and hostPath, which breaks both routes.</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f43f5e"/></marker>
+  </defs>
+  <rect width="960" height="460" rx="12" fill="#0b0f17"/>
+
+  <!-- heading + legend -->
+  <text x="30" y="40" font-size="19" font-weight="700" fill="#e2e8f0">One weak pod, then the node, then the cluster</text>
+  <line x1="600" y1="35" x2="636" y2="35" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <text x="644" y="40" font-size="13" fill="#94a3b8">attack step</text>
+  <rect x="738" y="25" width="20" height="18" rx="4" fill="none" stroke="#34d399" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="766" y="40" font-size="13" fill="#94a3b8">defence that breaks it</text>
+
+  <!-- route labels -->
+  <text x="30" y="80" font-size="12" font-weight="700" letter-spacing="1" fill="#94a3b8">ROUTE 1 · PRIVILEGED POD</text>
+  <text x="30" y="226" font-size="12" font-weight="700" letter-spacing="1" fill="#94a3b8">ROUTE 2 · WEB BUG + RUNTIME SOCKET</text>
+
+  <!-- route 1 -->
+  <rect x="30" y="90" width="270" height="90" rx="10" fill="#111827" stroke="#f43f5e" stroke-width="1.5"/>
+  <text x="165" y="116" text-anchor="middle" font-size="14" font-weight="700" fill="#e2e8f0">Shell in system-monitor pod</text>
+  <text x="165" y="140" text-anchor="middle" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#94a3b8">privileged · hostPID</text>
+  <text x="165" y="162" text-anchor="middle" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#94a3b8">hostPath / → /host-system</text>
+  <line x1="300" y1="135" x2="676" y2="135" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <text x="488" y="124" text-anchor="middle" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#f43f5e">chroot /host-system</text>
+  <text x="488" y="156" text-anchor="middle" font-size="13" fill="#94a3b8">sees the node's processes and disk</text>
+
+  <!-- route 2 -->
+  <rect x="30" y="236" width="160" height="80" rx="10" fill="#111827" stroke="#f43f5e" stroke-width="1.5"/>
+  <text x="110" y="270" text-anchor="middle" font-size="14" font-weight="700" fill="#e2e8f0">Ping page</text>
+  <text x="110" y="292" text-anchor="middle" font-size="13" fill="#94a3b8">health-check app</text>
+  <line x1="190" y1="276" x2="326" y2="276" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <text x="258" y="265" text-anchor="middle" font-size="13" fill="#f43f5e">command injection</text>
+  <text x="258" y="297" text-anchor="middle" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#94a3b8">; id; hostname</text>
+  <rect x="330" y="236" width="200" height="80" rx="10" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <text x="430" y="270" text-anchor="middle" font-size="14" font-weight="700" fill="#e2e8f0">root, privileged pod</text>
+  <text x="430" y="292" text-anchor="middle" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#94a3b8">containerd.sock</text>
+  <line x1="530" y1="276" x2="676" y2="276" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <text x="603" y="265" text-anchor="middle" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#f43f5e">ctr / crictl</text>
+  <text x="603" y="297" text-anchor="middle" font-size="13" fill="#94a3b8">any container</text>
+
+  <!-- node -->
+  <rect x="680" y="70" width="250" height="262" rx="10" fill="#111827" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="805" y="98" text-anchor="middle" font-size="15" font-weight="700" fill="#e2e8f0">The node <tspan font-weight="400" font-size="13" fill="#94a3b8">(control plane)</tspan></text>
+  <rect x="696" y="114" width="218" height="56" rx="8" fill="#0b0f17" stroke="#334155"/>
+  <text x="805" y="138" text-anchor="middle" font-size="13" fill="#e2e8f0">every container on it</text>
+  <text x="805" y="158" text-anchor="middle" font-size="13" fill="#94a3b8">and their Secrets</text>
+  <rect x="696" y="182" width="218" height="56" rx="8" fill="#0b0f17" stroke="#334155"/>
+  <text x="805" y="206" text-anchor="middle" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#e2e8f0">/var/lib/kubelet/pki</text>
+  <text x="805" y="226" text-anchor="middle" font-size="13" fill="#94a3b8">kubelet certificates</text>
+  <rect x="696" y="250" width="218" height="66" rx="8" fill="#0b0f17" stroke="#334155"/>
+  <text x="805" y="276" text-anchor="middle" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#e2e8f0">/etc/kubernetes/admin.conf</text>
+  <text x="805" y="298" text-anchor="middle" font-size="13" fill="#94a3b8">cluster-admin kubeconfig</text>
+
+  <line x1="805" y1="332" x2="805" y2="362" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <rect x="680" y="366" width="250" height="44" rx="10" fill="#f43f5e" fill-opacity="0.12" stroke="#f43f5e"/>
+  <text x="805" y="393" text-anchor="middle" font-size="15" font-weight="700" fill="#f43f5e">the whole cluster</text>
+
+  <!-- defence -->
+  <rect x="30" y="366" width="610" height="44" rx="6" fill="#0b0f17" stroke="#34d399" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="335" y="393" text-anchor="middle" font-size="13" fill="#34d399">Breaks both: Pod Security <tspan font-weight="700">baseline</tspan> blocks privileged, hostPID and hostPath</text>
+
+  <text x="30" y="442" font-size="13" fill="#94a3b8">Also patch nodes and runtimes: runc CVE-2019-5736 let a malicious container gain root on the node.</text>
+</svg>

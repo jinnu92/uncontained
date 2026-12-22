@@ -1,0 +1,46 @@
+[
+  {
+    "title": "Check you are on the lab cluster",
+    "cmd": "kubectl config current-context",
+    "explain": "Must print `kind-seclab`. If it prints anything else (or an error), run `export KUBECONFIG=\"$PWD/.lab/kubeconfig-local\"` from the project folder first; every new terminal needs this again. Stay in the project folder: the later commands write to `.lab/` with relative paths."
+  },
+  {
+    "title": "Create the identity and the role (lab steps 2 and 3), then confirm they exist",
+    "cmd": "kubectl -n aud-assessment get serviceaccount auditor\nkubectl get clusterrole,clusterrolebinding aud-auditor-read",
+    "explain": "Run the two `kubectl apply` blocks from lab steps 2 and 3 as they are, then check that the ServiceAccount, the ClusterRole and the binding all exist. `NotFound` means one of the heredocs was cut short when pasting: paste the whole block, including the closing `EOF` line."
+  },
+  {
+    "title": "Prove the role does what you wrote",
+    "cmd": "A=system:serviceaccount:aud-assessment:auditor\nfor q in 'list pods -A' 'list nodes' 'get secrets -A' 'create pods/exec -n big-monolith' 'delete pods -A'; do printf '%-34s ' \"$q\"; kubectl auth can-i $q --as=$A 2>/dev/null; done",
+    "explain": "Expected: `yes`, `yes`, then `no`, `no`, `no`. A `yes` for secrets, exec or delete means your ClusterRole is wider than intended (look for a `*` or a stray `secrets` line) — fix it before you build the kubeconfig."
+  },
+  {
+    "title": "Understand the token lifetime limit",
+    "cmd": "kubectl -n aud-assessment create token auditor --duration=10m -o jsonpath='{.status.expirationTimestamp}{\"\\n\"}'",
+    "explain": "The 5-minute request in lab step 5 is meant to fail: the API refuses durations under 10 minutes. This prints only the expiry time, never the token — that is the habit to keep."
+  },
+  {
+    "title": "Build the auditor kubeconfig and check it",
+    "cmd": "KC=\"$PWD/.lab/aud-auditor.kubeconfig\"\nkubectl --kubeconfig \"$KC\" config current-context\nkubectl --kubeconfig \"$KC\" auth whoami\nls -l \"$KC\"",
+    "explain": "Run lab step 6 first, then this: you want `audit`, `system:serviceaccount:aud-assessment:auditor` and `-rw-------`. If `base64 -d` or `set-cluster` failed, you were probably not in the project folder (`.lab/` missing); `cd` there and run step 6 again."
+  },
+  {
+    "title": "Recon as the auditor, and note what is invisible",
+    "cmd": "KC=\"$PWD/.lab/aud-auditor.kubeconfig\"\nkubectl --kubeconfig \"$KC\" get clusterrolebindings -o wide | grep -E 'NAME|cluster-admin'\nkubectl --kubeconfig \"$KC\" -n default get secrets\nkubectl --kubeconfig \"$KC\" -n big-monolith exec deploy/hunger-check-deployment -- id",
+    "explain": "The first command works (RBAC review is possible); the last two are `Forbidden`. Always pass `--kubeconfig \"$KC\"`: without it you silently run as cluster-admin and your “auditor” evidence is worthless."
+  },
+  {
+    "title": "Model answer: the limitations you write down",
+    "explain": "A good limitations note says: Secret values were not readable (only Secret names via env references such as `goatvault`/`k8sgoatvaultkey`); no `pods/exec` or `pods/log`, so nothing inside containers or in logs was checked; no write verbs, so no exploitation was attempted. Add that plain-text env values and ConfigMaps **were** readable, so secrets stored there are in scope of the review."
+  },
+  {
+    "title": "Revoke and prove it",
+    "cmd": "KC=\"$PWD/.lab/aud-auditor.kubeconfig\"\nkubectl -n aud-assessment delete serviceaccount auditor\nsleep 15\nkubectl --kubeconfig \"$KC\" get nodes",
+    "explain": "The end state is `error: You must be logged in to the server (Unauthorized)`. If the old file still works, wait another 10 seconds (the API server caches token checks briefly) and retry."
+  },
+  {
+    "title": "Clean up everything you created",
+    "cmd": "rm -f \"$PWD/.lab/aud-auditor.kubeconfig\" \"$PWD/.lab/aud-ca.crt\"\nkubectl delete clusterrolebinding,clusterrole aud-auditor-read --ignore-not-found\nkubectl delete namespace aud-assessment --ignore-not-found\nls .lab/ | grep aud- || echo \"no aud- files left\"",
+    "explain": "Finished when you see `no aud- files left`. Model answer for the Rules of Engagement: scope and exclusions, test type, the identity and how it is issued and revoked, test window, stop conditions with contacts, and forbidden activities (DoS, copying data, destructive changes, persistence)."
+  }
+]

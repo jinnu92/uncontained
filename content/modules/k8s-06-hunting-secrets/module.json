@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 7,
   "summary": "Find credentials wherever they hide: Kubernetes Secrets, environment variables, annotations, source code and image layers.",
+  "objectives": [
+    "List Secrets by name and type, and explain why base64 is encoding, not encryption",
+    "Find credentials in the last-applied annotation, environment variables and an exposed `/.git/` path",
+    "Recover a deleted file from an earlier image layer with `docker history` and `docker save`",
+    "Report secrets by name, location and who can read them, with a fix for each kind of leak"
+  ],
   "difficulty": "Intermediate",
   "minutes": 60,
   "tags": [

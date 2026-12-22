@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 14,
   "summary": "See why privileged pods and host mounts are rated so high: one weak pod becomes control of the whole server and every pod on it.",
+  "objectives": [
+    "Explain why containers share the node's kernel and which pod settings break that isolation",
+    "Use hostPID and a hostPath `/` mount to see the node's processes and files, then `chroot` into the node",
+    "Identify a mounted runtime socket and explain why it controls every container on the node",
+    "Rate an escape path by its blast radius and name the Pod Security level that blocks it"
+  ],
   "difficulty": "Intermediate",
   "minutes": 45,
   "tags": [

@@ -3,8 +3,8 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { z } from "zod";
 import {
-  SLUG_RE, moduleSchema, mockSchema, quizSchema, referencesSchema, stepsSchema, termsSchema, tracksSchema,
-  type ModuleMeta, type MockLab, type Quiz, type References, type Steps, type Terms, type Track,
+  SLUG_RE, moduleSchema, mockSchema, quizSchema, referencesSchema, solutionSchema, stepsSchema, termsSchema, tracksSchema,
+  type ModuleMeta, type MockLab, type Quiz, type References, type Solution, type Steps, type Terms, type Track,
 } from "./schema";
 
 /** Content is read at request time, so editing files under content/ needs no rebuild. */
@@ -65,6 +65,8 @@ export type ModuleDetail = ModuleSummary & {
   mock: MockLab | null;
   steps: Steps;
   references: References;
+  /** Opt-in walkthrough (lab/solution.json). */
+  solution: Solution;
   /** Optional answer key (debrief.mdx), shown only after the module is completed. */
   debrief: string | null;
   prev: ModuleSummary | null;
@@ -80,7 +82,7 @@ export async function getModule(slug: string): Promise<ModuleDetail | null> {
   const sameTrack = all.filter((m) => m.track === meta.track);
   const pos = sameTrack.findIndex((m) => m.slug === slug);
   const dir = path.join(MODULES_DIR, slug);
-  const [mdx, quiz, terms, mock, steps, references] = await Promise.all([
+  const [mdx, quiz, terms, mock, steps, references, solution] = await Promise.all([
     fs.readFile(path.join(dir, "lesson.mdx"), "utf8").catch(() => {
       throw new ContentError(`Missing content file: modules/${slug}/lesson.mdx`);
     }),
@@ -89,6 +91,7 @@ export async function getModule(slug: string): Promise<ModuleDetail | null> {
     meta.lab.type === "mock-terminal" ? readJson(path.join(dir, "lab", "mock.json"), mockSchema) : Promise.resolve(null),
     readJson(path.join(dir, "lab", "steps.json"), stepsSchema, true),
     readJson(path.join(dir, "references.json"), referencesSchema, true),
+    readJson(path.join(dir, "lab", "solution.json"), solutionSchema, true),
   ]);
   const debrief = await fs.readFile(path.join(dir, "debrief.mdx"), "utf8").catch(() => null);
   return {
@@ -99,6 +102,7 @@ export async function getModule(slug: string): Promise<ModuleDetail | null> {
     mock,
     steps: steps ?? [],
     references: references ?? [],
+    solution: solution ?? [],
     debrief,
     prev: sameTrack[pos - 1] ?? null,
     next: sameTrack[pos + 1] ?? null,

@@ -1,0 +1,46 @@
+[
+  {
+    "title": "Record when you tested",
+    "cmd": "date -u",
+    "explain": "Every piece of evidence needs a time and a place. Note the UTC time (and `hostname`) at the top of your notes."
+  },
+  {
+    "title": "c1 evidence: privileged container",
+    "cmd": "docker inspect --format '{{.Name}} privileged={{.HostConfig.Privileged}}' monitor",
+    "explain": "One read-only line that anyone can re-run: `privileged=true`. You do not need to repeat the escape to prove the cause."
+  },
+  {
+    "title": "c2 evidence: secret in a layer",
+    "cmd": "docker history shop/api:1.4",
+    "explain": "The `COPY .env` layer followed by `rm /app/.env` proves the secret is in the image without printing it."
+  },
+  {
+    "title": "c3 evidence: weakened container",
+    "cmd": "docker inspect --format '{{.HostConfig.CapAdd}} {{.HostConfig.SecurityOpt}}' web",
+    "explain": "The settings themselves: `SYS_ADMIN` added, seccomp and AppArmor `unconfined`."
+  },
+  {
+    "title": "c4 evidence: masked secrets",
+    "cmd": "docker inspect --format '{{json .Config.Env}}' payments/worker:latest | sed -E 's/(KEY|PASSWORD)=[^\"]*/\\1=****/g'",
+    "explain": "The `sed` mask replaces the values with `****`. The variable names prove the exposure; the real values go to the client through a secure channel, never into your notes. (The unmasked `docker inspect` is refused here on purpose.)"
+  },
+  {
+    "title": "c5 evidence: open network path",
+    "cmd": "kubectl -n shop exec deploy/frontend -- nc -zv -w 3 redis.data 6379",
+    "explain": "The public-facing pod reaches Redis on 6379. Add `kubectl get networkpolicy -A` to show the cause: no policies exist."
+  },
+  {
+    "title": "c6 evidence: open Docker API",
+    "cmd": "docker -H tcp://10.20.4.15:2375 info 2>&1 | grep -A1 WARNING",
+    "explain": "The daemon's own warning says the API is open without encryption and is root-equivalent. `2>&1` matters because `docker info` prints warnings on stderr. `curl -s http://10.20.4.15:2375/_ping` is a good second line."
+  },
+  {
+    "title": "Read the weak draft",
+    "cmd": "cat drafts/weak-finding.md",
+    "explain": "Count what is missing: no affected asset, no evidence, no reason for Critical, no impact, a vague fix, and three separate problems mixed into one finding."
+  },
+  {
+    "title": "Rewrite it with the finding builder",
+    "explain": "In the lesson's **Finding builder**, press **Start blank** and write one finding per problem (c4 or c2 is good practice): affected asset by name and digest, your masked evidence with time and source, impact in the client's terms, severity with a reason, and a concrete fix. There is no flag: the finding is the result."
+  }
+]

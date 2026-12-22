@@ -3,6 +3,12 @@
   "track": "container",
   "order": 1,
   "summary": "A container is just a process with a few walls around it. See which flags knock those walls down, then use a privileged container to read a file on the host.",
+  "objectives": [
+    "Explain why containers share the host kernel and which isolation layers `--privileged` switches off",
+    "Detect a privileged container from inside it with `CapEff` and the devices listed in `/dev`",
+    "Exploit a privileged container to mount the host's disk and read a root-only host file",
+    "Harden a compose service with a pinned image, non-root user, `cap_drop: [ALL]` and no host mounts"
+  ],
   "difficulty": "Beginner",
   "minutes": 40,
   "tags": [

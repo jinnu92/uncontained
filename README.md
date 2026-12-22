@@ -27,7 +27,13 @@ No prior security experience is needed. Every module explains its terms with key
 | **1. Container security** | 7 | Docker only | Container escapes and privileged flags, image hardening, seccomp/AppArmor/capabilities, secrets and supply chain, network and runtime defence, reviewing a Docker host, writing findings |
 | **2. Kubernetes assessment** | 20 | A local practice cluster (see below) | Scoping, recon, pod security, admission control, RBAC and privilege escalation, secrets, control plane, registries, assume-breach, network, cloud, node escape, GitOps (Flux, Argo CD), CI/CD, audit logs and detection, tools, reporting, and a blind capstone |
 
-Each module has a lesson, keyword cards, a quiz with explanations, a lab, and links to the sources behind it.
+Each module has:
+- learning objectives (what you can do by the end)
+- a lesson, keyword cards and a quiz that explains every answer
+- a hands-on lab, with hints and an opt-in full solution if you get stuck
+- links to the sources behind it
+
+Each track also has a review quiz: 10 random questions from all its modules, to check what has stuck.
 
 **Where to start:** do the container track first, in order. It runs on any laptop and teaches the
 building blocks the Kubernetes track relies on. Progress is saved in your browser.
@@ -126,6 +132,7 @@ be used there, and some modules put most of their material in the app's interact
 
 ## More documentation
 
+- [docs/cheatsheet-container.md](docs/cheatsheet-container.md) and [docs/cheatsheet-kubernetes.md](docs/cheatsheet-kubernetes.md): one-page command references to take into a real assessment
 - [docs/kubernetes-setup.md](docs/kubernetes-setup.md): what `setup.sh` does, options, corporate proxies
 - [docs/instructors.md](docs/instructors.md): running this course for a team and assessing learners
 - [docs/contributing.md](docs/contributing.md): adding or changing a module, development, repository layout, roadmap

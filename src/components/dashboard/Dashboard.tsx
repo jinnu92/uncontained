@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { resetProgress, updateProgress, useModuleStatus, useProgress } from "@/lib/progress";
@@ -25,7 +26,8 @@ export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
   const [tab, setTab] = useState(tracks[0]?.id);
   const all = tracks.flatMap((t) => t.modules);
   const done = all.filter((m) => p.completed[m.slug]).length;
-  const quizzes = Object.values(p.quiz);
+  // Module quizzes only: review-quiz scores are kept separately and would skew the average.
+  const quizzes = all.filter((m) => p.quiz[m.slug]).map((m) => p.quiz[m.slug]);
   const avg = quizzes.length ? Math.round((quizzes.reduce((a, q) => a + q.score / q.total, 0) / quizzes.length) * 100) : null;
   const flagMods = all.filter((m) => m.hasFlag);
   const flags = flagMods.filter((m) => p.flags[m.slug]).length;
@@ -33,10 +35,10 @@ export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
 
   return (
     <main className="mx-auto max-w-[1440px] px-5 pb-24">
-      <section className="grid items-center gap-8 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:pt-16">
-        <div>
+      <section className="grid grid-cols-1 items-center gap-8 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:pt-16">
+        <div className="min-w-0">
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="eyebrow">
-            security team · hands-on training
+            self-paced · hands-on training
           </motion.div>
           <motion.h1
             initial={{ opacity: 0, y: 14 }}
@@ -61,7 +63,7 @@ export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
             <a href="#modules" className="btn btn-primary">Start learning →</a>
           </div>
         </div>
-        <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.15, duration: 0.6 }}>
+        <motion.div className="min-w-0" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.15, duration: 0.6 }}>
           <HeroScene3D />
         </motion.div>
       </section>
@@ -105,6 +107,12 @@ export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
           </div>
         </div>
         <p className="mt-4 max-w-3xl text-[14px] text-slate-400">{track.summary}</p>
+        <p className="mt-2 text-[13.5px]">
+          <Link href={`/review/${track.id}`} className="text-cyan underline-offset-4 hover:underline">
+            Review quiz for this track →
+          </Link>{" "}
+          <span className="text-muted">10 random questions from all its modules</span>
+        </p>
 
         <motion.div
           key={track.id}

@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 12,
   "summary": "Test network segmentation from inside the cluster, and abuse SSRF to reach internal-only services.",
+  "objectives": [
+    "Find namespaces with no NetworkPolicy with `kubectl get networkpolicy -A`",
+    "Reach an unauthenticated service in another namespace from a compromised pod",
+    "Exploit SSRF through an internal proxy to reach an internal-only service",
+    "Apply a default-deny NetworkPolicy, retest to prove the fix, and explain why egress default-deny matters"
+  ],
   "difficulty": "Intermediate",
   "minutes": 60,
   "tags": [

@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Check you are on the lab cluster",
+    "cmd": "kubectl config current-context",
+    "explain": "Must print `kind-seclab`. If it prints anything else (or an error), run `export KUBECONFIG=\"$PWD/.lab/kubeconfig-local\"` from the project folder first; every new terminal needs this again. Work from the project folder: the evidence copy goes to `.lab/`. You need `jq` (`brew install jq`)."
+  },
+  {
+    "title": "Replay the incident so the log has fresh events",
+    "cmd": "./setup.sh --scenario k8s-16-audit-logs-detection-and-response",
+    "explain": "The audit log rotates quickly; if you skip this and the cluster has been up for a while, the incident may already have rotated out and every jq query returns nothing."
+  },
+  {
+    "title": "Preserve the evidence, then hash it",
+    "cmd": "docker exec seclab-control-plane sh -c 'cat /var/log/kubernetes/audit/*.log' > .lab/audit-evidence.jsonl\nshasum -a 256 .lab/audit-evidence.jsonl | tee .lab/audit-evidence.sha256\nwc -l < .lab/audit-evidence.jsonl",
+    "explain": "Work on the copy, never the live file. Re-copy after every replay: the queries below read `.lab/audit-evidence.jsonl`, not the node."
+  },
+  {
+    "title": "Who touched the ConfigMap",
+    "cmd": "jq -c 'select(.objectRef.namespace==\"ir-ledger\" and .objectRef.name==\"q4-payout-batch\") | [.stageTimestamp, .verb, .user.username, .responseStatus.code]' .lab/audit-evidence.jsonl | tail -4",
+    "explain": "`kubernetes-admin` creates it (setup), then `system:serviceaccount:ir-ledger:payroll-sync` reads it (200) and deletes it (200) seconds later."
+  },
+  {
+    "title": "From where and with what",
+    "cmd": "jq -c 'select(.user.username==\"system:serviceaccount:ir-ledger:payroll-sync\") | {verb, uri: .requestURI, code: .responseStatus.code, ip: .sourceIPs[0], ua: .userAgent, pod: .user.extra[\"authentication.kubernetes.io/pod-name\"][0]}' .lab/audit-evidence.jsonl | tail -3",
+    "explain": "A pod IP, user agent `curl/8.17.0` and pod `payroll-sync-cleanup-...`: a `list secrets` 403, then the get and delete. A ServiceAccount speaking curl is the detection signal."
+  },
+  {
+    "title": "Recover the deleted release-code",
+    "cmd": "jq -rs '[.[] | select(.user.username==\"system:serviceaccount:ir-ledger:payroll-sync\" and .verb==\"get\" and .objectRef.name==\"q4-payout-batch\")] | last | .responseObject.data[\"release-code\"]' .lab/audit-evidence.jsonl",
+    "explain": "Prints the CSL{...} value: submit it. The data is in the response to the intruder's `get`, not the `delete` (a delete only returns a Status). `null` means the events are not in your copy: replay, copy again, retry."
+  },
+  {
+    "title": "Corroborate and build the timeline",
+    "cmd": "kubectl -n ir-ledger get pods -o wide\nkubectl -n ir-ledger get rolebinding payroll-sync -o wide",
+    "explain": "The pod IP matches `sourceIPs`, and the binding explains the rights. Then run lab steps 11–13 for the timeline, the curl-by-ServiceAccount detection rule and your own footprints in the log."
+  },
+  {
+    "title": "Clean up the evidence copy",
+    "cmd": "rm -f .lab/audit-evidence.jsonl .lab/audit-evidence.sha256",
+    "explain": "The copy holds the recovered data (RequestResponse logging keeps bodies), so treat and delete it like the data itself."
+  }
+]

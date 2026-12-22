@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 3,
   "summary": "Read a pod's definition and spot the dangerous settings, the way you read HTTP responses for missing security headers.",
+  "objectives": [
+    "Read a pod's `securityContext` and spot privileged, hostPID, hostIPC, hostPath and runtime-socket mounts",
+    "Explain why a missing field means the default, and confirm the real user live with `kubectl exec ... -- id`",
+    "Survey risky settings across every pod at once with `kubectl get pods -A -o custom-columns`",
+    "Test a namespace against Pod Security `restricted` with a server-side dry run that changes nothing"
+  ],
   "difficulty": "Beginner",
   "minutes": 60,
   "tags": [

@@ -26,6 +26,10 @@ Two details make this worse than it looks:
 - `automountServiceAccountToken: false` on a **ServiceAccount** is only a default. A pod that sets `automountServiceAccountToken: true` gets the token anyway, because the pod setting takes precedence.
 - Pod Security Admission (even `restricted`) checks privileges such as root, host namespaces and capabilities. It does not look at which ServiceAccount a pod uses.
 
+![The dev ServiceAccount is Forbidden from reading Secrets in esc-vault, but it finds ops-admin in a pod spec, creates a pod in esc-ops as ops-admin, reads that pod's token with kubectl logs, and uses the token to get the Secret.](/diagrams/k8s-05-rbac-privilege-escalation.svg)
+
+*The lab's chain: one “create pods” permission turns into ops-admin's access to esc-vault.*
+
 <Callout type="incident" title="RBAC as a backdoor (RBAC Buster, 2023)">
 
 In April 2023 Aqua Nautilus reported a campaign that got into Kubernetes clusters through API servers that accepted anonymous requests with privileges. The attackers created a ClusterRole with near-admin rights, a ServiceAccount called `kube-controller` in kube-system, and a ClusterRoleBinding named `system:controller:kube-controller` so it looked like a built-in. They then ran Monero miners from a DaemonSet using the typosquatted image `kuberntesio/kube-controller:1.0.1`, which had been pulled 14,399 times. Aqua found the campaign actively targeting at least 60 clusters. The binding kept the attackers in even after the anonymous access was closed: **RBAC changes are persistence**, so review bindings, not just roles.

@@ -55,7 +55,7 @@ export default function HeroScene3D() {
         <span className="eyebrow">anatomy of a container host</span>
         <span className="font-mono text-[11px] text-muted">{gl ? "drag to orbit · hover a layer" : "WebGL off · static view"}</span>
       </div>
-      <div className="grid md:grid-cols-[1fr_210px]">
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_210px]">
         <div className="relative h-[340px] md:h-[400px]">
           {gl ? <Scene3D active={active} onHover={setActive} reduceMotion={reduce} /> : <Fallback active={active} onHover={setActive} />}
           <AnimatePresence>

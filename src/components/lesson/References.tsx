@@ -26,7 +26,7 @@ export default function References({ refs }: { refs: Refs }) {
                   <a href={r.url} target="_blank" rel="noopener noreferrer" className="font-medium text-cyan underline decoration-cyan/30 underline-offset-4 hover:decoration-cyan">
                     {r.title}
                   </a>
-                  <span className="text-slate-500">
+                  <span className="text-slate-400">
                     {" "}· {r.publisher}
                     {r.year ? `, ${r.year}` : ""}
                   </span>

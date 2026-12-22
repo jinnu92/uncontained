@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 17,
   "summary": "Use the API server's audit log like an investigator: find who read and deleted data, recover what was deleted, build a timeline, and answer the client's question “would we have seen your test?”.",
+  "objectives": [
+    "Explain audit stages, levels and first-match policy rules, and why Secrets belong at Metadata only",
+    "Check that audit logging is on, read the policy and work out retention from the `--audit-log-*` flags",
+    "Preserve and hash an audit log copy, then use `jq` to find who did what, from which pod, with which tool",
+    "Build an incident timeline, write a detection rule and check whether your own test activity was recorded"
+  ],
   "difficulty": "Intermediate",
   "minutes": 75,
   "tags": [

@@ -1,0 +1,36 @@
+[
+  {
+    "title": "Check you are on the lab cluster",
+    "cmd": "kubectl config current-context",
+    "explain": "Must print `kind-seclab`. If it prints anything else (or an error), run `export KUBECONFIG=\"$PWD/.lab/kubeconfig-local\"` from the project folder first; every new terminal needs this again."
+  },
+  {
+    "title": "Node facts for the report",
+    "cmd": "kubectl get nodes -o wide",
+    "explain": "One node, `seclab-control-plane`, role `control-plane`: in the lab it is both manager and worker. Copy `KERNEL-VERSION` and `CONTAINER-RUNTIME` into your notes; they are what you compare with patch levels later."
+  },
+  {
+    "title": "Group the namespaces",
+    "cmd": "kubectl get namespaces",
+    "explain": "System: `kube-system`, `kube-public`, `kube-node-lease`, `local-path-storage`, `default`. Goat: `big-monolith`, `secure-middleware` and `default`. Everything else (`gatekeeper-system`, `argocd`, `flux-system`, `platform`, the module prefixes like `adm-`, `esc-`) was added by other labs."
+  },
+  {
+    "title": "Find the pod with two containers",
+    "cmd": "kubectl get pods -A | awk 'NR==1 || $3 ~ /^2\\//'",
+    "explain": "The answer is `internal-proxy` (`2/2`). Containers in one pod share the network, so one can reach the other's localhost-only ports — a tester always checks sidecars."
+  },
+  {
+    "title": "Jobs and exposed Services",
+    "cmd": "kubectl get jobs -A\nkubectl get services -A | grep -E 'TYPE|NodePort|LoadBalancer'",
+    "explain": "Jobs: `batch-check-job` and `hidden-in-layers`. NodePort: `internal-proxy-info-app-service` on `30003` (plus any your other labs added); in production that is a port on every node that skips the ingress, TLS and access logs."
+  },
+  {
+    "title": "Open the Goat home page safely",
+    "cmd": "kubectl port-forward --address 127.0.0.1 svc/kubernetes-goat-home-service 1234:80",
+    "explain": "Leave it running and open http://127.0.0.1:1234; stop with Ctrl+C. `address already in use` means an old port-forward is still running in another terminal — close it or pick another local port such as `1244:80`."
+  },
+  {
+    "title": "Model answer: your recon summary",
+    "explain": "One control-plane node; three Goat namespaces; `internal-proxy` has two containers; two Jobs; one NodePort service. Those five facts are what the later modules attack, so keep the list."
+  }
+]

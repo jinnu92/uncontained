@@ -30,6 +30,8 @@ export const moduleSchema = z.object({
   track: z.string().regex(SLUG_RE),
   order: z.number().int().min(1),
   summary: z.string().min(1),
+  /** "By the end of this module you can …": 3–4 concrete, checkable outcomes shown at the top of the lesson. */
+  objectives: z.array(z.string().min(1).max(160)).min(2).max(5).optional(),
   difficulty: z.enum(["Beginner", "Intermediate", "Advanced"]),
   minutes: z.number().int().min(5).max(480),
   tags: z.array(z.string()).default([]),
@@ -78,6 +80,11 @@ export const stepsSchema = z.array(
   z.object({ title: z.string().min(1), cmd: z.string().optional(), see: z.string().optional(), why: z.string().optional() }),
 );
 
+/** Opt-in walkthrough for learners who are stuck (lab/solution.json). Never contains flag values. */
+export const solutionSchema = z.array(
+  z.object({ title: z.string().min(1), cmd: z.string().optional(), explain: z.string().min(1) }),
+).min(1);
+
 export const referencesSchema = z.array(
   z.object({
     kind: z.enum(["incident", "standard", "tool", "guide"]),
@@ -96,4 +103,5 @@ export type Quiz = z.infer<typeof quizSchema>;
 export type Terms = z.infer<typeof termsSchema>;
 export type MockLab = z.infer<typeof mockSchema>;
 export type Steps = z.infer<typeof stepsSchema>;
+export type Solution = z.infer<typeof solutionSchema>;
 export type References = z.infer<typeof referencesSchema>;

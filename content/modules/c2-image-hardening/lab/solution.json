@@ -1,0 +1,37 @@
+[
+  {
+    "title": "Read the image's layers",
+    "cmd": "docker history shop/api:1.4",
+    "explain": "Each line is a layer. Note `COPY .env /app/.env` (182B) followed by a `RUN ... rm /app/.env`: the file was added in one layer and only hidden in the next."
+  },
+  {
+    "title": "Confirm it looks deleted",
+    "cmd": "docker run --rm shop/api:1.4 cat /app/.env",
+    "explain": "The running container cannot see the file, because the upper layer masks it. The question is whether the lower layer still holds it."
+  },
+  {
+    "title": "See what a scanner says",
+    "cmd": "trivy image shop/api:1.4",
+    "explain": "Trivy reads every layer and reports a HIGH secret in `app/.env` from the `COPY .env` layer. Scanners (and attackers who pull the image) see deleted files too."
+  },
+  {
+    "title": "Export the image",
+    "cmd": "docker save shop/api:1.4 -o api.tar",
+    "explain": "`docker save` writes the whole image, every layer included, to a tar archive. No output means it worked."
+  },
+  {
+    "title": "Unpack the archive",
+    "cmd": "mkdir img && tar -xf api.tar -C img",
+    "explain": "This unpacks the image into the `img` folder so you can look inside each layer."
+  },
+  {
+    "title": "Find the layer files",
+    "cmd": "ls img",
+    "explain": "The image is in OCI layout: `img/blobs/sha256/` holds one tar file per layer, including the one that added `.env`."
+  },
+  {
+    "title": "Pull .env out of its layer",
+    "cmd": "for l in img/blobs/sha256/*; do tar -tf \"$l\" 2>/dev/null | grep -q '^app/.env$' && tar -xOf \"$l\" app/.env; done",
+    "explain": "The loop finds the layer that contains `app/.env` and prints the file. The `API_TOKEN=` line holds the CSL{...} value: paste just that value into the **Submit flag** box. The fix is to never copy secrets into a build step (use build secrets or runtime injection)."
+  }
+]

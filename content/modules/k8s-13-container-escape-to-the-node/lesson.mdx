@@ -13,6 +13,10 @@ Theory is on this side: read it, check the keywords, then answer the questions. 
 5. Second route: command injection into a pod with the runtime socket
 6. Confirm the socket is there
 
+![Two routes to the node: a shell in the privileged system-monitor pod uses chroot /host-system, and command injection in the ping page gives root in a pod holding containerd.sock; the node's admin.conf then gives the whole cluster.](/diagrams/k8s-13-container-escape-to-the-node.svg)
+
+*Both lab routes end on the node, and on this control-plane node that means the cluster.*
+
 <Callout type="incident" title="Breaking the partition for real">
 
 In 2019 a flaw in runc (CVE-2019-5736), the low-level tool most container runtimes use, let a malicious container overwrite runc on the host and gain root on the node. Patching nodes and runtimes is part of every assessment's vulnerability-assessment phase.

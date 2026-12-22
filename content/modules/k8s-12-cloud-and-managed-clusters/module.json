@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 13,
   "summary": "On EKS, GKE and AKS a pod sits on a cloud VM with its own cloud identity. Learn how a shell in a pod turns into cloud credentials through the instance metadata service, how IRSA, EKS Pod Identity and Workload Identity are meant to prevent it, and what else a managed cluster adds to the test.",
+  "objectives": [
+    "Explain how IMDSv1, IMDSv2 and the hop limit decide whether pods can get the node role's credentials",
+    "Compare IRSA, EKS Pod Identity, GKE Workload Identity and AKS Workload ID and what each puts in the pod",
+    "Test from a pod whether the node role is reachable, with `env -u AWS_ROLE_ARN ... aws sts get-caller-identity`",
+    "Review node metadata options, API endpoint access, quotas and taints with the `aws` CLI and `kubectl`"
+  ],
   "difficulty": "Intermediate",
   "minutes": 55,
   "tags": [

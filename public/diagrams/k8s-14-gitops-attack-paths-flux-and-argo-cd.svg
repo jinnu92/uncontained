@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="100%" role="img" aria-labelledby="t d" font-family="Inter, system-ui, -apple-system, Segoe UI, sans-serif">
+  <title id="t">GitOps attack paths: a Git push applied with cluster-admin rights</title>
+  <desc id="d">Flux path: the developer gitops-dev has Git write access only and no cluster access. They push to the main branch of the team-web repository, which has no review and no signed commits. Flux fetches it and kustomize-controller applies it with its own cluster-admin identity because the Kustomization names no ServiceAccount, so a Job lands in gitops-vault, outside the gitops-team namespace, and reads a Secret there. Fix 3, branch protection with signed commits, breaks the push; Fix 1, making Flux impersonate the tenant's ServiceAccount, breaks the apply. Argo CD path: the initial admin password is still stored in argocd-initial-admin-secret, so an admin login is possible; the default AppProject allows any repository, cluster, namespace and resource kind, so an Application aimed at kube-system is accepted. Deleting that Secret and Fix 2, a dedicated AppProject, break these steps.</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f43f5e"/></marker>
+  </defs>
+  <rect width="960" height="450" rx="12" fill="#0b0f17"/>
+
+  <!-- heading + legend -->
+  <text x="30" y="40" font-size="19" font-weight="700" fill="#e2e8f0">Git write access becomes cluster-admin</text>
+  <line x1="600" y1="35" x2="636" y2="35" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <text x="644" y="40" font-size="13" fill="#94a3b8">attack step</text>
+  <rect x="738" y="25" width="20" height="18" rx="4" fill="none" stroke="#34d399" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="766" y="40" font-size="13" fill="#94a3b8">defence that breaks it</text>
+
+  <!-- ===== Flux ===== -->
+  <text x="30" y="78" font-size="12" font-weight="700" letter-spacing="1" fill="#a78bfa">FLUX</text>
+
+  <rect x="30" y="90" width="170" height="100" rx="10" fill="#111827" stroke="#f43f5e" stroke-width="1.5"/>
+  <text x="115" y="126" text-anchor="middle" font-size="14" font-weight="700" fill="#e2e8f0">gitops-dev</text>
+  <text x="115" y="150" text-anchor="middle" font-size="13" fill="#94a3b8">Git write only</text>
+  <text x="115" y="170" text-anchor="middle" font-size="13" fill="#94a3b8">no cluster access</text>
+
+  <line x1="200" y1="140" x2="260" y2="140" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <text x="230" y="130" text-anchor="middle" font-size="13" fill="#f43f5e">push</text>
+
+  <rect x="264" y="90" width="170" height="100" rx="10" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <text x="349" y="126" text-anchor="middle" font-size="14" font-weight="700" fill="#e2e8f0">team-web repo</text>
+  <text x="349" y="150" text-anchor="middle" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#94a3b8">main</text>
+  <text x="349" y="170" text-anchor="middle" font-size="13" fill="#94a3b8">no review, unsigned</text>
+
+  <line x1="434" y1="140" x2="494" y2="140" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <text x="464" y="130" text-anchor="middle" font-size="13" fill="#f43f5e">fetch</text>
+
+  <rect x="498" y="90" width="200" height="100" rx="10" fill="#111827" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="598" y="116" text-anchor="middle" font-size="14" font-weight="700" fill="#e2e8f0">Flux</text>
+  <text x="598" y="138" text-anchor="middle" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#a78bfa">kustomize-controller</text>
+  <text x="598" y="158" text-anchor="middle" font-size="13" fill="#94a3b8">no serviceAccountName</text>
+  <text x="598" y="178" text-anchor="middle" font-size="13" font-weight="600" fill="#f43f5e">applies as cluster-admin</text>
+
+  <line x1="698" y1="140" x2="756" y2="140" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <text x="727" y="130" text-anchor="middle" font-size="13" fill="#f43f5e">apply</text>
+
+  <rect x="760" y="90" width="170" height="100" rx="10" fill="#f43f5e" fill-opacity="0.10" stroke="#f43f5e" stroke-width="1.5"/>
+  <rect x="797" y="100" width="96" height="20" rx="10" fill="#a78bfa" fill-opacity="0.15" stroke="#a78bfa"/>
+  <text x="845" y="114" text-anchor="middle" font-size="12" fill="#a78bfa">gitops-vault</text>
+  <text x="845" y="142" text-anchor="middle" font-size="14" font-weight="700" fill="#e2e8f0">Job lands here</text>
+  <text x="845" y="162" text-anchor="middle" font-size="13" fill="#94a3b8">outside gitops-team,</text>
+  <text x="845" y="180" text-anchor="middle" font-size="13" fill="#94a3b8">reads a Secret</text>
+
+  <rect x="30" y="204" width="404" height="30" rx="6" fill="#0b0f17" stroke="#34d399" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="232" y="224" text-anchor="middle" font-size="13" fill="#34d399">Fix 3: protect main, require signed commits</text>
+  <rect x="498" y="204" width="432" height="30" rx="6" fill="#0b0f17" stroke="#34d399" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="714" y="224" text-anchor="middle" font-size="13" fill="#34d399">Fix 1: Flux impersonates the tenant's ServiceAccount</text>
+
+  <!-- ===== Argo CD ===== -->
+  <line x1="30" y1="258" x2="930" y2="258" stroke="#334155" stroke-dasharray="2 4"/>
+  <text x="30" y="284" font-size="12" font-weight="700" letter-spacing="1" fill="#a78bfa">ARGO CD</text>
+
+  <rect x="30" y="296" width="220" height="90" rx="10" fill="#111827" stroke="#f43f5e" stroke-width="1.5"/>
+  <text x="140" y="324" text-anchor="middle" font-size="14" font-weight="700" fill="#e2e8f0">Initial admin password</text>
+  <text x="140" y="348" text-anchor="middle" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#94a3b8">argocd-initial-admin-secret</text>
+  <text x="140" y="370" text-anchor="middle" font-size="13" fill="#94a3b8">still in argocd</text>
+
+  <line x1="250" y1="341" x2="326" y2="341" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <text x="288" y="330" text-anchor="middle" font-size="13" fill="#f43f5e">log in</text>
+  <text x="288" y="360" text-anchor="middle" font-size="13" fill="#f43f5e">as admin</text>
+
+  <rect x="330" y="296" width="230" height="90" rx="10" fill="#111827" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="445" y="324" text-anchor="middle" font-size="14" font-weight="700" fill="#e2e8f0">default AppProject</text>
+  <text x="445" y="348" text-anchor="middle" font-size="13" fill="#94a3b8">any repo, any cluster,</text>
+  <text x="445" y="368" text-anchor="middle" font-size="13" fill="#94a3b8">any namespace, all kinds</text>
+
+  <line x1="560" y1="341" x2="676" y2="341" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <text x="618" y="330" text-anchor="middle" font-size="13" fill="#f43f5e">Application</text>
+  <text x="618" y="360" text-anchor="middle" font-size="13" fill="#94a3b8">aimed here</text>
+
+  <rect x="680" y="296" width="250" height="90" rx="10" fill="#f43f5e" fill-opacity="0.10" stroke="#f43f5e" stroke-width="1.5"/>
+  <rect x="757" y="306" width="96" height="20" rx="10" fill="#a78bfa" fill-opacity="0.15" stroke="#a78bfa"/>
+  <text x="805" y="320" text-anchor="middle" font-size="12" fill="#a78bfa">kube-system</text>
+  <text x="805" y="348" text-anchor="middle" font-size="14" font-weight="700" fill="#e2e8f0">accepted, no error</text>
+  <text x="805" y="370" text-anchor="middle" font-size="13" fill="#94a3b8">one sync from deploying</text>
+
+  <rect x="30" y="400" width="220" height="30" rx="6" fill="#0b0f17" stroke="#34d399" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="140" y="420" text-anchor="middle" font-size="13" fill="#34d399">delete it once changed</text>
+  <rect x="330" y="400" width="600" height="30" rx="6" fill="#0b0f17" stroke="#34d399" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="630" y="420" text-anchor="middle" font-size="13" fill="#34d399">Fix 2: a dedicated AppProject limits repos, destinations and kinds</text>
+</svg>

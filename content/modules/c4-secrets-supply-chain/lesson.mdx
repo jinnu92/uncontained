@@ -28,6 +28,10 @@ the kitchen. A secret manager is a safe that only opens for the right person, an
 Your image is your code **plus** a base image, OS packages and libraries written by others, built by a CI
 system and pulled from a registry. Each is a link an attacker can target.
 
+![An image goes from base image and packages through CI and a registry to the cluster; a backdoored public image, a stolen CI or registry login, a re-pointed tag, or a secret baked in with ENV, ARG or COPY can each be abused, and an SBOM, signing, digests and BuildKit secret mounts break those steps.](/diagrams/c4-secrets-supply-chain.svg)
+
+*Where an image can be attacked on its way to the cluster, and where a baked-in secret leaks.*
+
 | Risk | Control |
 |---|---|
 | Tags like `latest` or `1.4` can be re-pointed to a different image | Deploy by **digest**: `image@sha256:...` never changes |

@@ -3,7 +3,8 @@ import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
-import type { Steps } from "@/lib/schema";
+import type { Solution, Steps } from "@/lib/schema";
+import SolutionPanel from "./SolutionPanel";
 import CopyButton from "./CopyButton";
 import Inline from "@/components/Inline";
 
@@ -17,7 +18,7 @@ export type LabInfo = {
   isolation: "standard" | "sandboxed";
 };
 
-type Props = { slug: string; lab: LabInfo; steps: Steps; done: boolean; onVerified: () => void };
+type Props = { slug: string; lab: LabInfo; steps: Steps; solution: Solution; done: boolean; onVerified: () => void };
 
 async function post<T>(slug: string, action: string, body: object): Promise<T> {
   const r = await fetch(`/api/labs/${slug}/${action}`, {
@@ -142,7 +143,7 @@ function ExternalLab({ steps }: { steps: Steps }) {
   );
 }
 
-export default function LabPanel({ slug, lab, steps, done, onVerified }: Props) {
+export default function LabPanel({ slug, lab, steps, solution, done, onVerified }: Props) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [flag, setFlag] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -171,8 +172,8 @@ export default function LabPanel({ slug, lab, steps, done, onVerified }: Props) 
         <div className="flex flex-wrap items-center gap-2">
           <span className="eyebrow">practical lab</span>
           {lab.isolation === "sandboxed" && (
-            <span className="rounded-full border border-danger/40 bg-danger/10 px-2 py-0.5 font-mono text-[10.5px] text-rose-200" title="Real runs need a sandboxed runtime or a dedicated VM">
-              escape lab · sandbox required
+            <span className="rounded-full border border-danger/40 bg-danger/10 px-2 py-0.5 font-mono text-[10.5px] text-rose-200" title={lab.type === "mock-terminal" ? "Simulated here, so it is safe. A real version of this lab must run in a sandboxed runtime or a dedicated VM." : "Real runs need a sandboxed runtime or a dedicated VM"}>
+              {lab.type === "mock-terminal" ? "escape lab" : "escape lab · sandbox required"}
             </span>
           )}
           {done && <span className="ml-auto rounded-full bg-ok/15 px-2 py-0.5 font-mono text-[10.5px] text-ok">completed</span>}
@@ -208,7 +209,7 @@ export default function LabPanel({ slug, lab, steps, done, onVerified }: Props) 
                 autoComplete="off"
                 spellCheck={false}
                 placeholder={lab.flagHint ?? "paste the value you found"}
-                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-ink/80 px-3 py-2 font-mono text-[13px] text-slate-100 outline-none placeholder:text-slate-600 focus:border-cyan/60"
+                className="min-w-0 flex-1 rounded-lg border border-white/10 bg-ink/80 px-3 py-2 font-mono text-[13px] text-slate-100 outline-none placeholder:text-slate-500 focus:border-cyan/60"
               />
             )}
             <button className="btn btn-primary shrink-0" disabled={busy || (lab.verify === "flag" && !flag.trim())}>
@@ -230,6 +231,7 @@ export default function LabPanel({ slug, lab, steps, done, onVerified }: Props) 
           </AnimatePresence>
         </form>
       )}
+      <SolutionPanel solution={solution} mock={lab.type === "mock-terminal"} />
     </div>
   );
 }

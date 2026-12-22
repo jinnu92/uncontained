@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 11,
   "summary": "Start from “the attacker has a shell in the app's pod” and find out what that pod's identity allows.",
+  "objectives": [
+    "Find a pod's mounted ServiceAccount token, namespace and CA from a shell inside the pod",
+    "Call the API server with that token using `curl` and prove where its access stops",
+    "List the token's permissions with a SelfSubjectRulesReview from inside the pod",
+    "Explain why a stolen pod token stays useful, and recommend `automountServiceAccountToken: false` where unneeded"
+  ],
   "difficulty": "Intermediate",
   "minutes": 60,
   "tags": [

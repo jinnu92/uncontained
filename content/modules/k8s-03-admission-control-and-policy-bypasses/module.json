@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 4,
   "summary": "Find out which policies really stop a dangerous pod, then find the gap that lets one through.",
+  "objectives": [
+    "Explain where admission sits in the API request pipeline and how Pod Security enforce, audit and warn differ",
+    "Inventory webhooks, Gatekeeper constraints and namespace Pod Security labels for failurePolicy, mode and exclusions",
+    "Test a privileged pod in every namespace with `--dry-run=server` and record which control answered",
+    "Find and fix policy gaps: exempt namespaces, `dryrun` constraints, wrong kinds, unchecked ephemeral containers"
+  ],
   "difficulty": "Intermediate",
   "minutes": 75,
   "tags": [

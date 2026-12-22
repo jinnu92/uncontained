@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="100%" role="img" aria-labelledby="t d" font-family="Inter, system-ui, -apple-system, Segoe UI, sans-serif">
+  <title id="t">Container escape: three ways from a container shell to the host</title>
+  <desc id="d">A root shell inside a container reaches the host in three ways. A privileged container sees every host device, so mount /dev/disk gives the host disk. A host path mount such as -v /:/host already exposes the host filesystem without any privilege. A mounted docker.sock lets the attacker start a new privileged container. Each path ends in root on the host. Defences that break each step: drop all capabilities and do not run privileged, mount only the paths a service needs read-only, and do not mount the runtime socket.</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f43f5e"/></marker>
+  </defs>
+  <rect width="960" height="440" rx="12" fill="#0b0f17"/>
+
+  <!-- heading + legend -->
+  <text x="30" y="40" font-size="19" font-weight="700" fill="#e2e8f0">Container escape: three ways out to the host</text>
+  <line x1="600" y1="35" x2="636" y2="35" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <text x="644" y="40" font-size="13" fill="#94a3b8">attack step</text>
+  <rect x="738" y="25" width="20" height="18" rx="4" fill="none" stroke="#34d399" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="766" y="40" font-size="13" fill="#94a3b8">defence that breaks it</text>
+
+  <!-- attacker -->
+  <rect x="30" y="72" width="190" height="300" rx="10" fill="#111827" stroke="#f43f5e" stroke-width="1.5"/>
+  <text x="125" y="104" text-anchor="middle" font-size="15" font-weight="700" fill="#e2e8f0">Shell in a container</text>
+  <text x="125" y="136" text-anchor="middle" font-size="13" fill="#94a3b8">root inside it, but it is</text>
+  <text x="125" y="156" text-anchor="middle" font-size="13" fill="#94a3b8">only a process on the host,</text>
+  <text x="125" y="176" text-anchor="middle" font-size="13" fill="#94a3b8">sharing one kernel</text>
+  <text x="125" y="238" text-anchor="middle" font-size="13" fill="#94a3b8">first checks:</text>
+  <text x="125" y="262" text-anchor="middle" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#22d3ee">grep CapEff</text>
+  <text x="125" y="284" text-anchor="middle" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#22d3ee">ls /dev</text>
+  <text x="125" y="306" text-anchor="middle" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#22d3ee">mount</text>
+
+  <!-- short arrows attacker -> lanes -->
+  <line x1="220" y1="122" x2="246" y2="122" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <line x1="220" y1="222" x2="246" y2="222" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <line x1="220" y1="322" x2="246" y2="322" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+
+  <!-- lane 1 -->
+  <rect x="250" y="84" width="230" height="76" rx="8" fill="#111827" stroke="#334155"/>
+  <text x="365" y="114" text-anchor="middle" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#e2e8f0">--privileged</text>
+  <text x="365" y="140" text-anchor="middle" font-size="13" fill="#94a3b8">all capabilities, every /dev</text>
+  <!-- lane 2 -->
+  <rect x="250" y="184" width="230" height="76" rx="8" fill="#111827" stroke="#334155"/>
+  <text x="365" y="214" text-anchor="middle" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#e2e8f0">-v /:/host</text>
+  <text x="365" y="240" text-anchor="middle" font-size="13" fill="#94a3b8">or Kubernetes hostPath: /</text>
+  <!-- lane 3 -->
+  <rect x="250" y="284" width="230" height="76" rx="8" fill="#111827" stroke="#334155"/>
+  <text x="365" y="314" text-anchor="middle" font-size="14" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#e2e8f0">docker.sock mounted</text>
+  <text x="365" y="340" text-anchor="middle" font-size="13" fill="#94a3b8">can talk to the runtime</text>
+
+  <!-- lane arrows to host with technique labels -->
+  <line x1="480" y1="122" x2="696" y2="122" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <text x="590" y="112" text-anchor="middle" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#f43f5e">mount /dev/&lt;disk&gt; /mnt</text>
+  <line x1="480" y1="222" x2="696" y2="222" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <text x="590" y="212" text-anchor="middle" font-size="13" fill="#f43f5e">no privilege needed</text>
+  <line x1="480" y1="322" x2="696" y2="322" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#ar)"/>
+  <text x="590" y="312" text-anchor="middle" font-size="13" fill="#f43f5e">start a privileged container</text>
+
+  <!-- defences -->
+  <rect x="505" y="134" width="170" height="26" rx="6" fill="#0b0f17" stroke="#34d399" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="590" y="152" text-anchor="middle" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#34d399">no --privileged</text>
+  <rect x="505" y="234" width="170" height="26" rx="6" fill="#0b0f17" stroke="#34d399" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="590" y="252" text-anchor="middle" font-size="13" fill="#34d399">mount only what it needs</text>
+  <rect x="505" y="334" width="170" height="26" rx="6" fill="#0b0f17" stroke="#34d399" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="590" y="352" text-anchor="middle" font-size="13" fill="#34d399">no runtime socket</text>
+
+  <!-- host -->
+  <rect x="700" y="72" width="230" height="300" rx="10" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <text x="815" y="104" text-anchor="middle" font-size="15" font-weight="700" fill="#e2e8f0">Host</text>
+  <rect x="720" y="122" width="190" height="56" rx="8" fill="#0b0f17" stroke="#334155"/>
+  <text x="815" y="146" text-anchor="middle" font-size="13" fill="#e2e8f0">host disk and</text>
+  <text x="815" y="166" text-anchor="middle" font-size="13" fill="#e2e8f0">root filesystem</text>
+  <rect x="720" y="194" width="190" height="56" rx="8" fill="#0b0f17" stroke="#334155"/>
+  <text x="815" y="218" text-anchor="middle" font-size="13" fill="#e2e8f0">every other container</text>
+  <text x="815" y="238" text-anchor="middle" font-size="13" fill="#94a3b8">same kernel, same disk</text>
+  <rect x="720" y="296" width="190" height="52" rx="8" fill="#f43f5e" fill-opacity="0.12" stroke="#f43f5e"/>
+  <text x="815" y="327" text-anchor="middle" font-size="15" font-weight="700" fill="#f43f5e">root on the host</text>
+
+  <!-- footer -->
+  <text x="30" y="414" font-size="13" fill="#94a3b8">Also in this lesson: host namespaces (--pid=host, hostPID), runtime bugs (runc) and kernel bugs (Dirty Pipe).</text>
+</svg>

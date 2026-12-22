@@ -37,11 +37,21 @@ for (const d of dirs) {
   json(path.join(dir, "terms.json"), S.termsSchema, true);
   json(path.join(dir, "references.json"), S.referencesSchema, true);
   if (mod) {
+    if (!mod.objectives?.length) fail(path.join(dir, "module.json"), "add 3–4 \"objectives\" (what the learner can do by the end)");
     if (!trackIds.has(mod.track)) fail(path.join(dir, "module.json"), `unknown track "${mod.track}"`);
     const key = `${mod.track}#${mod.order}`;
     if (orders.has(key)) fail(path.join(dir, "module.json"), `order ${mod.order} is already used by ${orders.get(key)}`);
     orders.set(key, d.name);
     if (mod.lab.type === "mock-terminal") json(path.join(dir, "lab", "mock.json"), S.mockSchema);
+    const solFile = path.join(dir, "lab", "solution.json");
+    const sol = json(solFile, S.solutionSchema);
+    if (sol && /CSL\{(?!\.\.\.\})/.test(readFileSync(solFile, "utf8"))) fail(solFile, "must not contain a flag value (write CSL{...} instead)");
+    if (sol && mod.lab.type === "mock-terminal") {
+      const accepted = new Set(JSON.parse(readFileSync(path.join(dir, "lab", "mock.json"), "utf8")).commands.flatMap((c) => c.cmd));
+      for (const st of sol)
+        for (const line of (st.cmd ?? "").split("\n").map((l) => l.trim()).filter(Boolean))
+          if (!accepted.has(line)) fail(solFile, `step "${st.title}": the simulated terminal does not accept \`${line}\``);
+    }
     if (mod.lab.type === "external") json(path.join(dir, "lab", "steps.json"), S.stepsSchema);
     if (mod.lab.verify === "fix" && mod.lab.type === "mock-terminal") {
       const mock = JSON.parse(readFileSync(path.join(dir, "lab", "mock.json"), "utf8"));

@@ -36,6 +36,7 @@ export default async function ModulePage({ params }: Params) {
       slug={mod.slug}
       title={mod.title}
       summary={mod.summary}
+      objectives={mod.objectives ?? []}
       trackTitle={track.title}
       accent={track.accent}
       order={mod.order}
@@ -45,6 +46,7 @@ export default async function ModulePage({ params }: Params) {
       lab={{ type: mod.lab.type, brief: mod.lab.brief, verify: mod.lab.verify, flagHint: mod.lab.flagHint, isolation: mod.lab.isolation }}
       quiz={mod.quiz}
       steps={mod.steps}
+      solution={mod.solution}
       prev={ref(mod.prev)}
       next={ref(mod.next)}
       lesson={lesson}

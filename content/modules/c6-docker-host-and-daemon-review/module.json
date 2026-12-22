@@ -3,6 +3,12 @@
   "track": "container",
   "order": 6,
   "summary": "The Docker daemon runs as root, so whoever can talk to its API owns the host. Review a build server's daemon, socket, docker group and benchmark output like an assessor, then prove that an unauthenticated API on port 2375 gives root to anyone on the network.",
+  "objectives": [
+    "Explain why access to the Docker API, by socket, docker group or TCP, equals root on the host",
+    "Review a daemon's listeners and configuration with `ps`, `ss`, `systemctl cat docker` and `daemon.json`",
+    "Prove an unauthenticated Docker API on port 2375 with the least invasive command first",
+    "Triage docker-bench-security output into a few findings rated by attacker impact and mapped to CIS 1.9.1"
+  ],
   "difficulty": "Intermediate",
   "minutes": 55,
   "tags": [

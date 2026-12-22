@@ -1,0 +1,47 @@
+[
+  {
+    "title": "See what is running",
+    "cmd": "kubectl get pods -A",
+    "explain": "`frontend` and `api` run in namespace `shop`, `redis` in `data`, and Falco is watching the cluster."
+  },
+  {
+    "title": "Check the network rules",
+    "cmd": "kubectl get networkpolicy -A",
+    "explain": "`No resources found`: with no NetworkPolicy, Kubernetes lets every pod reach every other pod."
+  },
+  {
+    "title": "Test the path that should be closed",
+    "cmd": "kubectl -n shop exec deploy/frontend -- nc -zv -w 3 redis.data 6379",
+    "explain": "`open`: the public-facing frontend can reach the database. If the frontend is compromised, so is Redis."
+  },
+  {
+    "title": "Show the impact",
+    "cmd": "kubectl -n shop exec deploy/frontend -- sh -c '(printf \"KEYS *\\r\\n\"; sleep 1) | nc redis.data 6379'",
+    "explain": "Redis answers with its keys (`sessions`, `card-tokens`): it has no password, so network reachability is the only control that matters."
+  },
+  {
+    "title": "Read the policy before applying it",
+    "cmd": "cat policies/redis-lockdown.yaml",
+    "explain": "Two policies: `default-deny-ingress` blocks all inbound traffic in `data`, and `allow-api-to-redis` lets in only pods labelled `app=api` from namespace `shop`, on port 6379."
+  },
+  {
+    "title": "Apply the fix",
+    "cmd": "kubectl apply -f policies/redis-lockdown.yaml",
+    "explain": "Both NetworkPolicies are created. Default-deny plus a narrow allow is the pattern from the lesson."
+  },
+  {
+    "title": "Re-test from the frontend",
+    "cmd": "kubectl -n shop exec deploy/frontend -- nc -zv -w 3 redis.data 6379",
+    "explain": "Now `Operation timed out`: default-deny blocks the frontend."
+  },
+  {
+    "title": "Re-test from the api, then verify",
+    "cmd": "kubectl -n shop exec deploy/api -- nc -zv -w 3 redis.data 6379",
+    "explain": "Still `open`: the allowed path works. Testing the path that must stay open matters as much as the blocked one. Press **Verify fix**."
+  },
+  {
+    "title": "Read the Falco alerts",
+    "cmd": "kubectl -n falco logs ds/falco --tail 5",
+    "explain": "Your own `nc` test from the frontend raised a Falco warning. In an assessment, ask whether anyone at the client saw it, and remember that detection rules have gaps."
+  }
+]

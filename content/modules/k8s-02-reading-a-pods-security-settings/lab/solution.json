@@ -1,0 +1,36 @@
+[
+  {
+    "title": "Check you are on the lab cluster",
+    "cmd": "kubectl config current-context",
+    "explain": "Must print `kind-seclab`. If it prints anything else (or an error), run `export KUBECONFIG=\"$PWD/.lab/kubeconfig-local\"` from the project folder first; every new terminal needs this again."
+  },
+  {
+    "title": "Pull out system-monitor's dangerous fields in one line",
+    "cmd": "kubectl get pod -l app=system-monitor -o jsonpath='hostPID={.items[0].spec.hostPID} hostIPC={.items[0].spec.hostIPC} sc={.items[0].spec.containers[0].securityContext} hostPath={.items[0].spec.volumes[*].hostPath}{\"\\n\"}'",
+    "explain": "Expect `hostPID=true hostIPC=true`, `privileged: true` and a hostPath of `/`. Empty output means you are in the wrong namespace: Goat's system-monitor lives in `default`, so don't add `-n`."
+  },
+  {
+    "title": "Confirm health-check mounts the runtime socket",
+    "cmd": "kubectl get pod -l app=health-check -o jsonpath='{.items[0].spec.volumes[*].hostPath.path}{\"\\n\"}{.items[0].spec.containers[0].securityContext}{\"\\n\"}'",
+    "explain": "Shows `/run/containerd/containerd.sock` and `privileged: true`. Whoever controls containerd controls every container on the node."
+  },
+  {
+    "title": "Prove the default user is root",
+    "cmd": "kubectl exec deploy/build-code-deployment -- id\nkubectl exec deploy/kubernetes-goat-home-deployment -- id",
+    "explain": "Both print `uid=0(root)` even though neither YAML sets a user: a missing `runAsNonRoot`/`runAsUser` means the image default."
+  },
+  {
+    "title": "Compare with the hardened CoreDNS",
+    "cmd": "kubectl -n kube-system get pod -l k8s-app=kube-dns -o jsonpath='{.items[0].spec.containers[0].securityContext}{\"\\n\"}'",
+    "explain": "`allowPrivilegeEscalation: false`, `drop: [ALL]` (only `NET_BIND_SERVICE` added back) and `readOnlyRootFilesystem: true`: the three settings to quote as “good”."
+  },
+  {
+    "title": "Let Pod Security rank the pods (changes nothing)",
+    "cmd": "kubectl label --dry-run=server --overwrite ns default pod-security.kubernetes.io/enforce=restricted 2>&1 | grep -E 'system-monitor|health-check'",
+    "explain": "system-monitor fails on host namespaces, privileged and hostPath volumes; health-check on privileged and hostPath. `--dry-run=server` is essential: without it you would really label the namespace. A trailing Gatekeeper `denied` message can be ignored."
+  },
+  {
+    "title": "Model answer",
+    "explain": "Dangerous: system-monitor (privileged, hostPID, hostIPC, hostPath `/`, root, token mounted) and health-check (privileged plus the containerd socket). build-code and goat-home run as root by default. A missing `readOnlyRootFilesystem` on its own is Low: it does not let anyone in, it only helps someone already inside."
+  }
+]

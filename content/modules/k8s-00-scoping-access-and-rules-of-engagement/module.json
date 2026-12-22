@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 1,
   "summary": "Agree what you may test and how before you touch a client cluster: test type, a read-only auditor identity, safe kubeconfig handling, evidence, stop conditions and communication.",
+  "objectives": [
+    "Explain black-, grey- and white-box tests and list what a cluster Rules of Engagement must state",
+    "Write a read-only auditor ClusterRole that reads RBAC and admission objects but not Secrets, `pods/exec` or writes",
+    "Build a separate `chmod 600` kubeconfig with a short-lived `kubectl create token` and gate it on `current-context`",
+    "Prove an identity's limits with `kubectl auth can-i`, record them as report limitations, then revoke it"
+  ],
   "difficulty": "Beginner",
   "minutes": 45,
   "tags": [

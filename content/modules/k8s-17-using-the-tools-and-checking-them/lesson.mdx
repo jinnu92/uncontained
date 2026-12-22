@@ -15,22 +15,22 @@ Theory is on this side: read it, check the keywords, then answer the questions. 
 
 What kubescape (NSA framework) and trivy reported for the issues you found by hand in earlier lessons. **y** = found, **p** = partly, **n** = missed.
 
-| Issue | Lesson | kubescape | trivy | Notes |
+| Issue | Module | kubescape | trivy | Notes |
 |---|---|---|---|---|
-| Privileged pods with hostPID / hostPath (system-monitor, health-check) | L2, L7 | y | y | kubescape C-0057, C-0038; trivy KSV-0017, KSV-0010, KSV-0023 |
-| Containers run as root | L2 | y | y | kubescape C-0013; trivy KSV-0012 |
-| No CPU/memory limits | L2 | y | y | kubescape C-0270/C-0271; trivy KSV-0011/KSV-0018 |
-| Wildcard “secret-reader” Role in big-monolith | L3 | n | y | trivy KSV-0112 (Critical); not in kubescape's NSA framework |
-| superadmin ServiceAccount bound to cluster-admin | L3 | p | n | kubescape C-0035 flags the cluster-admin role, not who holds it; trivy skipped cluster-wide objects with --include-namespaces |
-| ServiceAccount token mounted in every pod | L5 | y | n | kubescape C-0034 |
-| No NetworkPolicy (flat network) | L6 | y | n | kubescape C-0030, C-0054 |
-| Unauthenticated Redis reachable from another namespace | L6 | n | n | Only implied by “no NetworkPolicy”; proving it needs a manual test |
-| SSRF through the internal API proxy | L6 | n | n | Application behaviour: manual only |
-| Command injection in health-check | L7 | n | n | Application behaviour: manual only |
-| Secret in an environment variable (system-monitor) | L4 | n | n | Value comes from a Secret reference, so no literal secret in the YAML |
-| Exposed .git repository (build-code) | L4 | n | n | Web content: manual only |
-| Secret left in a deleted image layer | L4 | n | n | Needs an image-level secret scan or manual layer review |
-| API key baked into an image in the private registry | L8 | n | n | Image is not deployed, so cluster scans never see it |
+| Privileged pods with hostPID / hostPath (system-monitor, health-check) | 3, 14 | y | y | kubescape C-0057, C-0038; trivy KSV-0017, KSV-0010, KSV-0023 |
+| Containers run as root | 3 | y | y | kubescape C-0013; trivy KSV-0012 |
+| No CPU/memory limits | 3 | y | y | kubescape C-0270/C-0271; trivy KSV-0011/KSV-0018 |
+| Wildcard “secret-reader” Role in big-monolith | 5 | n | y | trivy KSV-0112 (Critical); not in kubescape's NSA framework |
+| superadmin ServiceAccount bound to cluster-admin | 5 | p | n | kubescape C-0035 flags the cluster-admin role, not who holds it; trivy skipped cluster-wide objects with --include-namespaces |
+| ServiceAccount token mounted in every pod | 11 | y | n | kubescape C-0034 |
+| No NetworkPolicy (flat network) | 12 | y | n | kubescape C-0030, C-0054 |
+| Unauthenticated Redis reachable from another namespace | 12 | n | n | Only implied by “no NetworkPolicy”; proving it needs a manual test |
+| SSRF through the internal API proxy | 12 | n | n | Application behaviour: manual only |
+| Command injection in health-check | 14 | n | n | Application behaviour: manual only |
+| Secret in an environment variable (system-monitor) | 7 | n | n | Value comes from a Secret reference, so no literal secret in the YAML |
+| Exposed .git repository (build-code) | 7 | n | n | Web content: manual only |
+| Secret left in a deleted image layer | 7 | n | n | Needs an image-level secret scan or manual layer review |
+| API key baked into an image in the private registry | 9 | n | n | Image is not deployed, so cluster scans never see it |
 
 Before you look at the table, write down which issues you expect each tool to miss. Then compare.
 
@@ -39,7 +39,7 @@ Before you look at the table, write down which issues you expect each tool to mi
 Write your answer first, then open the model answer.
 
 <details>
-<summary>Which three issues from Lessons 2–8 did no tool report?</summary>
+<summary>Which issues from Modules 3–14 did no tool report?</summary>
 
 In our lab run neither tool reported: SSRF, command injection, the exposed `.git` repository, unauthenticated Redis across namespaces, the secret environment variable, the secret in a deleted image layer and the API key in the registry image. Anything that depends on how an application behaves needs a human.
 

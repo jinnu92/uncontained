@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 6,
   "summary": "Turn a harmless-looking permission (“may run pods over there”) into another identity's power, and learn the other RBAC verbs that escalate: bind, escalate, impersonate, token requests, nodes/proxy and CSR approval.",
+  "objectives": [
+    "Explain why `create pods` in a namespace lets you act as any ServiceAccount there, whatever its automount setting",
+    "Borrow another ServiceAccount's token through a pod you create and `pods/log`, then prove where it stops",
+    "Spot escalation grants: bind, escalate, impersonate, `serviceaccounts/token`, `nodes/proxy`, CSR approval",
+    "Recommend fixes such as isolating powerful ServiceAccounts and a ValidatingAdmissionPolicy on serviceAccountName"
+  ],
   "difficulty": "Intermediate",
   "minutes": 75,
   "tags": [

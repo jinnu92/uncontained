@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 15,
   "summary": "Show that write access to a GitOps repository can be cluster-admin, and review how Flux and Argo CD limit what Git may deploy.",
+  "objectives": [
+    "Explain why write access to a GitOps repository can equal the controller's cluster-admin rights",
+    "Check Flux controller identity, lockdown flags and Kustomizations that set no `serviceAccountName`",
+    "Review Argo CD AppProjects, `argocd-initial-admin-secret` and the local admin account",
+    "Prove impact with a canary commit, show the controller applied it via `managedFields`, then apply the fixes"
+  ],
   "difficulty": "Advanced",
   "minutes": 75,
   "tags": [

@@ -1,0 +1,32 @@
+[
+  {
+    "title": "List the images",
+    "cmd": "docker images",
+    "explain": "`payments/worker:latest` and `registry.local/payments/worker:latest` share one image ID: the same image under two names. You are reviewing it before it is deployed."
+  },
+  {
+    "title": "Read the build history",
+    "cmd": "docker history --no-trunc payments/worker:latest",
+    "explain": "Two `ENV` lines set `DB_PASSWORD` and `PAYMENT_API_KEY`. `ENV` values are baked into the image configuration, so anyone who can pull the image can read them."
+  },
+  {
+    "title": "Get the image digest",
+    "cmd": "docker inspect --format '{{index .RepoDigests 0}}' payments/worker:latest",
+    "explain": "The `@sha256:...` digest names exactly this image. Deployments should pin it, because the `:latest` tag can be moved to a different image at any time."
+  },
+  {
+    "title": "Check for a signature",
+    "cmd": "cosign verify --key cosign.pub registry.local/payments/worker:latest",
+    "explain": "`no matching signatures`: nothing proves this image came from your pipeline. Pinning controls *which* image you get; signing controls whether you should trust it."
+  },
+  {
+    "title": "Check how it is deployed",
+    "cmd": "cat deployment.yaml",
+    "explain": "The Deployment uses `payments/worker:latest`, a floating tag. Together with the unsigned image and the secrets in `ENV`, that gives you three findings."
+  },
+  {
+    "title": "Read the secrets from the configuration",
+    "cmd": "docker inspect --format '{{json .Config.Env}}' payments/worker:latest",
+    "explain": "The `PAYMENT_API_KEY=` entry holds the CSL{...} value: paste just that value into the **Submit flag** box. The fix is to inject secrets at runtime (a secrets manager or mounted secret), never with `ENV`."
+  }
+]

@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 9,
   "summary": "Check where images come from, what is baked into them, and which known vulnerabilities they carry.",
+  "objectives": [
+    "List an unauthenticated registry's catalogue and read image manifests through the registry v2 API",
+    "Find credentials baked into an image's configuration with `ENV`",
+    "Record the exact digest each pod runs from `status.containerStatuses[].imageID`",
+    "Scan an image for High and Critical CVEs with `trivy image` and turn fixed versions into recommendations"
+  ],
   "difficulty": "Intermediate",
   "minutes": 45,
   "tags": [

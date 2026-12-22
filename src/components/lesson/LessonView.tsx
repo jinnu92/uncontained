@@ -2,16 +2,19 @@
 import Link from "next/link";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { markComplete, updateProgress, useHydrated, useModuleStatus, useProgress } from "@/lib/progress";
-import type { Quiz as QuizData, Steps } from "@/lib/schema";
+import type { Quiz as QuizData, Solution, Steps } from "@/lib/schema";
 import Celebration from "./Celebration";
 import LabPanel, { type LabInfo } from "./LabPanel";
 import Quiz from "./Quiz";
+import Inline from "@/components/Inline";
+import { reportIssueUrl } from "@/lib/site";
 
 type Ref = { slug: string; title: string } | null;
 type Props = {
   slug: string;
   title: string;
   summary: string;
+  objectives: string[];
   trackTitle: string;
   accent: "cyan" | "violet";
   order: number;
@@ -21,6 +24,7 @@ type Props = {
   lab: LabInfo;
   quiz: QuizData;
   steps: Steps;
+  solution: Solution;
   prev: Ref;
   next: Ref;
   lesson: ReactNode;
@@ -122,6 +126,20 @@ export default function LessonView(p: Props) {
               ))}
             </div>
 
+            {p.objectives.length > 0 && (
+              <section aria-labelledby="objectives-h" className="mt-6 rounded-xl border border-white/10 bg-white/[0.02] p-4">
+                <h2 id="objectives-h" className="eyebrow">By the end of this module you can</h2>
+                <ul className="mt-2.5 space-y-1.5 text-[14.5px] leading-relaxed text-slate-300">
+                  {p.objectives.map((o) => (
+                    <li key={o} className="flex gap-2.5">
+                      <span aria-hidden className={`mt-[0.6em] size-1.5 shrink-0 rounded-full ${p.accent === "cyan" ? "bg-cyan" : "bg-violet-300"}`} />
+                      <span><Inline text={o} /></span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
             <article className="prose-lab mt-8">{p.lesson}</article>
             {p.hasDebrief &&
               (done && p.debrief ? (
@@ -139,7 +157,13 @@ export default function LessonView(p: Props) {
             {p.terms}
             {p.quiz.length > 0 && <Quiz slug={p.slug} quiz={p.quiz} onPassed={() => p.lab.verify === "none" && complete(false)} />}
 
-            <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-6">
+            {p.next && (
+              <p className="mt-12 text-[13.5px] text-slate-400">
+                <span className="font-semibold text-slate-300">Up next:</span> {p.next.title}
+                {!done && <span className="text-muted"> (unlocks when you finish this module)</span>}
+              </p>
+            )}
+            <footer className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-6">
               {p.prev ? <Link href={`/modules/${p.prev.slug}`} className="btn btn-ghost">← {p.prev.title}</Link> : <span />}
               <div className="flex items-center gap-3">
                 {p.lab.verify === "none" && !done && (
@@ -151,6 +175,13 @@ export default function LessonView(p: Props) {
                 {p.next && done && <Link href={`/modules/${p.next.slug}`} className="btn btn-primary">{p.next.title} →</Link>}
               </div>
             </footer>
+            <p className="mt-6 text-[12.5px] text-muted">
+              Found a mistake or stuck on the lab?{" "}
+              <a href={reportIssueUrl(p.slug, p.title)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-slate-200">
+                Report a problem
+              </a>{" "}
+              (opens GitHub).
+            </p>
           </div>
         </section>
 
@@ -172,7 +203,7 @@ export default function LessonView(p: Props) {
 
         {/* right: lab */}
         <section className={`${tab === "lab" ? "block" : "hidden"} min-w-0 flex-1 lg:block lg:overflow-y-auto`} aria-label="Lab">
-          <LabPanel slug={p.slug} lab={p.lab} steps={p.steps} done={done} onVerified={() => complete(p.lab.verify === "flag")} />
+          <LabPanel slug={p.slug} lab={p.lab} steps={p.steps} solution={p.solution} done={done} onVerified={() => complete(p.lab.verify === "flag")} />
         </section>
       </div>
 

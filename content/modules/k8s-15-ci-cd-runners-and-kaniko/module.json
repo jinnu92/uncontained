@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 16,
   "summary": "Build pipelines run as pods in the cluster and carry the keys to the registry. Start from a shell in a CI job pod, take the registry robot credential every job receives, and use it to read and overwrite release images.",
+  "objectives": [
+    "Explain the GitLab Runner Kubernetes executor and the risks of shared runners, privileged jobs and CI variables",
+    "Check a runner ServiceAccount with `kubectl auth can-i --list` and find privileged job pods",
+    "Find and decode a registry credential in `/kaniko/.docker/config.json`, then test it against the registry API",
+    "Recommend per-job, short-lived credentials (protected variables, OIDC ID tokens) and explain kaniko is not rootless"
+  ],
   "difficulty": "Intermediate",
   "minutes": 60,
   "tags": [

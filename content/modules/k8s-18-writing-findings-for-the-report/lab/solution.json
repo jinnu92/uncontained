@@ -1,0 +1,26 @@
+[
+  {
+    "title": "Check you are on the lab cluster",
+    "cmd": "kubectl config current-context",
+    "explain": "Must print `kind-seclab`. If it prints anything else (or an error), run `export KUBECONFIG=\"$PWD/.lab/kubeconfig-local\"` from the project folder first; every new terminal needs this again. You only need the cluster to collect evidence commands for the findings."
+  },
+  {
+    "title": "Collect evidence: system-monitor",
+    "cmd": "kubectl get pod -l app=system-monitor -o jsonpath='hostPID={.items[0].spec.hostPID} hostIPC={.items[0].spec.hostIPC} sc={.items[0].spec.containers[0].securityContext} hostPath={.items[0].spec.volumes[*].hostPath.path}{\"\\n\"}'",
+    "explain": "Model finding: **Critical**. Privileged pod with hostPID/hostIPC and the node's `/` mounted; impact is root on the node and, on this single node, the cluster's admin kubeconfig. Fix: remove privileged, host namespaces and hostPath; enforce Pod Security `baseline`."
+  },
+  {
+    "title": "Collect evidence: superadmin binding",
+    "cmd": "kubectl get clusterrolebinding superadmin -o wide\nkubectl auth can-i '*' '*' --as=system:serviceaccount:kube-system:superadmin",
+    "explain": "Model finding: **High** (Critical if any pod uses it — check with the k8s-04 pods query). Impact: whoever gets this token owns the cluster. Fix: delete the binding or replace it with a scoped Role."
+  },
+  {
+    "title": "Collect evidence: unauthenticated Redis",
+    "cmd": "kubectl -n big-monolith exec deploy/hunger-check-deployment -- sh -c '(printf \"KEYS *\\r\\n\"; sleep 2) | curl -s -m4 telnet://cache-store-service.secure-middleware:6379'",
+    "explain": "Model finding: **High**. Any pod in any namespace reads the cache without a password (`SECRETSTUFF`). Fix: Redis authentication (`requirepass`/ACLs) plus a default-deny NetworkPolicy in secure-middleware allowing only its real clients."
+  },
+  {
+    "title": "Rate with the matrix, write with the builder",
+    "explain": "For each finding pick likelihood × impact in the matrix, then fill the builder: title (the weakness, not the tool), severity, evidence (command + trimmed output, values redacted), impact in business terms, and a fix the client can paste with a command that proves it worked."
+  }
+]

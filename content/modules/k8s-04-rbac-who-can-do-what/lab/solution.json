@@ -1,0 +1,31 @@
+[
+  {
+    "title": "Check you are on the lab cluster",
+    "cmd": "kubectl config current-context",
+    "explain": "Must print `kind-seclab`. If it prints anything else (or an error), run `export KUBECONFIG=\"$PWD/.lab/kubeconfig-local\"` from the project folder first; every new terminal needs this again."
+  },
+  {
+    "title": "List non-system cluster-admin holders",
+    "cmd": "kubectl get clusterrolebindings -o wide | grep -E 'NAME|cluster-admin' | grep -v 'system:'",
+    "explain": "`superadmin` → ServiceAccount `kube-system/superadmin` is the one to report (other labs may add rows such as Flux's `cluster-reconciler`; note them separately)."
+  },
+  {
+    "title": "Read the misleading “secret-reader” Role",
+    "cmd": "kubectl -n big-monolith get role secret-reader -o jsonpath='{.rules}{\"\\n\"}'\nkubectl -n big-monolith get rolebindings -o wide",
+    "explain": "`resources: [\"*\"]` with `get, list, watch`, bound to `big-monolith-sa`. The name says Secrets; the wildcard means everything in the namespace, including future resource types."
+  },
+  {
+    "title": "Prove scope with precise can-i questions",
+    "cmd": "B=system:serviceaccount:big-monolith:big-monolith-sa\nkubectl auth can-i get secrets -n big-monolith --as=$B\nkubectl auth can-i get secrets -n default --as=$B\nkubectl auth can-i '*' '*' --as=system:serviceaccount:kube-system:superadmin",
+    "explain": "Expected `yes`, `no`, `yes`. Quote the ServiceAccount exactly as `system:serviceaccount:<namespace>:<name>`; a typo in the name silently answers `no`."
+  },
+  {
+    "title": "Check which pods actually use the powerful identities",
+    "cmd": "kubectl get pods -A -o custom-columns='NAMESPACE:.metadata.namespace,POD:.metadata.name,SA:.spec.serviceAccountName' | grep -E 'NAMESPACE|big-monolith-sa|superadmin'",
+    "explain": "`hunger-check` runs as `big-monolith-sa`; no pod uses `superadmin`. That is what decides the ratings below."
+  },
+  {
+    "title": "Model answer: ratings",
+    "explain": "superadmin: **High** (a dormant master key; **Critical** if any workload used it). big-monolith-sa: **High**, because a web-facing pod uses it, so a bug in hunger-check leaks every Secret in big-monolith. First things to check on a real namespace: bindings to admin/edit/cluster-admin, who can read Secrets or exec, which ServiceAccounts pods really use."
+  }
+]

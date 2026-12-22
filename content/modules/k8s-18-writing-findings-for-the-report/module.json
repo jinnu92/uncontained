@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 19,
   "summary": "Turn what you found into findings a client can act on: clear title, fair severity, evidence, impact and a concrete fix.",
+  "objectives": [
+    "Rate a finding's severity from likelihood and impact with a severity matrix",
+    "Write a finding with a clear title, evidence, impact and a concrete recommendation",
+    "Present a stolen secret as evidence by name and redacted value, never the full value",
+    "Report chained findings separately and add an attack chain rated by its end result"
+  ],
   "difficulty": "Intermediate",
   "minutes": 60,
   "tags": [

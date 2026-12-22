@@ -3,6 +3,12 @@
   "track": "container",
   "order": 5,
   "summary": "By default every pod can talk to every other pod. Prove a front-end can reach a database it should never touch, lock it down with NetworkPolicy, and see how runtime tools such as Falco catch what slips through.",
+  "objectives": [
+    "Explain why pod networks are flat by default and how NetworkPolicy ingress and egress rules combine",
+    "Prove an unwanted pod-to-pod path with `nc -zv` and confirm it is closed after a fix",
+    "Write a default-deny policy plus a narrow allow rule, and spot the AND-versus-OR selector mistake",
+    "Explain what runtime tools such as Falco detect and read their alerts with `kubectl logs`"
+  ],
   "difficulty": "Intermediate",
   "minutes": 50,
   "tags": [

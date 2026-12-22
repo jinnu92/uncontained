@@ -13,6 +13,27 @@ const DIM = "\x1b[2m";
 const RESET = "\x1b[0m";
 const crlf = (s: string) => s.replace(/\r?\n/g, "\r\n");
 
+/** Wrap plain-text lines at spaces or commas so words aren't split across rows. Lines with escape codes are left alone. */
+function wordWrap(text: string, cols: number): string {
+  if (cols < 20) return text;
+  return text
+    .split(/\r?\n/)
+    .map((line) => {
+      if (line.length <= cols || line.includes("\x1b")) return line;
+      const out: string[] = [];
+      let cur = "";
+      for (const tok of line.split(/(?<=[ ,])/)) {
+        if (cur && (cur + tok).trimEnd().length > cols) {
+          out.push(cur.trimEnd());
+          cur = tok.trimStart();
+        } else cur += tok;
+      }
+      if (cur) out.push(cur);
+      return out.join("\n");
+    })
+    .join("\n");
+}
+
 /** xterm.js terminal with simple line editing: typing, backspace, history (↑/↓), Ctrl+C, Ctrl+L. */
 export default function Terminal({ prompt, boot, onCommand }: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -48,6 +69,8 @@ export default function Terminal({ prompt, boot, onCommand }: Props) {
       const fit = new FitAddon();
       term.loadAddon(fit);
       term.open(host.current);
+      // No keyboard trap: let Tab / Shift+Tab move focus out of the terminal (WCAG 2.1.2).
+      term.attachCustomKeyEventHandler((e) => e.key !== "Tab");
       fit.fit();
       const ro = new ResizeObserver(() => fit.fit());
       ro.observe(host.current);
@@ -55,10 +78,10 @@ export default function Terminal({ prompt, boot, onCommand }: Props) {
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       for (const line of boot) {
         if (disposed) return;
-        term.writeln(`${DIM}${line}${RESET}`);
+        term.writeln(crlf(wordWrap(line, term.cols - 1)).split("\r\n").map((l) => `${DIM}${l}${RESET}`).join("\r\n"));
         if (!reduce) await new Promise((r) => setTimeout(r, 120));
       }
-      term.writeln(`${DIM}Type ${RESET}${CYAN}help${RESET}${DIM} to list commands, ${RESET}${CYAN}hint${RESET}${DIM} if stuck.${RESET}\r\n`);
+      term.writeln(`${DIM}Type ${RESET}${CYAN}help${RESET}${DIM} to list commands,${term.cols < 44 ? "\r\n" : " "}${RESET}${CYAN}hint${RESET}${DIM} if stuck.${RESET}\r\n`);
 
       const promptStr = `${CYAN}${prompt}${RESET}`;
       let line = "";
@@ -74,8 +97,7 @@ export default function Terminal({ prompt, boot, onCommand }: Props) {
         line = text;
       };
 
-      const sub = term.onData(async (data) => {
-        if (busy) return;
+      const handle = async (data: string) => {
         if (data === "\r") {
           term.write("\r\n");
           const cmd = line.trim();
@@ -87,7 +109,7 @@ export default function Terminal({ prompt, boot, onCommand }: Props) {
             try {
               const res = await run.current(cmd);
               if (res.clear) term.clear();
-              else if (res.output) term.write(crlf(res.output) + "\r\n");
+              else if (res.output) term.write(crlf(wordWrap(res.output, term.cols - 1)) + "\r\n");
             } catch {
               term.write("\x1b[31mlab request failed\x1b[0m\r\n");
             }
@@ -121,6 +143,20 @@ export default function Terminal({ prompt, boot, onCommand }: Props) {
             term.write(clean);
           }
         }
+      };
+
+      const sub = term.onData(async (data) => {
+        if (busy) return;
+        // A pasted block of several commands: run them one by one, like a real shell.
+        if (data.length > 1 && /[\r\n]/.test(data)) {
+          const parts = data.replace(/\r\n?/g, "\n").split("\n");
+          for (let k = 0; k < parts.length; k++) {
+            if (parts[k]) await handle(parts[k]);
+            if (k < parts.length - 1) await handle("\r");
+          }
+          return;
+        }
+        await handle(data);
       });
 
       cleanup = () => {

@@ -83,7 +83,7 @@ export default function Credits() {
         <ul className="mt-3 space-y-2 text-[14px]">
           {STANDARDS.map((s) => (
             <li key={s.name}>
-              <Ext href={s.url}>{s.name}</Ext> <span className="text-slate-500">· {s.by}</span>
+              <Ext href={s.url}>{s.name}</Ext> <span className="text-slate-400">· {s.by}</span>
             </li>
           ))}
         </ul>

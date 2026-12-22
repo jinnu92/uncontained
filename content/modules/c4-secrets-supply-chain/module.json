@@ -3,6 +3,12 @@
   "track": "container",
   "order": 4,
   "summary": "Environment variables are not a vault, tags can change under you, and a public image is someone else's code. Find a key baked into an image's configuration, then learn how digests, signatures and SBOMs close the gaps.",
+  "objectives": [
+    "Identify where container secrets leak: `ENV`, `ARG`, copied files, logs and unencrypted Kubernetes Secrets",
+    "Find a secret in an image's configuration and history with `docker inspect` and `docker history`",
+    "Pin an image by digest, check its signature with `cosign verify` and list its contents with `syft`",
+    "Recommend runtime secret mounts, a secret manager and rotation for any secret that was exposed"
+  ],
   "difficulty": "Intermediate",
   "minutes": 50,
   "tags": [

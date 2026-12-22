@@ -3,6 +3,12 @@
   "track": "kubernetes",
   "order": 2,
   "summary": "See the cluster the way a tester does on day one. On a web test you map the site first; here you map nodes, namespaces, pods and services.",
+  "objectives": [
+    "Check `kubectl config current-context` before any command and stop if it is not the expected cluster",
+    "Enumerate nodes, namespaces, pods, Deployments, Jobs and CronJobs with `kubectl get ... -A -o wide`",
+    "Identify the attack surface from Service types and read a NodePort mapping such as `5000:30003/TCP`",
+    "Explain why multi-container pods, Jobs and apps in `default` deserve a closer look"
+  ],
   "difficulty": "Beginner",
   "minutes": 45,
   "tags": [
