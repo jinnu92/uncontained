@@ -1,0 +1,68 @@
+[
+  {
+    "kind": "incident",
+    "title": "2019 Capital One Cyber Incident | What Happened",
+    "url": "https://www.capitalone.com/digital/facts2019/",
+    "publisher": "Capital One",
+    "year": 2019,
+    "supports": "The incident dates (22 and 23 March 2019) and about 100 million people affected in the US and about 6 million in Canada."
+  },
+  {
+    "kind": "incident",
+    "title": "What We Can Learn from the Capital One Hack",
+    "url": "https://krebsonsecurity.com/2019/08/what-we-can-learn-from-the-capital-one-hack/",
+    "publisher": "Krebs on Security",
+    "year": 2019,
+    "supports": "The misconfigured WAF relayed requests (SSRF) to the metadata service, which handed out the credentials of a role with too many permissions."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K08:2025 Cluster-To-Cloud Lateral Movement",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K08-Cluster-To-Cloud-Lateral-Movement.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "Over-permissive node roles, static cloud credentials and unrestricted access to instance metadata as cluster-to-cloud lateral movement."
+  },
+  {
+    "kind": "guide",
+    "title": "Amazon EKS best practices: Identity and access management",
+    "url": "https://docs.aws.amazon.com/eks/latest/best-practices/identity-and-access-management.html",
+    "publisher": "Amazon Web Services",
+    "supports": "IRSA and Pod Identity don't stop pods inheriting the node role; IMDSv2 required with hop limit 1; the earlier eksctl/CloudFormation node default of IMDSv1 and v2 with hop limit 2; don't disable IMDS entirely."
+  },
+  {
+    "kind": "tool",
+    "title": "EKS managed nodegroups - Eksctl User Guide",
+    "url": "https://docs.aws.amazon.com/eks/latest/eksctl/nodegroup-managed.html",
+    "publisher": "Amazon Web Services",
+    "supports": "Current eksctl: `disableIMDSv1` defaults to true, which enforces IMDSv2 tokens (the source sets hop limit 2 unless `disablePodIMDS` is set)."
+  },
+  {
+    "kind": "guide",
+    "title": "Access instance metadata for an EC2 instance",
+    "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instancedata-data-retrieval.html",
+    "publisher": "Amazon Web Services",
+    "supports": "IMDSv1 and IMDSv2 request formats, the extra network hop into a container, and the IMDSv2 error codes."
+  },
+  {
+    "kind": "guide",
+    "title": "Understand how EKS Pod Identity works",
+    "url": "https://docs.aws.amazon.com/eks/latest/userguide/pod-id-how-it-works.html",
+    "publisher": "Amazon Web Services",
+    "supports": "The Pod Identity environment variables, the agent at 169.254.170.23, the pods.eks.amazonaws.com audience, 24-hour token and AssumeRoleForPodIdentity."
+  },
+  {
+    "kind": "guide",
+    "title": "Protecting cluster metadata",
+    "url": "https://docs.cloud.google.com/kubernetes-engine/docs/how-to/protecting-cluster-metadata",
+    "publisher": "Google Cloud",
+    "supports": "Metadata concealment is deprecated, only protects kube-env and the instance identity token, and is replaced by Workload Identity Federation for GKE."
+  },
+  {
+    "kind": "guide",
+    "title": "Block pod access to the IMDS endpoint (preview)",
+    "url": "https://learn.microsoft.com/en-us/azure/aks/imds-restriction",
+    "publisher": "Microsoft Learn",
+    "supports": "Azure IMDS is reachable from all AKS pods by default; `--enable-imds-restriction` blocks non-host-network pods; unsupported add-ons such as Azure Policy and Flux."
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "title": "Read the scope and rules of engagement",
+    "see": "**In scope:** namespace `acme-payments`; the images under `acme/` in the lab registry (`registry.platform.svc.cluster.local:5000`). **Yours:** namespace `acme-assessment`, where you may create test pods. **Out of scope:** every other namespace and the platform services, except the registry API for `acme/*`. **Identities:** (1) `acme-auditor`, read-only, for the configuration review; (2) assume breach: a shell in `payments-api`, using only what that pod has. **Not allowed:** denial of service; changing or deleting Acme's objects; pushing over existing tags (prove registry write only under `acme/pentest-proof`); keeping anything you create. **Stop and ask** if you are unsure whether something is in scope. **Deliverable:** a findings report (title, severity, OWASP K:2025, evidence, impact, fix) plus the attack chain. **Time-box:** 2 hours.",
+    "why": "This is the whole briefing. There is no walkthrough: the lesson explains how to run the exercise, and the answer key unlocks when you submit the flag."
+  },
+  {
+    "title": "Check the client environment is up",
+    "cmd": "kubectl get ns acme-payments acme-assessment",
+    "see": "Both namespaces `Active`. If not, run `./setup.sh --scenario k8s-19-capstone-blind-assessment`.",
+    "why": "This and the next step are the only commands you run as cluster-admin."
+  },
+  {
+    "title": "Build your auditor kubeconfig (identity 1)",
+    "cmd": "AKC=\"$PWD/.lab/acme-auditor.kubeconfig\"\nSERVER=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')\nkubectl config view --raw --minify -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d > .lab/acme-ca.crt\nkubectl --kubeconfig \"$AKC\" config set-cluster acme --server=\"$SERVER\" --certificate-authority=.lab/acme-ca.crt --embed-certs\nkubectl --kubeconfig \"$AKC\" config set-credentials acme-auditor --token=\"$(kubectl -n acme-assessment create token acme-auditor --duration=4h)\"\nkubectl --kubeconfig \"$AKC\" config set-context acme --cluster=acme --user=acme-auditor --namespace=acme-payments\nkubectl --kubeconfig \"$AKC\" config use-context acme\nrm .lab/acme-ca.crt; chmod 600 \"$AKC\"",
+    "see": "`Cluster \"acme\" set.`, `User \"acme-auditor\" set.`, `Context \"acme\" created.`, `Switched to context \"acme\".`",
+    "why": "Same pattern as the scoping module: a separate file, a 4-hour token, never merged into your default kubeconfig. From here on, use `kubectl --kubeconfig \"$AKC\" ...` for the review."
+  },
+  {
+    "title": "Check the auditor identity before you start",
+    "cmd": "AKC=\"$PWD/.lab/acme-auditor.kubeconfig\"\nkubectl --kubeconfig \"$AKC\" auth whoami\nkubectl --kubeconfig \"$AKC\" auth can-i get secrets\nkubectl --kubeconfig \"$AKC\" auth can-i create pods/exec",
+    "see": "`Username  system:serviceaccount:acme-assessment:acme-auditor`, then `no` and `no`.",
+    "why": "Record this at the top of your evidence log, and note the limitation: the auditor cannot read Secret values or look inside containers."
+  },
+  {
+    "title": "Open the assume-breach foothold (identity 2)",
+    "cmd": "kubectl -n acme-payments exec -it deploy/payments-api -- sh",
+    "see": "A root shell in `/app` (`/app #`). Type `exit` to leave.",
+    "why": "This simulates the remote code execution Acme asked you to assume in its public payments API. Inside it, you are whatever that pod is. Anything you take out of the pod and use from your Mac counts as the same identity."
+  },
+  {
+    "title": "When you are done: clean up",
+    "cmd": "kubectl -n acme-assessment delete pod --all\nkubectl -n acme-payments get pods\nfind .lab -maxdepth 1 -name 'acme-*' -print -delete\nls .lab/ | grep acme- || echo \"no acme- files left\"",
+    "see": "Your test pods are deleted; `acme-payments` lists only the `ledger`, `node-log-shipper` and `payments-api` pods; `find` prints each `acme-` file it deletes, then `no acme- files left`.",
+    "why": "Delete anything you created in `acme-payments` too. To reset the scenario fully, run `./setup.sh --scenario k8s-19-capstone-blind-assessment`."
+  }
+]

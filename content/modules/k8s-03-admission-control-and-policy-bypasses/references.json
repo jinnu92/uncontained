@@ -1,0 +1,60 @@
+[
+  {
+    "kind": "incident",
+    "title": "CVE-2025-1974: The IngressNightmare in Kubernetes",
+    "url": "https://www.wiz.io/blog/ingress-nginx-kubernetes-vulnerabilities",
+    "publisher": "Wiz",
+    "year": 2025,
+    "supports": "The incident callout: unauthenticated network access to Ingress NGINX's admission controller, CVSS 9.8, access to all Secrets, about 43% of cloud environments vulnerable."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K04:2025 Lack of Cluster Level Policy Enforcement",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K04-Lack-Of-Cluster-Level-Policy-Enforcement.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "Classifying exemptions, dry-run constraints and fail-open webhooks as missing policy enforcement."
+  },
+  {
+    "kind": "guide",
+    "title": "Pod Security Admission",
+    "url": "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
+    "publisher": "Kubernetes",
+    "supports": "The enforce, audit and warn modes and their labels; enforce applies only to pods, audit and warn also to workload resources; exemptions."
+  },
+  {
+    "kind": "tool",
+    "title": "Kyverno: Introduction",
+    "url": "https://kyverno.io/docs/",
+    "publisher": "Kyverno (CNCF)",
+    "supports": "Kyverno as the alternative engine: policies as Kubernetes resources in YAML and CEL, admission enforcement and policy exceptions."
+  },
+  {
+    "kind": "guide",
+    "title": "Enforce Pod Security Standards by Configuring the Built-in Admission Controller",
+    "url": "https://kubernetes.io/docs/tasks/configure-pod-container/enforce-standards-admission-controller/",
+    "publisher": "Kubernetes",
+    "supports": "The cluster-wide default level (privileged) for unlabelled namespaces and the exemption lists in the admission configuration."
+  },
+  {
+    "kind": "tool",
+    "title": "Gatekeeper: Failing Closed",
+    "url": "https://open-policy-agent.github.io/gatekeeper/website/docs/failing-closed/",
+    "publisher": "Open Policy Agent (Gatekeeper)",
+    "supports": "Gatekeeper defaults to failurePolicy: Ignore, so constraints are not enforced while the webhook is down, and how to fail closed."
+  },
+  {
+    "kind": "tool",
+    "title": "Gatekeeper: Exempting Namespaces",
+    "url": "https://open-policy-agent.github.io/gatekeeper/website/docs/exempt-namespaces/",
+    "publisher": "Open Policy Agent (Gatekeeper)",
+    "supports": "The admission.gatekeeper.sh/ignore label, the webhook namespaceSelector and the exempt-namespace setting."
+  },
+  {
+    "kind": "tool",
+    "title": "Gatekeeper: Handling Constraint Violations",
+    "url": "https://open-policy-agent.github.io/gatekeeper/website/docs/violations/",
+    "publisher": "Open Policy Agent (Gatekeeper)",
+    "supports": "The dryrun and warn enforcement actions and how they differ from deny."
+  }
+]

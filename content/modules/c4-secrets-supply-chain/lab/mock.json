@@ -1,0 +1,75 @@
+{
+  "hostname": "lab",
+  "prompt": "learner@lab:~$ ",
+  "boot": [
+    "[lab] pulling payments/worker:latest from registry.local ... done",
+    "[lab] host shell ready (mock mode)"
+  ],
+  "hints": [
+    "Secrets often hide in an image's configuration, not its files. `docker inspect` can print the Config section.",
+    "Environment variables live in .Config.Env. `docker history --no-trunc` would show the ENV lines too.",
+    "Exact command: docker inspect --format '{{json .Config.Env}}' payments/worker:latest  (then also try the digest and cosign verify)"
+  ],
+  "commands": [
+    {
+      "cmd": [
+        "docker images"
+      ],
+      "out": "REPOSITORY                       TAG      IMAGE ID       CREATED        SIZE\nregistry.local/payments/worker   latest   5d41402abc4b   6 hours ago    164MB\npayments/worker                  latest   5d41402abc4b   6 hours ago    164MB"
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{json .Config.Env}}' payments/worker:latest",
+        "docker inspect payments/worker:latest --format '{{json .Config.Env}}'",
+        "docker inspect --format '{{.Config.Env}}' payments/worker:latest"
+      ],
+      "out": "[\"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\"QUEUE_URL=amqp://mq:5672\",\"DB_PASSWORD=Winter2026!\",\"PAYMENT_API_KEY=CSL{env-is-not-a-vault}\"]\n\nTwo secrets in plain text in the image configuration. Submit PAYMENT_API_KEY."
+    },
+    {
+      "cmd": [
+        "docker history --no-trunc payments/worker:latest",
+        "docker history payments/worker:latest"
+      ],
+      "out": "CREATED BY                                                         SIZE\nCMD [\"python\" \"-m\" \"worker\"]                                         0B\nENV PAYMENT_API_KEY=CSL{env-is-not-a-vault}                        0B\nENV DB_PASSWORD=Winter2026!                                        0B\nRUN /bin/sh -c pip install -r requirements.txt # buildkit         41MB\nCOPY . /app # buildkit                                             2.3MB\nFROM python:3.12-slim                                              121MB\n\nThe history shows the ENV lines too, so the build pipeline baked them in."
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{index .RepoDigests 0}}' payments/worker:latest",
+        "docker inspect payments/worker:latest --format '{{index .RepoDigests 0}}'"
+      ],
+      "out": "registry.local/payments/worker@sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\n\nPin this digest in the deployment instead of :latest."
+    },
+    {
+      "cmd": [
+        "cosign verify --key cosign.pub registry.local/payments/worker:latest",
+        "cosign verify --key cosign.pub payments/worker:latest"
+      ],
+      "out": "Error: no matching signatures:\n  no signatures found for image registry.local/payments/worker:latest\nmain.go:69: error during command execution: no matching signatures\n\nUnsigned: nothing proves this image came from your pipeline."
+    },
+    {
+      "cmd": [
+        "cosign verify --key cosign.pub registry.local/payments/worker@sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      ],
+      "out": "Error: no matching signatures\n\nPinning fixes which image you get, not whether you should trust it. Signing is a separate control."
+    },
+    {
+      "cmd": [
+        "syft payments/worker:latest",
+        "syft payments/worker:latest -o table"
+      ],
+      "out": "NAME            VERSION      TYPE\nbash            5.2.15-2     deb\ncelery          5.3.6        python\nopenssl         3.0.11-1     deb\npyyaml          5.3.1        python\nrequests        2.25.0       python\n... 214 packages\n\nThe SBOM: scan it to find vulnerable components (pyyaml 5.3.1 and requests 2.25.0 are old)."
+    },
+    {
+      "cmd": [
+        "trivy image payments/worker:latest"
+      ],
+      "out": "registry.local/payments/worker:latest (debian 12.4)\nTotal: 97 (LOW: 61, MEDIUM: 24, HIGH: 10, CRITICAL: 2)\n\nPython (python-pkg)\nTotal: 5 (MEDIUM: 2, HIGH: 1, CRITICAL: 2)\n  pyyaml 5.3.1    CVE-2020-14343  CRITICAL  fixed in 5.4\n  requests 2.25.0 CVE-2023-32681  MEDIUM    fixed in 2.31.0"
+    },
+    {
+      "cmd": [
+        "cat deployment.yaml"
+      ],
+      "out": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: payments-worker\nspec:\n  template:\n    spec:\n      containers:\n        - name: worker\n          image: payments/worker:latest   # tag, not digest\n\nFindings: floating tag, unsigned image, secrets in image ENV."
+    }
+  ]
+}

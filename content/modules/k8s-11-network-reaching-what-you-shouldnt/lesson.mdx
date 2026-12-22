@@ -1,0 +1,45 @@
+<Callout type="note" title="Phase 4 · Penetration test">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. Which namespaces have any NetworkPolicy?
+2. Cross-namespace access to an unauthenticated Redis
+3. SSRF through the internal API proxy
+4. Decode what SSRF returned
+5. Fix it: default-deny in secure-middleware, then retest
+6. Undo the fix so the lab stays vulnerable
+
+<Callout type="incident" title="SSRF into a Kubernetes cluster">
+
+In 2018 a researcher reported to Shopify's bug bounty an SSRF that reached Google Cloud's metadata service, obtained the node's Kubernetes credentials and from there gained root access to containers in the cluster. In 2019, at Capital One, SSRF through a misconfigured firewall on an AWS EC2 server reached the instance metadata service, took the server role's credentials and then data on about 106 million people. That was not Kubernetes, but a pod on a cloud node can reach the same metadata address unless egress to it is blocked.
+
+</Callout>
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>Which pod reached which service, across which namespaces?</summary>
+
+hunger-check (big-monolith) reached cache-store-service on port 6379 in secure-middleware.
+
+</details>
+
+<details>
+<summary>Write the finding title and severity for the Redis issue.</summary>
+
+“Unauthenticated Redis reachable from other namespaces (no NetworkPolicy)”: Medium to High depending on the data; here it holds secrets, so High.
+
+</details>
+
+<details>
+<summary>Name three egress destinations an attacker would want, and why default-deny egress helps.</summary>
+
+The internet (download tools, send data out), cloud metadata (credentials), internal databases. Default-deny egress means a hacked pod can only talk to what it legitimately needs.
+
+</details>

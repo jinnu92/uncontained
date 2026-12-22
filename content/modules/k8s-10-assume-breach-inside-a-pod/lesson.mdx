@@ -1,0 +1,44 @@
+<Callout type="note" title="Phase 4 · Penetration test">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. Get a shell in the pod (simulating the RCE)
+2. Find the pod's identity
+3. Use the token against the API server
+4. Check the boundary
+5. Ask what else the token may do
+
+<Callout type="incident" title="A token in the wrong place">
+
+In 2018 RedLock reported that attackers found a Tesla Kubernetes console with no password, found cloud credentials inside a pod, and used Tesla's cloud account to mine cryptocurrency. One exposed entry point plus credentials inside the pod was enough.
+
+</Callout>
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>Draw the attack chain from web bug to Secrets in four arrows.</summary>
+
+Web RCE → shell in hunger-check pod → read mounted ServiceAccount token → call API server with it → list Secrets in big-monolith.
+
+</details>
+
+<details>
+<summary>Name two fixes that each break the chain on their own.</summary>
+
+`automountServiceAccountToken: false` on the pod (no token); a Role without the wildcard (token cannot read Secrets). Fixing the web bug is the third.
+
+</details>
+
+<details>
+<summary>Which OWASP Kubernetes Top 10 items does this touch?</summary>
+
+OWASP Kubernetes Top 10 (2025): K02 Overly Permissive Authorization Configurations (the wildcard Role) and K09 Broken Authentication Mechanisms (an unneeded credential in the pod). A pod's token is short-lived on paper (about an hour), but the kubelet keeps renewing it while the pod runs, and API servers by default accept such tokens for up to a year (`--service-account-extend-token-expiration`). Treat a stolen token as long-lived.
+
+</details>

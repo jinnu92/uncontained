@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: team-web-config
+  namespace: gitops-team
+data:
+  GREETING: "hello from the web team"

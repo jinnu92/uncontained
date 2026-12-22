@@ -1,0 +1,46 @@
+# The scripted "intruder": with payroll-sync's mounted token it tries Secrets (forbidden), reads the
+# payout ConfigMap, then deletes it. curl output is discarded, so its logs only show HTTP status codes:
+# the deleted data survives only in the API server's audit log.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: payroll-sync-cleanup
+  namespace: ir-ledger
+  labels:
+    owner: training
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        owner: training
+        app: payroll-sync-cleanup
+    spec:
+      serviceAccountName: payroll-sync
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sync
+          image: curlimages/curl:8.17.0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          command:
+            - sh
+            - -c
+            - |
+              SA=/var/run/secrets/kubernetes.io/serviceaccount
+              API=https://kubernetes.default.svc/api/v1/namespaces/ir-ledger
+              call() { curl -s --cacert "$SA/ca.crt" -H "Authorization: Bearer $(cat "$SA/token")" -o /dev/null -w '%{http_code}\n' "$@"; }
+              call "$API/secrets"
+              sleep 3
+              call "$API/configmaps/q4-payout-batch"
+              sleep 3
+              call -X DELETE "$API/configmaps/q4-payout-batch"

@@ -1,0 +1,53 @@
+[
+  {
+    "kind": "incident",
+    "title": "Codecov security update",
+    "url": "https://about.codecov.io/security-update/",
+    "publisher": "Codecov",
+    "supports": "A credential taken from Codecov's image build was used to alter its Bash Uploader.",
+    "year": 2021
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K01:2025 Insecure Workload Configurations",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K01-Insecure-Workload-Configurations.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Running as root and bloated images are workload configuration risks.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "CIS Docker Benchmark v1.9.1",
+    "url": "https://www.cisecurity.org/benchmark/docker",
+    "publisher": "Center for Internet Security",
+    "supports": "Section 4 (images) and section 5 (container runtime) checks."
+  },
+  {
+    "kind": "standard",
+    "title": "Docker Security Cheat Sheet",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Hardening rules for the Docker daemon, images and containers."
+  },
+  {
+    "kind": "tool",
+    "title": "Distroless container images",
+    "url": "https://github.com/GoogleContainerTools/distroless",
+    "publisher": "Google",
+    "supports": "Images with no shell or package manager; the :nonroot tags run as UID 65532."
+  },
+  {
+    "kind": "guide",
+    "title": "Docker build secrets",
+    "url": "https://docs.docker.com/build/building/secrets/",
+    "publisher": "Docker",
+    "supports": "How to use a secret during a build without leaving it in a layer."
+  },
+  {
+    "kind": "guide",
+    "title": "Multi-stage builds",
+    "url": "https://docs.docker.com/build/building/multi-stage/",
+    "publisher": "Docker",
+    "supports": "Ship only the runtime stage."
+  }
+]

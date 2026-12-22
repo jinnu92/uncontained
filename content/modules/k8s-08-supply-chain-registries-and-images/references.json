@@ -1,0 +1,55 @@
+[
+  {
+    "kind": "incident",
+    "title": "Codecov security update",
+    "url": "https://about.codecov.io/security-update/",
+    "publisher": "Codecov",
+    "supports": "The altered Bash Uploader collected CI secrets.",
+    "year": 2021
+  },
+  {
+    "kind": "incident",
+    "title": "Backdoored images downloaded 5 million times finally removed from Docker Hub",
+    "url": "https://arstechnica.com/information-technology/2018/06/backdoored-images-downloaded-5-million-times-finally-removed-from-docker-hub/",
+    "publisher": "Ars Technica",
+    "supports": "17 backdoored images, about 5 million pulls.",
+    "year": 2018
+  },
+  {
+    "kind": "standard",
+    "title": "MITRE ATT&CK T1525: Implant Internal Image",
+    "url": "https://attack.mitre.org/techniques/T1525/",
+    "publisher": "MITRE",
+    "supports": "Planting a malicious image in a registry the cluster trusts."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K03:2025 Secrets Management Failures",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K03-Secrets-Management-Failures.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Secrets baked into images.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K07:2025 Misconfigured and Vulnerable Cluster Components",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K07-Misconfigured-And-Vulnerable-Cluster-Components.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Vulnerable components found by scanning.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "CIS Docker Benchmark v1.9.1",
+    "url": "https://www.cisecurity.org/benchmark/docker",
+    "publisher": "Center for Internet Security",
+    "supports": "Section 4 (images) and section 5 (container runtime) checks."
+  },
+  {
+    "kind": "tool",
+    "title": "Trivy",
+    "url": "https://trivy.dev/",
+    "publisher": "Aqua Security",
+    "supports": "The image and configuration scanner used in this module."
+  }
+]

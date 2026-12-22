@@ -1,0 +1,37 @@
+# Audit policy for the practice cluster (used by the audit-logs module and to answer "were we seen?").
+# Rules are matched top to bottom; the first match decides the level.
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages: ["RequestReceived"]
+rules:
+  # Noise: health checks, leader-election leases and node heartbeats.
+  - level: None
+    nonResourceURLs: ["/healthz*", "/readyz*", "/livez*", "/metrics"]
+  - level: None
+    resources: [{ group: "coordination.k8s.io", resources: ["leases"] }]
+  - level: None
+    userGroups: ["system:nodes"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+  - level: None
+    users: ["system:kube-scheduler", "system:kube-controller-manager", "system:apiserver", "system:kube-proxy"]
+    verbs: ["get", "list", "watch"]
+  - level: None
+    verbs: ["watch"]
+  # Never log Secret contents: request and response bodies would put the values into the log.
+  - level: Metadata
+    resources: [{ group: "", resources: ["secrets", "serviceaccounts/token"] }]
+  # Full bodies for ConfigMaps in the incident-response lab namespace, so deleted data can be recovered.
+  - level: RequestResponse
+    resources: [{ group: "", resources: ["configmaps"] }]
+    namespaces: ["ir-ledger"]
+  # Who ran commands in pods, changed permissions or created workloads.
+  - level: Request
+    resources:
+      - { group: "", resources: ["pods/exec", "pods/attach", "pods/portforward", "pods/ephemeralcontainers"] }
+      - { group: "rbac.authorization.k8s.io", resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"] }
+    verbs: ["create", "update", "patch", "delete", "get"]
+  - level: Request
+    resources: [{ group: "", resources: ["pods"] }, { group: "apps", resources: ["deployments", "daemonsets", "statefulsets"] }]
+    verbs: ["create", "update", "patch", "delete"]
+  # Everything else: who, what, when, result.
+  - level: Metadata

@@ -1,0 +1,57 @@
+[
+  {
+    "question": "You find a Flux Kustomization in a team namespace with no `serviceAccountName`, and kustomize-controller runs without `--default-service-account`. The client says the team can only deploy into its own namespace. What do you do next?",
+    "options": [
+      "Accept the client's answer: a Kustomization can only apply objects into its own namespace, so the team is fully contained",
+      "Report it as Informational, because Flux is a trusted platform component that the client has already reviewed",
+      "Recommend `targetNamespace` on the Kustomization, which fully contains everything the team's repo can create",
+      "With written approval, push a harmless canary to another namespace via the team repo; report Git write as cluster-admin"
+    ],
+    "answer": 3,
+    "explanation": "Without impersonation the controller's own cluster-admin identity applies the manifests, and the Kustomization's namespace is not a boundary. A canary proves it safely. `targetNamespace` does not contain cluster-scoped objects such as ClusterRoleBindings."
+  },
+  {
+    "question": "`kubectl -n argocd get applications` shows 30 Applications, all in project `default`, and the default project still has `*` for sourceRepos, destinations and clusterResourceWhitelist. Which recommendation fixes the root cause?",
+    "options": [
+      "Turn off auto-sync on every Application, so that no change reaches the cluster before a person approves it",
+      "Rotate the Argo CD admin password and enforce SSO, since the default project is only changed through the UI",
+      "Give each team an AppProject with set repos, destinations and kinds, move its Applications, and empty `default`",
+      "Put argocd-server behind the corporate VPN, so that only staff on the internal network can create or edit Applications"
+    ],
+    "answer": 2,
+    "explanation": "The AppProject is Argo CD's guard rail. Turning off auto-sync only delays a bad change. The password and the VPN protect the UI, but not what a merged commit or a new Application may deploy."
+  },
+  {
+    "question": "During a review you see that `argocd-initial-admin-secret` still exists, eight months after install. SSO is configured. What is the finding?",
+    "options": [
+      "None: Argo CD reads this Secret at every start, so deleting it would lock the admin out of the whole instance",
+      "A clear-text admin password that skips SSO: delete the Secret, rotate the password and disable local admin",
+      "Low: the password is stored only base64-encoded, which is safe as long as the namespace is not public",
+      "Put the decoded password in the report's evidence, so the client can confirm which account was exposed"
+    ],
+    "answer": 1,
+    "explanation": "Argo CD's docs say the Secret has no other purpose and should be deleted once the password is changed; anyone who can read Secrets in argocd becomes Argo CD admin. base64 is encoding, not protection. Never paste credentials into a report: record that the Secret exists and who can read it."
+  },
+  {
+    "question": "The client protected `main`: two approvals and signed commits are required. Flux still applies as cluster-admin with no `serviceAccountName`. How do you rate the Flux issue now?",
+    "options": [
+      "Still a finding: lower the likelihood but keep the impact, and recommend impersonation for each Kustomization",
+      "Closed: two approvals and signed commits mean no bad change can merge, so the controller's rights are moot",
+      "Critical: review processes are always bypassed in practice, so branch protection should not change the rating at all",
+      "Informational: signed commits prove who wrote each change, and that accountability is enough to deter abuse"
+    ],
+    "answer": 0,
+    "explanation": "Branch protection lowers the likelihood: one approved mistake, or two stolen reviewer accounts, still reaches the whole cluster. Impersonation limits the impact. Report both layers and rate the remaining risk honestly, rather than dropping or inflating it."
+  },
+  {
+    "question": "Your canary Job appeared in the sensitive namespace. Which evidence best shows that GitOps, not your own kubectl, created it?",
+    "options": [
+      "A screenshot of `kubectl get pods -A` that shows the canary's pod running inside the sensitive namespace",
+      "The canary Job's logs, which show that it ran inside the sensitive namespace and could read the data stored there",
+      "Your shell history, which shows that you never ran `kubectl create` or `apply` against that namespace",
+      "Its Flux labels, its managedFields manager `kustomize-controller` and the commit SHA in the Kustomization status"
+    ],
+    "answer": 3,
+    "explanation": "The labels and field manager tie the object to the tenant's Kustomization and the controller, and the commit SHA ties it to the Git change. Logs prove impact, not origin. Pod listings and shell history prove nothing about who created the object."
+  }
+]

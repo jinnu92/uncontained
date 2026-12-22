@@ -1,0 +1,57 @@
+[
+  {
+    "question": "The client says privileged pods are blocked. You find a Gatekeeper constraint `deny-privileged` with `enforcementAction: dryrun` and `totalViolations: 14`. What do you report?",
+    "options": [
+      "No finding: the constraint exists and audit already caught the 14 pods, so the control works as designed",
+      "Informational: dryrun is a normal rollout stage, so just recommend switching it to deny in the next release",
+      "Critical: dryrun means Gatekeeper itself is broken, so every policy on the cluster must be treated as absent",
+      "A finding: privileged pods are admitted, not blocked; give the 14 violations and an admitted dry run as proof"
+    ],
+    "answer": 3,
+    "explanation": "`dryrun` allows every request silently and records violations only during audit. The 14 violations prove privileged pods already run. Typically Medium, higher if those pods are reachable by attackers. Gatekeeper is working as configured, and the other constraints are unaffected."
+  },
+  {
+    "question": "`kubectl -n team-a run x --privileged --dry-run=server` comes back `pod/x created`. team-a has no Pod Security labels and the Gatekeeper constraint lists it in `excludedNamespaces`. What do you do next to rate the finding?",
+    "options": [
+      "Find out who can create pods in team-a: its RoleBindings, CI tokens, and `kubectl auth can-i --as` for each",
+      "Rate it Critical at once: any namespace that admits a privileged pod means the whole cluster is taken over",
+      "Remove team-a from `excludedNamespaces` yourself and dry run again, to prove the exclusion is the real cause",
+      "Repeat the dry run in kube-system as cluster-admin; a refusal there would show the policy works after all"
+    ],
+    "answer": 0,
+    "explanation": "The gap is proven. Severity depends on who can use it: a break-glass group only is Low, every developer or a CI token is High. Never change the client's policies yourself, and a result in another namespace says nothing about team-a."
+  },
+  {
+    "question": "Gatekeeper runs one replica, its validation webhook has `failurePolicy: Ignore` and `timeoutSeconds: 3`, and nobody is alerted when it fails. How do you describe the risk?",
+    "options": [
+      "No risk: `failurePolicy: Ignore` only applies to mutating webhooks, so validation still fails closed",
+      "Critical: any user can switch Gatekeeper off whenever they like, so every policy is optional for everyone",
+      "Medium: while the one pod is down or slow, policies are skipped silently and nobody notices until audit",
+      "Informational: fail open is the Gatekeeper default, and a default setting cannot be reported as a finding"
+    ],
+    "answer": 2,
+    "explanation": "Fail open is a documented default and an availability trade-off, so it is not Critical, but without redundancy or alerting the gap is real; a default can still be a finding. Recommend more replicas, an alert, or `Fail` for important namespaces."
+  },
+  {
+    "question": "A constraint blocking privileged containers matches only kind `Pod`. A developer shows you their privileged Deployment was accepted and says the policy does not work. What is true?",
+    "options": [
+      "The Deployment is stored, but its ReplicaSet cannot create the pods; look for `FailedCreate` events",
+      "The developer is right: the constraint must also match Deployments, or controllers create pods unchecked",
+      "Gatekeeper skips pods that controllers such as ReplicaSets create, so the privileged pods will run anyway",
+      "The pods do start, and Gatekeeper's audit deletes them on its next run, so the Deployment only looked fine"
+    ],
+    "answer": 0,
+    "explanation": "Controllers create pods through the API like anyone else, so the pod-level policy still applies and the event quotes the constraint. Gatekeeper audit reports violations; it never deletes anything. Matching Deployments as well only gives earlier feedback."
+  },
+  {
+    "question": "A client's Gatekeeper template checks only `input.review.object.spec.containers`. Developers may use `kubectl debug`. What is the gap?",
+    "options": [
+      "None: `kubectl debug` skips admission entirely, so no template could stop it; only RBAC on pods/exec can",
+      "A privileged debug (ephemeral) container added to a running pod is never looked at by that template",
+      "Only init containers are missed; debug containers always run unprivileged unless the pod is privileged",
+      "It is an RBAC gap, not admission: remove `pods/ephemeralcontainers` from every developer role instead"
+    ],
+    "answer": 1,
+    "explanation": "`kubectl debug` adds `spec.ephemeralContainers` through the `pods/ephemeralcontainers` subresource. Gatekeeper's webhook receives it, but the Rego must check that field (and `initContainers`). Tightening RBAC helps, but the template gap remains. In the lab, the template does check it and the debug container is refused."
+  }
+]

@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+.env*
+*.md
+!README.md
+!THIRD_PARTY_NOTICES.md
+lab
+.lab
+setup.sh

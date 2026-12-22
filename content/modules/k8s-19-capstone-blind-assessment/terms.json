@@ -1,0 +1,58 @@
+[
+  {
+    "term": "Blind assessment",
+    "group": "Exercise",
+    "definition": "A test where you get only the scope and the agreed access, with no hints about what is wrong.",
+    "example": "A driving test on a route the examiner picks on the day.",
+    "inPractice": "The normal state of a client engagement: nobody tells you where the findings are."
+  },
+  {
+    "term": "Attack chain",
+    "group": "Exercise",
+    "definition": "A sequence of separate weaknesses that together lead to a worse outcome than any one of them alone.",
+    "example": "An unlocked side gate, a key under the mat and an open safe: each is a small problem; together they empty the house.",
+    "inPractice": "Report each link as its own finding, then tell the chain as one story rated by its end result."
+  },
+  {
+    "term": "Foothold",
+    "group": "Exercise",
+    "definition": "The first point of access an attacker (or an assume-breach exercise) starts from, such as a shell in one pod.",
+    "example": "Getting through the front door of an office building, before trying any inner doors.",
+    "inPractice": "Agree it in the rules of engagement, and use only what it gives you."
+  },
+  {
+    "term": "Time-box",
+    "group": "Method",
+    "definition": "A fixed amount of time for an activity, after which you record what you have and move on.",
+    "example": "A cooking competition: whatever is on the plate when the bell rings is what gets judged.",
+    "inPractice": "If a line of attack gives nothing in 10 minutes, write down what you tried and move to the next."
+  },
+  {
+    "term": "Cheapest link",
+    "group": "Method",
+    "definition": "The fix in an attack chain that costs least to make and still breaks the whole chain.",
+    "example": "Locking the side gate tonight while the new alarm system is being ordered.",
+    "inPractice": "Often one line of YAML, such as `automountServiceAccountToken: false`. Name it in the chain section."
+  },
+  {
+    "term": "Server-side dry run",
+    "group": "Method",
+    "definition": "Sending a request with `--dry-run=server`: the API server runs authorization and admission checks but stores nothing.",
+    "example": "Asking the bank whether a transfer would be approved without sending the money.",
+    "inPractice": "Proves “this identity could create a privileged pod” without leaving anything in the client's cluster."
+  },
+  {
+    "term": "Limitations",
+    "group": "Report",
+    "definition": "The part of the report that says what you could not test, and why.",
+    "example": "A surveyor's note: “the loft was not accessible, so the roof timbers were not inspected”.",
+    "inPractice": "For example: Secret values were not read with the read-only identity; the database was out of scope."
+  },
+  {
+    "term": "Mutable tag",
+    "group": "Supply chain",
+    "definition": "An image tag such as `:latest` that can be pointed at a different image at any time; a digest (`@sha256:...`) cannot.",
+    "example": "A shelf label that says “today's special” versus a product barcode.",
+    "inPractice": "Combined with a registry that accepts anonymous pushes, it lets anyone replace the code that runs next."
+  }
+]

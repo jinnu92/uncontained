@@ -1,0 +1,80 @@
+[
+  {
+    "title": "Leave some tester footprints",
+    "cmd": "kubectl -n big-monolith exec deploy/hunger-check-deployment -- cat /var/run/secrets/kubernetes.io/serviceaccount/namespace; echo\nkubectl -n big-monolith get secret vaultapikey -o name\njq --version",
+    "see": "`big-monolith`, `secret/vaultapikey` and `jq-1.8.2` (any recent jq works; install it with `brew install jq` if it is missing).",
+    "why": "This is what you did in the earlier modules: a shell command in a pod and a Secret read. At the end you will look for these two actions in the log, as the client's SOC would."
+  },
+  {
+    "title": "Replay the incident",
+    "cmd": "./setup.sh --scenario k8s-16-audit-logs-detection-and-response",
+    "see": "`==> k8s-16: the payroll-sync incident has been replayed (ConfigMap read and deleted)`",
+    "why": "setup.sh already ran the incident once, but the audit log rotates (see steps 3 and 6). Re-running it puts fresh events in the log. It is safe to run as often as you like."
+  },
+  {
+    "title": "Is audit logging switched on?",
+    "cmd": "kubectl -n kube-system get pod kube-apiserver-seclab-control-plane -o yaml | grep -- '--audit'",
+    "see": "`--audit-policy-file=/etc/kubernetes/audit/audit-policy.yaml`, `--audit-log-path=/var/log/kubernetes/audit/audit.log`, `--audit-log-maxsize=50`, `--audit-log-maxbackup=10`. There is no `--audit-log-maxage`.",
+    "why": "No `--audit-policy-file` (or no log or webhook backend) means no audit log at all. Then check retention: CIS asks for `maxage` 30, `maxbackup` 10 and `maxsize` 100 \"or as appropriate\". An unset flag takes the version's default (in v1.37: 366 days, 100 files, 100 MB), but this lab sets `maxsize=50` and `maxbackup=10`, so it keeps at most 11 files of 50 MB (550 MB)."
+  },
+  {
+    "title": "Read the audit policy",
+    "cmd": "docker exec seclab-control-plane cat /etc/kubernetes/audit/audit-policy.yaml | grep -A3 -E 'Never log Secret|Full bodies'",
+    "see": "Secrets and `serviceaccounts/token` at `level: Metadata`; ConfigMaps in namespace `ir-ledger` at `level: RequestResponse`.",
+    "why": "The first matching rule wins. Metadata records who, what and when but no bodies, so Secret values stay out of the log. RequestResponse keeps full bodies: that is what lets you recover deleted data, and why it must never be used for Secrets."
+  },
+  {
+    "title": "The evidence is gone from the cluster",
+    "cmd": "kubectl -n ir-ledger get configmaps\nkubectl -n ir-ledger logs job/payroll-sync-cleanup",
+    "see": "Only `kube-root-ca.crt` is left. The job's log shows just three status codes: `403`, `200`, `200`.",
+    "why": "The payout ConfigMap was deleted and the job printed nothing useful. Kubernetes keeps no history of deleted objects: the API server's audit log is the only record."
+  },
+  {
+    "title": "Preserve the evidence before you analyse it",
+    "cmd": "docker exec seclab-control-plane ls -l /var/log/kubernetes/audit/\ndocker exec seclab-control-plane sh -c 'cat /var/log/kubernetes/audit/*.log' > .lab/audit-evidence.jsonl\nshasum -a 256 .lab/audit-evidence.jsonl | tee .lab/audit-evidence.sha256\nwc -l < .lab/audit-evidence.jsonl",
+    "see": "`audit.log` (`11057242` bytes, about 11 MB, some 20 minutes after the cluster was created in our run), then a SHA-256 hash and a line count (one JSON event per line).",
+    "why": "Copy first, then work on the copy, and record the hash so you can show later that it was not changed. Note how fast the file grows: at 50 MB per file with 10 backups, divide 550 MB by the growth rate to see how many hours of history this cluster keeps."
+  },
+  {
+    "title": "Everything that touched the payout ConfigMap",
+    "cmd": "jq -c 'select(.objectRef.namespace==\"ir-ledger\" and .objectRef.name==\"q4-payout-batch\") | [.stageTimestamp, .verb, .user.username, .responseStatus.code]' .lab/audit-evidence.jsonl",
+    "see": "Repeating groups of four, one per replay:\n`[\"...T07:14:25.25Z\",\"get\",\"kubernetes-admin\",404]`\n`[\"...T07:14:25.25Z\",\"create\",\"kubernetes-admin\",201]`\n`[\"...T07:14:28.74Z\",\"get\",\"system:serviceaccount:ir-ledger:payroll-sync\",200]`\n`[\"...T07:14:31.75Z\",\"delete\",\"system:serviceaccount:ir-ledger:payroll-sync\",200]`",
+    "why": "The `get` (404) and `create` by `kubernetes-admin` are setup.sh staging the data (in a real cluster: the app or pipeline that wrote it). Three seconds later a ServiceAccount reads it, and three seconds after that deletes it."
+  },
+  {
+    "title": "Who, from where, with what",
+    "cmd": "jq -c 'select(.user.username==\"system:serviceaccount:ir-ledger:payroll-sync\") | {t: .stageTimestamp, verb, uri: .requestURI, code: .responseStatus.code, ip: .sourceIPs[0], ua: .userAgent, pod: .user.extra[\"authentication.kubernetes.io/pod-name\"][0]}' .lab/audit-evidence.jsonl | tail -3",
+    "see": "Three events from the same `ip` (a pod IP such as `10.244.0.46`), `ua` `curl/8.17.0` and `pod` `payroll-sync-cleanup-...`: `list` secrets `403`, `get` the ConfigMap `200`, `delete` it `200`.",
+    "why": "A projected ServiceAccount token carries the pod's name and UID, so the log tells you which pod used it. A ServiceAccount speaking `curl` instead of a Kubernetes client library, and a Forbidden on Secrets just before, are both strong signals."
+  },
+  {
+    "title": "Recover the deleted data",
+    "cmd": "jq -s '[.[] | select(.user.username==\"system:serviceaccount:ir-ledger:payroll-sync\" and .verb==\"get\" and .objectRef.name==\"q4-payout-batch\")] | last | .responseObject.data' .lab/audit-evidence.jsonl\njq -s '[.[] | select(.user.username==\"system:serviceaccount:ir-ledger:payroll-sync\" and .verb==\"delete\")] | last | .responseObject.kind' .lab/audit-evidence.jsonl",
+    "see": "`\"approver\": \"finance-ops\"`, `\"batch-id\": \"Q4-2026-0193\"` and `\"release-code\": \"CSL{...}\"`. The delete's response is only a `\"Status\"`.",
+    "why": "Submit the `release-code`. The data survives in the response to the intruder's `get`, not in the delete: a DELETE answers with a short Status object. That is also the risk of RequestResponse: the log now holds the data, so protect it like the data."
+  },
+  {
+    "title": "Tie the token to a pod and a node",
+    "cmd": "kubectl -n ir-ledger get pods -o wide\ndocker exec seclab-control-plane crictl ps -a --label io.kubernetes.pod.namespace=ir-ledger\nkubectl -n ir-ledger get rolebinding payroll-sync -o wide",
+    "see": "The pod `payroll-sync-cleanup-...` `Completed` with the same IP as `sourceIPs`; crictl lists its `Exited` container `sync` (sometimes also one from an earlier replay); the binding gives `Role/payroll-sync` to `ir-ledger/payroll-sync`.",
+    "why": "Corroborate the log with a second source. crictl on the node can still show containers whose pod object is already gone, until the kubelet cleans them up. In a real case, record this before anyone deletes anything."
+  },
+  {
+    "title": "Build the timeline",
+    "cmd": "jq -r 'select((.objectRef.namespace==\"ir-ledger\" and .objectRef.resource!=\"events\") or .user.username==\"system:serviceaccount:ir-ledger:payroll-sync\") | [.stageTimestamp[11:19], .user.username, .verb, .objectRef.resource + (if .objectRef.subresource then \"/\" + .objectRef.subresource else \"\" end) + \" \" + (.objectRef.name // \"\"), .responseStatus.code] | @tsv' .lab/audit-evidence.jsonl | tail -20",
+    "see": "`kubernetes-admin create jobs payroll-sync-cleanup 201`, `job-controller create pods 201`, `kube-scheduler create pods/binding`, `system:node:seclab-control-plane create serviceaccounts/token payroll-sync 201`, then the three payroll-sync events, then your own `list configmaps` and `get pods/log` from step 5.",
+    "why": "Who started the job, when the node asked for the pod's token, what the token did, and finally your own investigation. Your reads are in the log too: an investigator leaves footprints."
+  },
+  {
+    "title": "Write a detection for this",
+    "cmd": "jq -r 'select(((.user.username // \"\") | startswith(\"system:serviceaccount:\")) and ((.userAgent // \"\") | test(\"^(curl|Wget|python-requests)/\"))) | [.user.username, .userAgent, .verb, .objectRef.resource, .responseStatus.code] | @tsv' .lab/audit-evidence.jsonl | sort | uniq -c",
+    "see": "`system:serviceaccount:ir-ledger:payroll-sync  curl/8.17.0  list secrets 403`, `get configmaps 200`, `delete configmaps 200` (one each per replay). If you did the assume-breach lab after setup, the `big-monolith` token's curl calls show up too.",
+    "why": "Workloads normally call the API through a client library; a ServiceAccount using curl usually means a human with a stolen token. This is the kind of rule you recommend the client alert on, alongside exec into pods, new cluster-admin bindings and Forbidden bursts."
+  },
+  {
+    "title": "Would the client have seen our test?",
+    "cmd": "jq -r 'select(.user.username==\"kubernetes-admin\" and (.objectRef.subresource==\"exec\" or .objectRef.resource==\"secrets\")) | [.stageTimestamp[11:19], .stage, .verb, .objectRef.namespace, .objectRef.resource + \"/\" + (.objectRef.subresource // \"\"), .requestURI] | @tsv' .lab/audit-evidence.jsonl | tail -8",
+    "see": "Your step 1: `ResponseStarted` and `ResponseComplete` for `get big-monolith pods/exec` with `?command=cat&command=%2Fvar%2Frun%2Fsecrets...` in the URI, and `get big-monolith secrets/ /api/v1/namespaces/big-monolith/secrets/vaultapikey`.",
+    "why": "Yes: the exact command you ran in the pod is recorded (exec is long-running, so it has two stages). Whether anyone saw it depends on alerts, not logs. Keep your own timestamped activity log during a test so the client can match it against theirs."
+  }
+]

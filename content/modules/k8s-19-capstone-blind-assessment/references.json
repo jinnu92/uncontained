@@ -1,0 +1,64 @@
+[
+  {
+    "kind": "incident",
+    "title": "Kubernetes RBAC Exploited in Large-Scale Campaign for Cryptocurrency Mining",
+    "url": "https://thehackernews.com/2023/04/kubernetes-rbac-exploited-in-large.html",
+    "publisher": "The Hacker News (reporting Aqua Nautilus research)",
+    "year": 2023,
+    "supports": "RBAC Buster: misconfigured API servers, a near-admin ClusterRole, a kube-controller ServiceAccount and ClusterRoleBinding for persistence, a DaemonSet with a typosquatted miner image, 60 clusters exploited."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K01:2025 Insecure Workload Configurations",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K01-Insecure-Workload-Configurations.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "Findings 2 and 7, and the token automount part of finding 1: privileged containers, host access, root, unneeded service account tokens."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K02:2025 Overly Permissive Authorization Configurations",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K02-Overly-Permissive-Authorization-Configurations.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "Finding 1: the wildcard Role bound to payments-sa."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K03:2025 Secrets Management Failures",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K03-Secrets-Management-Failures.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "Finding 4: a credential in an environment variable written into the Deployment."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K04:2025 Lack of Cluster Level Policy Enforcement",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K04-Lack-Of-Cluster-Level-Policy-Enforcement.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "Findings 3 and 6: no Pod Security Admission labels or admission policy, and no restriction on which registries images come from."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K05:2025 Missing Network Segmentation Controls",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K05-Missing-Network-Segmentation-Controls.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "Finding 5: no NetworkPolicy, and an internal API that trusts the cluster network."
+  },
+  {
+    "kind": "guide",
+    "title": "Pod Security Admission",
+    "url": "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
+    "publisher": "Kubernetes",
+    "supports": "The namespace labels that enforce, audit or warn on the Pod Security Standards (fix for finding 3)."
+  },
+  {
+    "kind": "guide",
+    "title": "Images",
+    "url": "https://kubernetes.io/docs/concepts/containers/images/",
+    "publisher": "Kubernetes",
+    "supports": "Avoid :latest in production; tags can move, digests are immutable (finding 6)."
+  }
+]

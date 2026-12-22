@@ -1,0 +1,18 @@
+{
+  "title": "Reconnaissance: what is in the cluster?",
+  "track": "kubernetes",
+  "order": 2,
+  "summary": "See the cluster the way a tester does on day one. On a web test you map the site first; here you map nodes, namespaces, pods and services.",
+  "difficulty": "Beginner",
+  "minutes": 45,
+  "tags": [
+    "Understand",
+    "OWASP K06:2025"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Work through the steps below in your own practice cluster. Copy each command, run it, and compare what you see with the expected result.",
+    "verify": "none",
+    "isolation": "standard"
+  }
+}

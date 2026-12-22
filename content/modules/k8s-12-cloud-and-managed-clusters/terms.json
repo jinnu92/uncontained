@@ -1,0 +1,58 @@
+[
+  {
+    "term": "Instance metadata service (IMDS)",
+    "group": "Cloud metadata",
+    "definition": "A web service at 169.254.169.254 that tells a cloud VM about itself, including temporary credentials for the VM's role.",
+    "example": "A reception desk that hands the building's master key to anyone phoning from an internal extension.",
+    "inPractice": "From a pod, `curl http://169.254.169.254/latest/meta-data/iam/security-credentials/` shows whether the node's role is in reach."
+  },
+  {
+    "term": "IMDSv1 and IMDSv2",
+    "group": "Cloud metadata",
+    "definition": "IMDSv1 answers a plain GET. IMDSv2 first requires a PUT to get a session token, then the token in a header on every request.",
+    "example": "v1: the desk hands over the key when asked. v2: you must first collect a numbered ticket in person.",
+    "inPractice": "Ask for `HttpTokens` (optional = v1 allowed, required = v2 only) on every node group."
+  },
+  {
+    "term": "Hop limit",
+    "group": "Cloud metadata",
+    "definition": "The IP TTL on IMDSv2's token reply (`HttpPutResponseHopLimit`). The step from the node into a pod counts as a hop, so a limit of 1 keeps tokens away from pods.",
+    "example": "A ticket that is only valid on the ground floor: it can't be carried upstairs.",
+    "inPractice": "Current eksctl sets IMDSv2 required but keeps the hop limit at 2, so pods still get tokens; older node groups may still allow IMDSv1 too. Recommend required + 1 for nodes whose pods don't need IMDS."
+  },
+  {
+    "term": "Node role",
+    "group": "Cloud identity",
+    "definition": "The cloud identity of the worker node (an IAM role on EKS, a service account on GKE, a managed identity on AKS). Anything that can act as the node can use it.",
+    "example": "The caretaker's key ring, kept in a room every tenant can walk into.",
+    "inPractice": "List its attached policies: anything beyond what the node needs (often S3 or broad read) raises the severity."
+  },
+  {
+    "term": "IRSA",
+    "group": "Cloud identity",
+    "definition": "IAM Roles for Service Accounts on EKS: a pod gets its own IAM role through a projected ServiceAccount token that the SDK exchanges with `sts:AssumeRoleWithWebIdentity`.",
+    "example": "Each tenant gets a personal key, so they stop borrowing the caretaker's.",
+    "inPractice": "Look for `AWS_ROLE_ARN` and `AWS_WEB_IDENTITY_TOKEN_FILE` in the pod. It does not block the node role on its own."
+  },
+  {
+    "term": "EKS Pod Identity",
+    "group": "Cloud identity",
+    "definition": "The newer EKS way to give pods IAM roles: an agent on every node at 169.254.170.23 fetches credentials with `AssumeRoleForPodIdentity`.",
+    "example": "A key cabinet on each floor that opens only for the right tenant's badge.",
+    "inPractice": "Look for `AWS_CONTAINER_CREDENTIALS_FULL_URI` and `AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE`; the token file is what an attacker copies."
+  },
+  {
+    "term": "Workload Identity Federation for GKE",
+    "group": "Cloud identity",
+    "definition": "GKE's pod identity. A GKE metadata server on each node answers metadata requests and swaps the ServiceAccount token for a short-lived Google credential.",
+    "example": "A receptionist who answers only for the tenant standing in front of them, never with the building's key.",
+    "inPractice": "It replaces metadata concealment, which Google has deprecated. `hostNetwork` pods still reach the VM's metadata server."
+  },
+  {
+    "term": "Microsoft Entra Workload ID",
+    "group": "Cloud identity",
+    "definition": "AKS's pod identity: a projected token in `AZURE_FEDERATED_TOKEN_FILE` is exchanged with Microsoft Entra ID through a federated identity credential.",
+    "example": "A visitor badge checked against a guest list held at head office.",
+    "inPractice": "Azure IMDS stays reachable from pods unless the (preview) IMDS restriction is enabled; test it."
+  }
+]

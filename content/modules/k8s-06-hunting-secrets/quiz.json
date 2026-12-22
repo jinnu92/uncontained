@@ -1,0 +1,46 @@
+[
+  {
+    "question": "A Secret value is `c2VjcmV0`. How protected is it?",
+    "options": [
+      "Encrypted with AES by the API server before storage",
+      "Base64-encoded only: any Secret reader can decode it",
+      "Hashed with SHA-256, so the value cannot be recovered",
+      "Safe outside the cluster, since base64 needs its key"
+    ],
+    "answer": 1,
+    "explanation": "`c2VjcmV0` is base64 for “secret”. base64 has no key, and encryption at rest (if enabled) only protects etcd, not what the API returns to readers."
+  },
+  {
+    "question": "A Dockerfile adds a key, then deletes it in the next step. Is the key in the image?",
+    "options": [
+      "No: the later step deletes it from the image",
+      "No, if the registry squashes layers on push",
+      "Only in the build cache, not in the pushed image",
+      "Yes: the earlier layer still contains the file"
+    ],
+    "answer": 3,
+    "explanation": "Layers are stacked and pushed as they are; the earlier one still holds the file, and registries do not squash them."
+  },
+  {
+    "question": "Why are files safer than environment variables for secrets?",
+    "options": [
+      "Env vars leak to child processes, logs and crash dumps",
+      "Kubernetes encrypts mounted files, but not env vars",
+      "Env vars can be read by every other pod on the same node",
+      "Neither is safer; both come from the same Secret"
+    ],
+    "answer": 0,
+    "explanation": "Both come from the same Secret and neither is encrypted in the pod, but env vars spread more easily. Files can also be permission-restricted and rotated without restarting."
+  },
+  {
+    "question": "What does `last-applied-configuration` mean for a Secret?",
+    "options": [
+      "A hash of the values, used to detect drift on apply",
+      "A record that the Secret was encrypted on its last apply",
+      "A second copy of its values, stored in an annotation",
+      "A pointer to the previous version, for rollbacks"
+    ],
+    "answer": 2,
+    "explanation": "Created with `kubectl apply`, the full manifest, values included, is stored as an annotation."
+  }
+]

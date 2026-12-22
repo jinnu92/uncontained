@@ -1,0 +1,39 @@
+[
+  {
+    "kind": "incident",
+    "title": "Uber agrees to expanded settlement with FTC related to privacy, security claims",
+    "url": "https://www.ftc.gov/news-events/news/press-releases/2018/04/uber-agrees-expanded-settlement-ftc-related-privacy-security-claims",
+    "publisher": "US Federal Trade Commission",
+    "supports": "The 2016 breach began with a cloud access key posted in a private GitHub repository; the FTC counts 25 million names and emails among the files taken.",
+    "year": 2018
+  },
+  {
+    "kind": "guide",
+    "title": "Good practices for Kubernetes Secrets",
+    "url": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/",
+    "publisher": "Kubernetes",
+    "supports": "Encryption at rest, least-privilege access and avoiding env vars."
+  },
+  {
+    "kind": "guide",
+    "title": "Encrypting confidential data at rest",
+    "url": "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
+    "publisher": "Kubernetes",
+    "supports": "Secrets are only base64-encoded unless encryption is configured."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K03:2025 Secrets Management Failures",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K03-Secrets-Management-Failures.html",
+    "publisher": "OWASP Foundation",
+    "supports": "The risk this module tests.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "MITRE ATT&CK T1552.007: Unsecured Credentials: Container API",
+    "url": "https://attack.mitre.org/techniques/T1552/007/",
+    "publisher": "MITRE",
+    "supports": "Reading credentials through the Kubernetes or container API."
+  }
+]

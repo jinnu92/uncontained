@@ -1,0 +1,58 @@
+[
+  {
+    "term": "Image tag",
+    "group": "Basics",
+    "definition": "A human-readable name for an image version (`1.4.2`, `latest`). Whoever can push to the repository can point it at different content.",
+    "example": "A shelf label in a shop: anyone with the label printer can move it to another box.",
+    "inPractice": "`crane mutate ... -t reg/storefront:latest` moved the tag to a poisoned image in one command."
+  },
+  {
+    "term": "Image digest",
+    "group": "Basics",
+    "definition": "The SHA-256 hash of an image manifest (`@sha256:...`). Different content always gives a different digest.",
+    "example": "A fingerprint rather than a name tag.",
+    "inPractice": "Kubernetes records the digest each container really runs in `status.containerStatuses[].imageID`."
+  },
+  {
+    "term": "imagePullPolicy",
+    "group": "Basics",
+    "definition": "When the node fetches the image again: `Always`, `IfNotPresent` or `Never`. Left out, it becomes `Always` for `:latest` or no tag.",
+    "example": "Re-reading the recipe every time you cook, or only when you lost it.",
+    "inPractice": "With a mutable tag, `Always` picks up a swapped image at the next restart; `IfNotPresent` on the next new node."
+  },
+  {
+    "term": "Robot account (Harbor)",
+    "group": "Harbor",
+    "definition": "A non-human Harbor account with chosen permissions on one project (or several, for system robots), used by pipelines and clusters.",
+    "example": "A delivery van's key card that only opens the loading dock.",
+    "inPractice": "Check push rights on production projects, expiry (Never Expired?) and where its secret is stored."
+  },
+  {
+    "term": "Tag immutability",
+    "group": "Harbor",
+    "definition": "Harbor project rules that stop matching tags from being overwritten, retagged, replicated over or deleted.",
+    "example": "A sealed label that tears if anyone tries to move it.",
+    "inPractice": "Off by default; up to 15 rules per project. Check that release tags (and `latest`, if used) are covered."
+  },
+  {
+    "term": "cosign",
+    "group": "Signing",
+    "definition": "Sigstore's tool for signing container images (by digest) and verifying those signatures, with a key pair or “keyless” with an OIDC identity.",
+    "example": "A wax seal from the bakery on the box: you know who closed it and that nobody opened it.",
+    "inPractice": "The pipeline signs after the build; an admission controller checks the signature before a pod may start."
+  },
+  {
+    "term": "verifyImages / ImageValidatingPolicy",
+    "group": "Admission",
+    "definition": "Kyverno's image signature checks at admission: the `verifyImages` rule in a ClusterPolicy (deprecated in the 1.18 docs) or the newer ImageValidatingPolicy.",
+    "example": "A door guard who checks the seal on every box before it goes into the warehouse.",
+    "inPractice": "Review `failureAction`, `failurePolicy`, exclusions, `imageReferences`, `mutateDigest` and the accepted signer identities."
+  },
+  {
+    "term": "Fail open / fail closed",
+    "group": "Admission",
+    "definition": "What an admission webhook does when it cannot decide (timeout, crash): admit the request (open, `Ignore`) or refuse it (closed, `Fail`).",
+    "example": "An electronic door lock that unlocks, or stays locked, during a power cut.",
+    "inPractice": "Gatekeeper's validating webhook ships with `failurePolicy: Ignore` and a 3-second timeout."
+  }
+]

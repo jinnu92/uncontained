@@ -1,0 +1,57 @@
+[
+  {
+    "question": "Production pods run `harbor.acme.example/shop/web:latest` with `imagePullPolicy: Always`. A pipeline's Harbor robot account with push on project `shop` is stored in a CI variable every branch can read. Harbor has no tag immutability rules. How do you report it?",
+    "options": [
+      "Low: Harbor scans every pushed image, so a tampered `latest` would be blocked before any production pod could pull it",
+      "High or Critical: any branch's pipeline can move `latest`, and production runs that code at its next restart",
+      "Medium: `latest` is a bad practice that makes rollbacks hard, so recommend versioned tags as a hygiene fix",
+      "Informational: Harbor robot accounts cannot log in to the web UI, so the stored secret has very limited use"
+    ],
+    "answer": 1,
+    "explanation": "Push rights on the repository equal code execution in every pod that starts from it. Scanning finds known CVEs, not a modified entrypoint, and a robot account needs no UI to push. Fixes: scope the robot secret to protected branches, tag immutability, deploy by digest, signature verification at admission."
+  },
+  {
+    "question": "A Kyverno ClusterPolicy verifies cosign signatures for `harbor.acme.example/prod/*` with `failureAction: Enforce`. You deploy `docker.io/library/alpine:3.23` in a normal application namespace and it runs. What does that prove?",
+    "options": [
+      "Kyverno is not running: with `failureAction: Enforce`, an unsigned image in any namespace would be refused",
+      "Docker Hub official images carry cosign signatures by default, so alpine passed the check like a signed image",
+      "The webhook must have timed out and failed open, so the policy was skipped for this one request only",
+      "The rule only checks images under `prod/*` and nothing limits registries, so other images go in unchecked"
+    ],
+    "answer": 3,
+    "explanation": "`imageReferences` decides which images are checked; everything else matches no rule, so Kyverno never looks at it. Pair signature checks with a rule that allows only trusted registries, or use `imageReferences: [\"*\"]`."
+  },
+  {
+    "question": "The client pins every Deployment to a digest, but Harbor has no signing and no admission policy checks images. An attacker has a robot account with push on the production project. What is the most accurate statement?",
+    "options": [
+      "Pinning stops silent swaps of running pods, but a newly pushed digest can still ship via the normal release path",
+      "Pinning fully mitigates the robot account, because a pinned pod's image can never change while it is still running",
+      "Pinning is useless here, because `crane mutate` can rewrite the content behind an existing digest in place",
+      "The attacker can change what the pinned digest points to by pushing the same tag again with new layers"
+    ],
+    "answer": 0,
+    "explanation": "A digest is a hash of the content, so it cannot be moved; that is why `crane mutate` produced a new digest in the lab. But pinning says nothing about who built that digest: signing plus admission verification does."
+  },
+  {
+    "question": "You review Gatekeeper with Ratify for signature checks. The validating webhook has `failurePolicy: Ignore` and `timeoutSeconds: 3`, and the client's Harbor is sometimes slow. What do you test and report?",
+    "options": [
+      "Nothing to test: Ratify fails closed by itself, so the webhook's failurePolicy setting has no real effect",
+      "Ask the client to raise `timeoutSeconds` to 30, which removes the slow-Harbor problem, and close the finding",
+      "Whether unsigned images get in while the check is slow or down; if they do, report that the control fails open",
+      "Only that signed images are admitted, since the webhook's real job is to let the release pipeline's images through"
+    ],
+    "answer": 2,
+    "explanation": "With `Ignore`, a webhook that times out or is unreachable admits the request. A longer timeout makes that rarer but does not remove it. A control that switches off under load is a finding even if the Rego is perfect. Test it, with the client's agreement, and recommend `Fail` with a reasoned timeout."
+  },
+  {
+    "question": "A policy verifies keyless cosign signatures with `subject: \"*@acme.example\"` and an issuer of the company's single sign-on. Everything else is configured well. What is the remaining risk?",
+    "options": [
+      "None left: keyless signing ties each signature to an identity, which is stronger than a long-lived key pair",
+      "Any employee, or anyone holding an employee's session, can sign an image the cluster accepts, not only CI",
+      "Rekor is a public transparency log, so an attacker can copy the signatures and attach them to new images",
+      "The policy cannot verify keyless signatures without a public key, so every image is admitted unchecked"
+    ],
+    "answer": 1,
+    "explanation": "The signer identity is the trust decision. A signature covers one digest, so copying it to another image fails, and keyless verification uses the certificate identity instead of a public key. Restrict `subject` (and `issuer`) to the release pipeline's identity, or use a key only that pipeline can use, for example in a KMS."
+  }
+]

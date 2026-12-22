@@ -1,0 +1,57 @@
+[
+  {
+    "question": "From your laptop, `curl -sk https://<api>:6443/version` returns 200 with the version, and `/api/v1/namespaces` returns 403 for `system:anonymous`. What do you report?",
+    "options": [
+      "No finding yet: anonymous is on but limited to the default public endpoints; list anonymous bindings next",
+      "Critical: the API server accepts anonymous requests, so anyone on the network can attack it with no token",
+      "High: `/version` discloses the exact release, which lets an attacker pick a matching public exploit at once",
+      "Medium: the 403 proves anonymous auth is on, and the CIS Benchmark wants it off on every cluster it covers"
+    ],
+    "answer": 0,
+    "explanation": "`/version` is allowed by the default `system:public-info-viewer` binding, and the 403 shows RBAC stops anonymous users elsewhere. Whether there is a finding depends on extra bindings to `system:anonymous` or `system:unauthenticated`; in the lab, one in cp-legacy exposes a ConfigMap. CIS marks the anonymous-auth check Manual for exactly this reason. Exposing the API to the internet at all may be a separate K06 finding."
+  },
+  {
+    "question": "You find a ClusterRoleBinding that binds `system:unauthenticated` to `cluster-admin`. The client says the API server is only reachable from the office network. How do you rate it?",
+    "options": [
+      "Low: only staff on the office network can reach the API, so the binding is a hygiene issue to tidy up",
+      "Medium: an attacker first needs a foothold on the office network, which lowers the likelihood a lot",
+      "Critical: anyone who reaches the API, a pod or a compromised laptop, gets full control with no login",
+      "Informational: kubeadm creates this binding by default so that health checks work before RBAC is ready"
+    ],
+    "answer": 2,
+    "explanation": "The network is a weak boundary: every pod in the cluster can reach the API server too, and so can any compromised office machine. kubeadm's default anonymous bindings only cover public info and cluster-info, never cluster-admin. RBAC Buster attackers used exactly this kind of binding and left a backdoor that survived the fix."
+  },
+  {
+    "question": "On a Kubernetes 1.37 cluster, from a compromised pod, `curl -sk https://<nodeIP>:10250/pods` with the pod's ServiceAccount token returns the node's pod list (200). Without the token it returns 401. What do you do next?",
+    "options": [
+      "Report High now: a 200 on `/pods` proves the token holds `nodes/proxy` and can exec into every container",
+      "Find the ClusterRole granting `nodes/pods` or `nodes/proxy`, and try `/run` with the token; only proxy gives exec",
+      "Close it as no finding: the 401 without a token proves the kubelet is set up securely, so the 200 is expected",
+      "Check port 10255 next, because a kubelet that answers `/pods` to a pod token must have its read-only port open"
+    ],
+    "answer": 1,
+    "explanation": "Since Kubernetes 1.36 the kubelet checks `/pods` against `nodes/pods` first and falls back to `nodes/proxy`. `nodes/pods` only lists pods (an information leak); `nodes/proxy` also allows exec, even with `get`, and rates High to Critical. Read the ClusterRole, or call `/run`: a 403 naming `proxy` means no exec. The read-only port is a separate setting."
+  },
+  {
+    "question": "The API server manifest has no `--encryption-provider-config`. The client says \"etcd needs client certificates, so Secrets are safe\". What is the honest answer?",
+    "options": [
+      "They are right: with client-certificate auth on etcd, encryption at rest only matters on managed clusters",
+      "Turn on encryption at rest, because it also stops cluster-admins reading Secrets with `kubectl get`",
+      "Turn on `aescbc`, because it is the fastest provider and it also encrypts every Secret already stored",
+      "Certificates stop strangers, but a snapshot or the data directory still shows every Secret; use KMS v2"
+    ],
+    "answer": 3,
+    "explanation": "Encryption at rest protects backups, disks and direct etcd access, not reads through the API. Only new writes are encrypted, so existing Secrets must be rewritten. Kubernetes marks `aescbc` as not recommended; KMS v2 (or `secretbox` as a step) is the recommendation."
+  },
+  {
+    "question": "kube-bench reports `[WARN] 1.2.1 Ensure that the --anonymous-auth argument is set to false (Manual)`. What do you put in the report?",
+    "options": [
+      "A High finding with kube-bench's text, since a WARN means the CIS check did not pass on this node",
+      "No finding at all: WARN results on Manual checks are false positives, so they never go in a report",
+      "A Critical finding, because CIS says anonymous auth must be off and this cluster still leaves it switched on",
+      "Your own verdict after checking the anonymous bindings, quoting the check number confirmed in CIS 2.1.0"
+    ],
+    "answer": 3,
+    "explanation": "Manual checks are a prompt to investigate, not a verdict: no finding if only the default bindings exist, a finding with evidence if not. kube-bench v0.17.0 uses its cis-2.0 profile on Kubernetes 1.37, so confirm the numbering in 2.1.0."
+  }
+]

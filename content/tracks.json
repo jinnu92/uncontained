@@ -1,0 +1,14 @@
+[
+  {
+    "id": "container",
+    "title": "Container security",
+    "summary": "How containers isolate (and fail to isolate) workloads: privileged flags, image hardening, kernel filters, secrets and the supply chain, network and runtime defence, the Docker host itself, and turning lab results into findings. Each module has a terminal lab in the browser.",
+    "accent": "cyan"
+  },
+  {
+    "id": "kubernetes",
+    "title": "Kubernetes assessment",
+    "summary": "A complete Kubernetes security assessment, practised on your own kind cluster (run ./setup.sh once): scoping, reconnaissance, configuration and identity review, admission control, the control plane, supply chain and GitOps, penetration testing, detection, reporting, and a blind capstone.",
+    "accent": "violet"
+  }
+]

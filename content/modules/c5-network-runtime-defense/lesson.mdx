@@ -1,0 +1,88 @@
+## Kubernetes networks are flat by default
+
+Out of the box, **every pod can reach every other pod** in every namespace. Namespaces organise things;
+they do not separate network traffic. So one compromised front-end pod can talk directly to databases,
+caches, internal admin APIs and the cloud metadata service.
+
+A **NetworkPolicy** is a firewall rule for pods. It selects pods by label and says which traffic may come
+in (ingress) or go out (egress). The cluster's network plugin (CNI) enforces it. Calico and Cilium do;
+some simple plugins don't, and then policies silently do nothing.
+
+<Callout type="tip" title="Office doors">
+Without policies, the office has no internal doors: the visitor in reception can walk into the server room.
+A default-deny policy locks every door; each allow rule hands out one specific key.
+</Callout>
+
+## How NetworkPolicy works
+
+1. Policies are **namespaced** and select pods with `podSelector`.
+2. A pod that no policy selects allows everything.
+3. Once any policy selects a pod for ingress, **only** traffic some policy allows gets in. Same for egress.
+4. Rules are allow-only and add up. There is no "deny" rule: deny is what happens when nothing allows it.
+
+The standard pattern is **default deny, then allow exactly what's needed**:
+
+```yaml title="policies/redis-lockdown.yaml"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny-ingress, namespace: data }
+spec:
+  podSelector: {}            # every pod in "data"
+  policyTypes: [Ingress]     # and no ingress rules = deny all
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-api-to-redis, namespace: data }
+spec:
+  podSelector: { matchLabels: { app: redis } }
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: shop } }
+          podSelector: { matchLabels: { app: api } }
+      ports: [{ port: 6379 }]
+```
+
+Note the `from` entry holds **one** item with both selectors (AND). Writing them as two list items would mean
+"any pod in shop **or** any pod labelled app=api anywhere": a classic mistake to look for.
+
+<Callout type="incident" title="Capital One, 2019">
+This was not a Kubernetes breach: a misconfigured web application firewall on an AWS EC2 server let an
+attacker make SSRF requests to the instance metadata service (IMDSv1), obtain the server role's
+credentials and copy data on about 106 million people (100 million in the US, 6 million in Canada) from
+S3. The cloud-side fixes are IMDSv2 and a least-privilege role. A pod on a cloud node has the same path
+to `169.254.169.254`, so in a cluster you also block that address with egress rules and give pods their
+own narrow cloud identity (OWASP K08:2025, cluster-to-cloud lateral movement).
+</Callout>
+
+## Runtime defense: watching what actually happens
+
+Policies prevent; runtime tools **detect**. Falco and Tetragon watch system calls on every node and alert
+on suspicious behaviour, for example:
+
+- a shell started inside a container that never normally runs one
+- a process reading `/etc/shadow` or a ServiceAccount token
+- an outbound connection from a pod that never makes them
+- a new binary written and executed at run time
+
+An assessor checks whether such a tool exists, whether its alerts reach someone, and whether anyone would
+have noticed the tests you ran.
+
+## Vulnerable vs hardened
+
+<Compare>
+
+```bash title="kubectl"
+$ kubectl get networkpolicy -A
+No resources found
+```
+
+```bash title="kubectl"
+$ kubectl get networkpolicy -A
+NAMESPACE  NAME                   POD-SELECTOR
+data       default-deny-ingress   <none>
+data       allow-api-to-redis     app=redis
+shop       default-deny-egress    <none>
+shop       allow-dns-and-api      app=frontend
+```
+
+</Compare>

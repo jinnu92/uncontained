@@ -1,0 +1,72 @@
+[
+  {
+    "term": "Assume breach",
+    "group": "Mindset",
+    "definition": "Testing what happens after an attacker gets in, instead of only whether they can get in.",
+    "example": "A fire drill that starts with “there is a fire on floor 3”.",
+    "inPractice": "Usually starts with an RCE in the web app, which the web test may already have found."
+  },
+  {
+    "term": "RCE",
+    "group": "Mindset",
+    "definition": "Remote Code Execution: the attacker can run commands on the server.",
+    "example": "A stranger sitting at an employee's desk.",
+    "inPractice": "In Kubernetes that desk is a pod, with a token in the drawer."
+  },
+  {
+    "term": "ServiceAccount token",
+    "group": "Identity",
+    "definition": "A signed credential (a JWT) the pod uses to call the API server.",
+    "example": "The robot's badge clipped to it.",
+    "inPractice": "Found at `/var/run/secrets/kubernetes.io/serviceaccount/token`."
+  },
+  {
+    "term": "Token automount",
+    "group": "Identity",
+    "definition": "Kubernetes mounts the token into every pod unless `automountServiceAccountToken: false`.",
+    "example": "Every new desk comes with a badge in the drawer unless you say otherwise.",
+    "inPractice": "Most apps never call the API, so they don't need the token."
+  },
+  {
+    "term": "JWT",
+    "group": "Identity",
+    "definition": "JSON Web Token: base64 header, payload and signature separated by dots.",
+    "example": "A badge with your details printed on it and a tamper seal.",
+    "inPractice": "The payload shows the namespace, ServiceAccount and expiry."
+  },
+  {
+    "term": "Bearer token",
+    "group": "Identity",
+    "definition": "A credential sent in the `Authorization: Bearer ...` header; whoever holds it is trusted.",
+    "example": "A concert ticket: whoever holds it gets in.",
+    "inPractice": "Stealing the token = becoming the pod."
+  },
+  {
+    "term": "kubernetes.default.svc",
+    "group": "Reaching the API",
+    "definition": "The API server's address from inside any pod.",
+    "example": "Reception's internal extension, the same from every room.",
+    "inPractice": "Pods also get the CA certificate at `.../serviceaccount/ca.crt`."
+  },
+  {
+    "term": "SelfSubjectRulesReview",
+    "group": "Reaching the API",
+    "definition": "An API call that asks “what am I allowed to do?” for the current token.",
+    "example": "Asking reception to read out your own badge's permissions.",
+    "inPractice": "This is what `kubectl auth can-i --list` uses."
+  },
+  {
+    "term": "Lateral movement",
+    "group": "Attack terms",
+    "definition": "Moving from the first foothold to other systems.",
+    "example": "From one room into the next through a connecting door.",
+    "inPractice": "From a pod to Secrets, other pods, databases, nodes."
+  },
+  {
+    "term": "MITRE ATT&CK for Containers",
+    "group": "Attack terms",
+    "definition": "A public catalogue of real attacker techniques against containers and Kubernetes.",
+    "example": "A police handbook of known burglary methods.",
+    "inPractice": "Use it to plan tests and to label findings."
+  }
+]

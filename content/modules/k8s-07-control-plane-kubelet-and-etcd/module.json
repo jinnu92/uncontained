@@ -1,0 +1,23 @@
+{
+  "title": "Control plane, kubelet and etcd",
+  "track": "kubernetes",
+  "order": 8,
+  "summary": "Review the API server's flags, probe it and the kubelet without credentials, and read a Secret straight out of etcd.",
+  "difficulty": "Intermediate",
+  "minutes": 90,
+  "tags": [
+    "Cluster component review",
+    "OWASP K06:2025",
+    "OWASP K07:2025",
+    "OWASP K03:2025",
+    "CIS K8s 2.1.0"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Review the kind cluster's control plane like a client's: API server flags, anonymous access, the kubelet API and etcd. Someone once opened namespace cp-legacy to unauthenticated users. Using curl with no token or certificate, read the ConfigMap there and submit its support_token. You are cluster-admin in kind, so kubectl would show it too; the point is to prove what an anonymous stranger on the network can read.",
+    "verify": "flag",
+    "flagSha256": "047d3634b8c50309ddca279b7643c46bb69168ba48741fd770b97acb19fd3af3",
+    "flagHint": "the support_token value of the ConfigMap in cp-legacy, read anonymously with curl",
+    "isolation": "standard"
+  }
+}

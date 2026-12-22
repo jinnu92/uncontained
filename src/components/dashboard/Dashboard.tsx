@@ -1,0 +1,131 @@
+"use client";
+import { motion } from "framer-motion";
+import { useState } from "react";
+import { resetProgress, updateProgress, useModuleStatus, useProgress } from "@/lib/progress";
+import HeroScene3D from "./HeroScene3D";
+import ModuleCard, { type CardModule } from "./ModuleCard";
+
+export type DashTrack = { id: string; title: string; summary: string; accent: "cyan" | "violet"; modules: CardModule[] };
+
+function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="glass rounded-xl px-4 py-3">
+      <div className="eyebrow">{label}</div>
+      <div className="mt-1 font-mono text-2xl font-semibold text-white">
+        {value}
+        {sub && <span className="ml-1 text-sm font-normal text-muted">{sub}</span>}
+      </div>
+    </div>
+  );
+}
+
+export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
+  const p = useProgress();
+  const statusOf = useModuleStatus();
+  const [tab, setTab] = useState(tracks[0]?.id);
+  const all = tracks.flatMap((t) => t.modules);
+  const done = all.filter((m) => p.completed[m.slug]).length;
+  const quizzes = Object.values(p.quiz);
+  const avg = quizzes.length ? Math.round((quizzes.reduce((a, q) => a + q.score / q.total, 0) / quizzes.length) * 100) : null;
+  const flagMods = all.filter((m) => m.hasFlag);
+  const flags = flagMods.filter((m) => p.flags[m.slug]).length;
+  const track = tracks.find((t) => t.id === tab) ?? tracks[0];
+
+  return (
+    <main className="mx-auto max-w-[1440px] px-5 pb-24">
+      <section className="grid items-center gap-8 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:pt-16">
+        <div>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="eyebrow">
+            security team · hands-on training
+          </motion.div>
+          <motion.h1
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1, duration: 0.5 }}
+            className="mt-3 text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-5xl"
+          >
+            Break containers.
+            <br />
+            <span className="bg-gradient-to-r from-cyan to-violet bg-clip-text text-transparent">Then make them unbreakable.</span>
+          </motion.h1>
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="mt-5 max-w-xl text-[15.5px] leading-relaxed text-slate-400">
+            Each module pairs a short lesson with a practice lab: find the weakness, capture the flag, apply the fix.
+            Everything runs on your laptop, nothing leaves it.
+          </motion.p>
+          <div className="mt-7 grid grid-cols-3 gap-3">
+            <Stat label="modules" value={String(done)} sub={`/ ${all.length}`} />
+            <Stat label="avg quiz" value={avg === null ? "—" : `${avg}%`} />
+            <Stat label="flags" value={String(flags)} sub={`/ ${flagMods.length}`} />
+          </div>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <a href="#modules" className="btn btn-primary">Start learning →</a>
+          </div>
+        </div>
+        <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.15, duration: 0.6 }}>
+          <HeroScene3D />
+        </motion.div>
+      </section>
+
+      <section id="modules" className="scroll-mt-20 pt-16">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div role="tablist" aria-label="Tracks" className="glass inline-flex rounded-xl p-1">
+            {tracks.map((t) => (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={t.id === track.id}
+                onClick={() => setTab(t.id)}
+                className={`relative rounded-lg px-4 py-2 text-sm font-medium transition ${t.id === track.id ? "text-white" : "text-muted hover:text-slate-200"}`}
+              >
+                {t.id === track.id && (
+                  <motion.span layoutId="tab-pill" className={`absolute inset-0 rounded-lg ${t.accent === "cyan" ? "bg-cyan/12 glow-cyan" : "bg-violet/15 glow-violet"}`} />
+                )}
+                <span className="relative">{t.title}</span>
+                <span className="relative ml-2 font-mono text-[11px] text-muted">{t.modules.length}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-4 text-[13px] text-muted">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={p.unlockAll}
+                onChange={(e) => updateProgress((x) => ({ ...x, unlockAll: e.target.checked }))}
+                className="size-4 accent-cyan"
+              />
+              Unlock all (instructors)
+            </label>
+            <button
+              type="button"
+              className="underline-offset-4 hover:text-slate-200 hover:underline"
+              onClick={() => confirm("Clear all progress, quiz scores and flags in this browser?") && resetProgress()}
+            >
+              Reset progress
+            </button>
+          </div>
+        </div>
+        <p className="mt-4 max-w-3xl text-[14px] text-slate-400">{track.summary}</p>
+
+        <motion.div
+          key={track.id}
+          initial="hide"
+          animate="show"
+          variants={{ show: { transition: { staggerChildren: 0.05 } } }}
+          className="mt-6 grid gap-5 [perspective:1200px] sm:grid-cols-2 xl:grid-cols-3"
+        >
+          {track.modules.map((m, i) => (
+            <motion.div key={m.slug} variants={{ hide: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } }}>
+              <ModuleCard
+                mod={m}
+                accent={track.accent}
+                status={statusOf(m.slug, track.modules[i - 1]?.slug ?? null)}
+                quizPct={p.quiz[m.slug] ? (p.quiz[m.slug].score / p.quiz[m.slug].total) * 100 : null}
+                flagCaptured={!!p.flags[m.slug]}
+              />
+            </motion.div>
+          ))}
+        </motion.div>
+      </section>
+    </main>
+  );
+}

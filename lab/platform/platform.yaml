@@ -1,0 +1,89 @@
+# Shared lab platform used by several modules: an in-cluster Git server (Gitea) and an image registry.
+# Both are deliberately simple lab services (no TLS, a known admin password). Never expose them.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: platform
+  labels: { owner: training }
+---
+# Registry: plain HTTP on the node's network so the node's containerd can pull localhost:5000/<image>
+# (containerd allows plain HTTP for localhost). Pods reach it as registry.platform.svc.cluster.local:5000.
+# No authentication: anyone in the cluster can push. That is the weakness the registry modules teach.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: registry, namespace: platform, labels: { app: registry } }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: registry } }
+  template:
+    metadata: { labels: { app: registry } }
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: registry
+          image: docker.io/library/registry:3.1.5
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: REGISTRY_HTTP_ADDR, value: ":5000" }
+            - { name: OTEL_TRACES_EXPORTER, value: "none" }
+          ports: [{ containerPort: 5000 }]
+          volumeMounts: [{ name: data, mountPath: /var/lib/registry }]
+          readinessProbe: { httpGet: { path: /v2/, port: 5000 }, periodSeconds: 5 }
+      volumes:
+        - name: data
+          hostPath: { path: /var/lib/lab-registry, type: DirectoryOrCreate }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: registry, namespace: platform }
+spec:
+  selector: { app: registry }
+  ports: [{ name: http, port: 5000, targetPort: 5000 }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: gitea-data, namespace: platform }
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources: { requests: { storage: 1Gi } }
+---
+# Gitea: Git server for the GitOps and CI/CD modules. Admin user is created by setup.sh (see README).
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: gitea, namespace: platform, labels: { app: gitea } }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: gitea } }
+  template:
+    metadata: { labels: { app: gitea } }
+    spec:
+      securityContext: { runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000 }
+      containers:
+        - name: gitea
+          image: docker.io/gitea/gitea:28.5.0-rootless
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: GITEA__security__INSTALL_LOCK, value: "true" }
+            - { name: GITEA__database__DB_TYPE, value: "sqlite3" }
+            - { name: GITEA__server__ROOT_URL, value: "http://gitea.platform.svc.cluster.local:3000/" }
+            - { name: GITEA__server__HTTP_PORT, value: "3000" }
+            - { name: GITEA__server__DISABLE_SSH, value: "true" }
+            - { name: GITEA__service__DISABLE_REGISTRATION, value: "true" }
+            - { name: GITEA__repository__ENABLE_PUSH_CREATE_USER, value: "true" }
+            - { name: GITEA__repository__DEFAULT_BRANCH, value: "main" }
+          ports: [{ containerPort: 3000 }]
+          volumeMounts: [{ name: data, mountPath: /var/lib/gitea }, { name: data, mountPath: /etc/gitea, subPath: config }]
+          readinessProbe: { httpGet: { path: /api/healthz, port: 3000 }, periodSeconds: 5 }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: gitea-data }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: gitea, namespace: platform }
+spec:
+  selector: { app: gitea }
+  ports: [{ name: http, port: 3000, targetPort: 3000 }]

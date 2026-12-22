@@ -1,0 +1,207 @@
+<Callout type="note" title="Phase 4 · Penetration test">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. Find out which identity Flux deploys with
+2. Find a tenant Kustomization that names no ServiceAccount
+3. As a developer with Git access only, push one manifest and reach a namespace the team must not touch
+4. Record evidence that GitOps, not you, created it
+5. Review Argo CD: the default AppProject, the initial admin password, an Application aimed at kube-system
+6. Apply three fixes (Flux impersonation, a restricted AppProject, branch protection with signed commits), then undo them
+
+## Why GitOps moves the attack surface into Git
+
+In GitOps, nobody runs `kubectl apply` against production. A controller inside the cluster watches a Git repository and makes the cluster match it. Clients like this because every change is a reviewed, versioned commit, and because CI no longer needs cluster credentials.
+
+Look at it from the attacker's side. The controller must be able to create whatever the repository describes, so it usually has very wide rights. **Whoever can get a commit onto the watched branch can make the controller act for them.** In web terms, it is a stored injection: the payload is a YAML file, and the interpreter runs with cluster-admin.
+
+So for every GitOps setup, an assessor asks two questions:
+
+1. **Who can change what the controller reads?** Repository and branch permissions, review rules, CI tokens and deploy keys.
+2. **What may the controller do with it?** The Kubernetes identity it applies with, and any limits on namespaces and object kinds.
+
+The finding is the gap between the two: “every developer with write access to team-web is effectively cluster-admin”.
+
+### Flux
+
+Flux v2 is a set of controllers in `flux-system`. **source-controller** fetches Git (a `GitRepository`), and **kustomize-controller** applies it (a `Kustomization`). Helm charts go through helm-controller (a `HelmRelease`). The standard install binds `cluster-admin` to kustomize-controller and helm-controller (ClusterRoleBinding `cluster-reconciler`, as you will see in the lab). Flux's docs say plainly that by default a Kustomization apply runs as cluster admin and can create, change and delete cluster-level objects.
+
+What limits a tenant is **impersonation**. If a Kustomization sets `.spec.serviceAccountName`, kustomize-controller applies as that ServiceAccount, in the Kustomization's namespace, and Kubernetes RBAC decides what is allowed. If the field is missing, the controller's own identity is used. Neither the namespace the Kustomization lives in nor `targetNamespace` is a permission boundary: cluster-scoped objects such as a ClusterRoleBinding have no namespace to rewrite.
+
+Platform teams enforce this with flags on the controllers:
+
+- `--default-service-account=<name>`: a Kustomization without `serviceAccountName` uses that ServiceAccount from its own namespace, instead of the controller's identity.
+- `--no-cross-namespace-refs=true`: a tenant's Kustomization cannot point at a source in another namespace, such as a GitRepository in `flux-system` that is fetched with the platform team's credentials.
+
+Flux can also check Git signatures. With `.spec.verify` on a GitRepository (mode `HEAD`, `Tag` or `TagAndHEAD`, plus a Secret holding trusted PGP or SSH public keys), source-controller refuses a revision whose commit or tag is not signed by one of those keys.
+
+### Argo CD
+
+Argo CD runs in `argocd`. An **Application** says “sync this repo path to that cluster and namespace”, and every Application belongs to an **AppProject**. The project is the guard rail: which repositories (`sourceRepos`), which destinations (`destinations`), and which kinds of object (`clusterResourceWhitelist`, `namespaceResourceBlacklist`, and so on).
+
+Argo CD creates a project named `default` that allows any source repo, any cluster and namespace, and all resource kinds. Its docs recommend dedicated projects instead. Every Application left in `default` is limited only by who can change its repository and who can create Applications.
+
+Two more things to check on every Argo CD install:
+
+- **The initial admin password.** It is generated at install and kept in clear in the Secret `argocd-initial-admin-secret`. The docs say to delete that Secret once the password has been changed. If it is still there, anyone who can read Secrets in `argocd` can log in as admin.
+- **The local `admin` account.** Once SSO or named accounts exist, the docs recommend `admin.enabled: "false"` in `argocd-cm`.
+
+The Argo CD API and UI (argocd-server) are a high-value target in their own right. In the lab you reach them only through `kubectl port-forward --address 127.0.0.1`. On a client, check whether they are also published on an Ingress or LoadBalancer.
+
+<Callout type="incident" title="A GitOps server that handed out Git credentials (CVE-2025-55190)">
+
+In September 2025 the Argo CD maintainers published a **Critical** advisory, GHSA-786q-9hcg-v9ff. API tokens with project-level permissions could read repository credentials (usernames and passwords) through the project details API, even when the token only had normal application permissions. It affected versions from 2.2.0-rc1 and was fixed in 3.1.2, 3.0.14, 2.14.16 and 2.13.9. The lab runs 3.6.7, which is not affected. The lesson: a GitOps server holds both the Git credentials and the cluster credentials, so its version, its exposure and its tokens belong in scope.
+
+</Callout>
+
+## How an assessor tests it
+
+Do these in order. The first five are read-only. The last one changes production, so agree it in writing first.
+
+| Check | How | Vulnerable answer |
+| --- | --- | --- |
+| Controller identity | `kubectl get clusterrolebinding -o wide`, filtered for flux or argocd | kustomize-controller and helm-controller bound to `cluster-admin`; argocd-application-controller bound to its own ClusterRole, which allows `*` on `*` |
+| Controller lockdown | Read the kustomize-controller and helm-controller args | No `--default-service-account`, no `--no-cross-namespace-refs` |
+| Tenant objects | List Kustomizations and HelmReleases with `.spec.serviceAccountName` | Tenant objects with no ServiceAccount |
+| Argo CD projects | `kubectl -n argocd get appproject -o yaml`, plus the project of each Application | Applications in `default`, or `*` in `sourceRepos`, `destinations` or `clusterResourceWhitelist` |
+| Git controls | Branch settings, or a screenshot from the client | Direct pushes to the deployed branch, no required review, no signed commits, CI tokens with write access |
+| Proof of impact | With written approval, one harmless commit | The commit's object appears outside the team's namespace |
+
+For the proof, use a **canary**, not a real secret: a ConfigMap or a Job that writes a marker in a namespace the team must not reach. Use a test account the client gave you, and remove the commit afterwards (Flux prunes it if `prune: true` is set). Never print or keep production secrets. In this lab the Secret is the flag, so reading it is the point.
+
+MITRE ATT&CK for Containers describes the steps you just took:
+
+- **Valid Accounts (T1078):** a developer's Git credential.
+- **Container Orchestration Job (T1053.007):** the Job.
+- **Deploy Container (T1610):** the workload placed in another namespace.
+- **Additional Container Cluster Roles (T1098.006):** what you would get by committing a ClusterRoleBinding instead.
+
+## Typical findings
+
+| Finding | Usual severity | Why |
+| --- | --- | --- |
+| Tenant Kustomization or HelmRelease applies as the controller (cluster-admin) | **High** (Critical when many people or CI jobs can write to the repo) | Git write equals cluster-admin. OWASP K02:2025 |
+| Argo CD Applications in an unrestricted `default` project | **High** | Any Application can target kube-system and create cluster-scoped objects. OWASP K02/K04:2025 |
+| Deployed branch has no protection, no required review, no signed commits | **Medium** on its own, **High** combined with the two above | One stolen developer token is enough |
+| `argocd-initial-admin-secret` still present, or local admin enabled alongside SSO | **Medium** | A shared admin password that skips SSO, MFA and named accounts. OWASP K09:2025 |
+| Flux controllers without `--no-cross-namespace-refs` | **Low–Medium** | A tenant can reuse another namespace's source and its credentials |
+| Nothing at cluster level stops GitOps objects landing in sensitive namespaces | **Medium** | No second layer if one of the above fails. OWASP K04:2025 |
+
+A good title says who can do what: “Any developer with write access to team-web can run workloads in any namespace through Flux”.
+
+## Fixes
+
+**Flux: make every tenant object impersonate a namespace-scoped ServiceAccount.**
+
+<Compare>
+
+```yaml title="kustomization.yaml (vulnerable)"
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: team-web
+  namespace: gitops-team
+spec:
+  interval: 1m
+  path: ./apps
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: team-web
+```
+
+```yaml title="kustomization.yaml (hardened)"
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: team-web
+  namespace: gitops-team
+spec:
+  interval: 1m
+  path: ./apps
+  prune: true
+  serviceAccountName: gitops-team-deployer   # RoleBinding to admin in gitops-team only
+  sourceRef:
+    kind: GitRepository
+    name: team-web
+```
+
+</Compare>
+
+Then make it the default rather than a choice: start kustomize-controller and helm-controller with `--default-service-account` and `--no-cross-namespace-refs=true`. Add `.spec.verify` to tenant GitRepositories, with the team's public signing keys.
+
+**Argo CD: one AppProject per team, and an empty default project.**
+
+<Compare>
+
+```yaml title="AppProject default (as installed)"
+spec:
+  sourceRepos:
+    - '*'
+  destinations:
+    - namespace: '*'
+      server: '*'
+  clusterResourceWhitelist:
+    - group: '*'
+      kind: '*'
+```
+
+```yaml title="AppProject gitops-team (hardened)"
+spec:
+  sourceRepos:
+    - http://gitea.platform.svc.cluster.local:3000/gitops-fleet/platform-addons.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: gitops-addons
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - group: rbac.authorization.k8s.io
+      kind: '*'
+```
+
+</Compare>
+
+Also delete `argocd-initial-admin-secret` after changing the password, and disable the local admin once SSO works. Keep argocd-server off the internet, and keep Argo CD patched.
+
+**Git: separate who can merge from who can deploy.**
+
+- Protect the deployed branch: no direct pushes, at least one approval from someone other than the author, and signed commits required.
+- Use code owners for paths that touch other namespaces, RBAC or cluster-scoped objects.
+- Give controllers read-only credentials (the lab's `gitops-bot`), and keep CI tokens that can write to deploy repos rare and short-lived.
+
+Your current client uses GitLab for this. Ask for the protected-branch and merge-request approval settings of every repository Flux watches.
+
+**Cluster: a second layer.** Gatekeeper sees GitOps requests like any other API request. A constraint (with a suitable template) can block, for example, workloads in sensitive namespaces or bindings to `cluster-admin`. That catches what slips past Git review.
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>Write the finding for the Flux issue in this lab: title, impact and recommendation.</summary>
+
+**Title:** Write access to the team-web repository gives cluster-admin through Flux.
+
+**Impact:** The Kustomization gitops-team/team-web has no `serviceAccountName`, and the controllers run without `--default-service-account`. Flux therefore applies the repository as kustomize-controller, which is bound to cluster-admin. As gitops-dev (Git write, no cluster access), we committed a Job that ran in gitops-vault and read Secret release-signing. The same path allows ClusterRoleBindings, privileged pods on any node, or deleting other teams' workloads. OWASP K02:2025, MITRE T1078, T1053.007 and T1610. Severity High.
+
+**Recommendation:** Set `serviceAccountName` to a ServiceAccount bound to `admin` in gitops-team only. Start the controllers with `--default-service-account` and `--no-cross-namespace-refs=true`. Protect `main` (review, signed commits) and enable Flux `.spec.verify`.
+
+</details>
+
+<details>
+<summary>The client says “only senior developers can merge to main, so this is fine”. What do you check and answer?</summary>
+
+Check who can actually push or merge: people, groups, CI tokens, deploy keys and bots, not the policy document. Check whether reviews are enforced or optional for admins, and whether one person can approve their own change. Then answer: even with perfect review, the blast radius of one merged mistake or one stolen senior token is the whole cluster. Impersonation limits that to one namespace, so the fix is still needed (defence in depth).
+
+</details>
+
+<details>
+<summary>Name three things in Argo CD you would put in an assessment checklist, and the safe answer for each.</summary>
+
+Applications per project: none in `default`, and `default` emptied. The `argocd-initial-admin-secret`: absent. Local admin: `admin.enabled: "false"` once SSO is set up. Other good answers: argocd-server not exposed to the internet, a version not affected by current advisories, and RBAC policies giving teams access only to their own project.
+
+</details>

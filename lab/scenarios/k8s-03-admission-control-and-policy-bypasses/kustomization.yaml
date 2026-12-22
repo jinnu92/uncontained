@@ -1,0 +1,7 @@
+# Admission control lab: three namespaces and the Gatekeeper templates. seed.sh adds the Constraints
+# (their CRDs only exist once Gatekeeper has read the templates) and plants the flag on the node.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespaces.yaml
+  - templates.yaml

@@ -1,0 +1,27 @@
+# Applied by seed.sh once acme/payments-api:latest is in the lab registry. Pulled by the node as localhost:5000.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: payments-api, namespace: acme-payments, labels: { app: payments-api, owner: training } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: payments-api } }
+  template:
+    metadata: { labels: { app: payments-api } }
+    spec:
+      serviceAccountName: payments-sa
+      containers:
+        - name: api
+          image: localhost:5000/acme/payments-api:latest
+          env:
+            - { name: LEDGER_URL, value: "http://ledger.acme-payments.svc.cluster.local:8080" }
+            - { name: LEDGER_DB_USER, value: "payments" }
+            - { name: LEDGER_DB_PASSWORD, value: "Acme-Ledger-Pr0d-2026!" }
+          ports: [{ containerPort: 8080 }]
+          resources: { requests: { cpu: 5m, memory: 8Mi }, limits: { memory: 32Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: payments-api, namespace: acme-payments, labels: { owner: training } }
+spec:
+  selector: { app: payments-api }
+  ports: [{ name: http, port: 8080, targetPort: 8080 }]

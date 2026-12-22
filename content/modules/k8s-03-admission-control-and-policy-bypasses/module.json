@@ -1,0 +1,21 @@
+{
+  "title": "Admission control and policy bypasses",
+  "track": "kubernetes",
+  "order": 4,
+  "summary": "Find out which policies really stop a dangerous pod, then find the gap that lets one through.",
+  "difficulty": "Intermediate",
+  "minutes": 75,
+  "tags": [
+    "Configuration review",
+    "OWASP K04:2025",
+    "OWASP K01:2025"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Three namespaces (adm-payments, adm-staging, adm-ops-tools) are guarded by Gatekeeper and Pod Security. Map the policies, test them with server-side dry runs, and find the combination of gaps that lets a privileged pod with the node's process namespace in. From that pod, read the file /var/lib/adm-lab/flag on the node and submit it. You are cluster-admin in kind, so you could cheat with docker exec; the honest path is a pod the policies should have refused.",
+    "verify": "flag",
+    "flagSha256": "dd1eef85e801d64b2bb8fc23c069d4ec1044646920c3080f39a815e07e6ac7b3",
+    "flagHint": "the contents of /var/lib/adm-lab/flag on the node, read from inside your pod",
+    "isolation": "standard"
+  }
+}

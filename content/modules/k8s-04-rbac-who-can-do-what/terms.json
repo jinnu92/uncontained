@@ -1,0 +1,107 @@
+[
+  {
+    "term": "Authentication",
+    "group": "Basics",
+    "definition": "Proving who you are (certificate, token, OIDC login).",
+    "example": "Showing your ID card at reception.",
+    "inPractice": "kubectl sends the credentials from your kubeconfig."
+  },
+  {
+    "term": "Authorization",
+    "group": "Basics",
+    "definition": "Deciding what you may do once known.",
+    "example": "Reception checking which floors your card opens.",
+    "inPractice": "In Kubernetes this is almost always RBAC."
+  },
+  {
+    "term": "RBAC",
+    "group": "Basics",
+    "definition": "Role-Based Access Control: permissions are grouped into roles, and roles are granted to identities by bindings.",
+    "example": "Job titles with defined door access, handed to named staff.",
+    "inPractice": "Too-broad RBAC is OWASP Kubernetes Top 10 (2025) item K02, Overly Permissive Authorization Configurations."
+  },
+  {
+    "term": "Role",
+    "group": "Objects",
+    "definition": "A list of permissions inside one namespace.",
+    "example": "“Can open all doors in the Finance department.”",
+    "inPractice": "`kubectl -n big-monolith get role secret-reader -o yaml`"
+  },
+  {
+    "term": "ClusterRole",
+    "group": "Objects",
+    "definition": "A list of permissions that can apply cluster-wide.",
+    "example": "“Can open every door in the building.”",
+    "inPractice": "`cluster-admin` is the built-in ClusterRole that can do everything."
+  },
+  {
+    "term": "RoleBinding",
+    "group": "Objects",
+    "definition": "Grants a Role (or ClusterRole) to someone inside one namespace.",
+    "example": "Handing a Finance door card to one employee.",
+    "inPractice": "Binding `admin` in a namespace gives exec and Secret access there."
+  },
+  {
+    "term": "ClusterRoleBinding",
+    "group": "Objects",
+    "definition": "Grants a ClusterRole to someone across the whole cluster.",
+    "example": "Handing someone a master key.",
+    "inPractice": "Every ClusterRoleBinding to `cluster-admin` deserves a question."
+  },
+  {
+    "term": "Subject",
+    "group": "Who",
+    "definition": "Who receives a binding: a User, a Group or a ServiceAccount.",
+    "example": "The person, team or robot named on the card.",
+    "inPractice": "Groups usually come from the company login (OIDC/AD)."
+  },
+  {
+    "term": "ServiceAccount",
+    "group": "Who",
+    "definition": "An identity for software running in pods, not for people.",
+    "example": "A badge issued to a delivery robot.",
+    "inPractice": "Its token is mounted into pods by default; the assume-breach module abuses that."
+  },
+  {
+    "term": "Verbs",
+    "group": "Permissions",
+    "definition": "Actions: `get`, `list`, `watch`, `create`, `update`, `patch`, `delete`, plus special ones like `escalate`, `bind`, `impersonate`.",
+    "example": "Look, browse, add, change, remove.",
+    "inPractice": "`list secrets` returns every Secret's contents, not just names."
+  },
+  {
+    "term": "Resources and subresources",
+    "group": "Permissions",
+    "definition": "What the verb applies to, such as `pods`, `secrets`, or a subresource like `pods/exec`.",
+    "example": "The room, or one feature of it such as “use the phone in that room”.",
+    "inPractice": "`create pods/exec` = run commands in any pod in scope."
+  },
+  {
+    "term": "Wildcard (*)",
+    "group": "Permissions",
+    "definition": "Matches every resource or verb, including ones added later.",
+    "example": "“Any door, now and in the future.”",
+    "inPractice": "`resources: [\"*\"]` with `get/list` includes Secrets."
+  },
+  {
+    "term": "Least privilege",
+    "group": "Permissions",
+    "definition": "Give each identity only the permissions it needs.",
+    "example": "The cleaner gets cleaning cupboards, not the safe.",
+    "inPractice": "The principle every RBAC finding is measured against."
+  },
+  {
+    "term": "kubectl auth can-i",
+    "group": "Testing",
+    "definition": "Asks the API server whether an action would be allowed. `--list` shows everything; `--as` checks for another identity.",
+    "example": "Asking reception “could this badge open that door?”",
+    "inPractice": "`--as` needs impersonation rights; read-only auditors often lack them, so you review the YAML instead."
+  },
+  {
+    "term": "Privilege escalation",
+    "group": "Testing",
+    "definition": "Turning limited access into more access.",
+    "example": "A visitor's badge that can print new badges.",
+    "inPractice": "Watch for create pods, escalate, bind, impersonate and `serviceaccounts/token`."
+  }
+]

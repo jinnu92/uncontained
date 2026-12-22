@@ -1,0 +1,61 @@
+[
+  {
+    "kind": "incident",
+    "title": "Project API Token Exposes Repository Credentials (GHSA-786q-9hcg-v9ff, CVE-2025-55190)",
+    "url": "https://github.com/argoproj/argo-cd/security/advisories/GHSA-786q-9hcg-v9ff",
+    "publisher": "Argo CD maintainers (GitHub Security Advisory)",
+    "year": 2025,
+    "supports": "The Critical September 2025 Argo CD advisory: project-level API tokens could read repository credentials; affected from 2.2.0-rc1, fixed in 3.1.2, 3.0.14, 2.14.16 and 2.13.9."
+  },
+  {
+    "kind": "guide",
+    "title": "Kustomization (Flux kustomize-controller API)",
+    "url": "https://fluxcd.io/flux/components/kustomize/kustomizations/",
+    "publisher": "Flux project (CNCF)",
+    "supports": "By default a Kustomization applies as cluster admin; .spec.serviceAccountName impersonation; the --default-service-account and --no-cross-namespace-refs flags."
+  },
+  {
+    "kind": "guide",
+    "title": "Git Repositories (Flux source-controller API): Verification",
+    "url": "https://fluxcd.io/flux/components/source/gitrepositories/",
+    "publisher": "Flux project (CNCF)",
+    "supports": ".spec.verify with modes HEAD, Tag and TagAndHEAD, and PGP or SSH public keys in a Secret, so Flux refuses unsigned commits."
+  },
+  {
+    "kind": "guide",
+    "title": "Projects (Argo CD user guide)",
+    "url": "https://argo-cd.readthedocs.io/en/stable/user-guide/projects/",
+    "publisher": "Argo Project (CNCF)",
+    "supports": "The default project allows any source repo, destination and resource kind; dedicated projects with explicit sourceRepos, destinations and resource lists are recommended."
+  },
+  {
+    "kind": "guide",
+    "title": "Getting Started (Argo CD): the initial admin password",
+    "url": "https://argo-cd.readthedocs.io/en/stable/getting_started/",
+    "publisher": "Argo Project (CNCF)",
+    "supports": "The admin password is stored in clear in argocd-initial-admin-secret, which should be deleted once the password is changed."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K02:2025 Overly Permissive Authorization Configurations",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K02-Overly-Permissive-Authorization-Configurations.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "GitOps controllers bound to cluster-admin, and tenants deploying through them without impersonation."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K04:2025 Lack of Cluster Level Policy Enforcement",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K04-Lack-Of-Cluster-Level-Policy-Enforcement.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "Nothing at cluster level (AppProject limits, admission policy) stopping GitOps objects landing in sensitive namespaces."
+  },
+  {
+    "kind": "standard",
+    "title": "MITRE ATT&CK Containers matrix",
+    "url": "https://attack.mitre.org/matrices/enterprise/containers/",
+    "publisher": "MITRE",
+    "supports": "T1078 Valid Accounts, T1053.007 Container Orchestration Job, T1610 Deploy Container and T1098.006 Additional Container Cluster Roles."
+  }
+]

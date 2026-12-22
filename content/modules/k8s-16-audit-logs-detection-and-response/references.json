@@ -1,0 +1,60 @@
+[
+  {
+    "kind": "incident",
+    "title": "SCARLETEEL: Operation leveraging Terraform, Kubernetes, and AWS for data theft",
+    "url": "https://sysdig.com/blog/cloud-breach-terraform-data-theft/",
+    "publisher": "Sysdig",
+    "year": 2023,
+    "supports": "The incident callout: entry through an exposed service in a self-managed Kubernetes cluster, node credentials from IMDSv1, credentials in Lambda variables and Terraform state, over 1 TB of S3 data read, some logs disabled, and S3 data events not logged by default."
+  },
+  {
+    "kind": "guide",
+    "title": "Auditing",
+    "url": "https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/",
+    "publisher": "Kubernetes",
+    "supports": "Audit stages (ResponseStarted only for long-running requests), levels, first-match policy rules, log and webhook backends, and the rotation flags."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K10:2025 Inadequate Logging and Monitoring",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K10-Inadequate-Logging-And-Monitoring.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "Tokens and certificates leave no record except the audit log; log secrets, configmaps and serviceaccounts/token at Metadata; ship logs off the control plane; the alert examples; runtime tools such as Falco as a complement."
+  },
+  {
+    "kind": "standard",
+    "title": "MITRE ATT&CK Containers matrix",
+    "url": "https://attack.mitre.org/matrices/enterprise/containers/",
+    "publisher": "MITRE",
+    "supports": "The Stealth (TA0005) and Defense Impairment (TA0112) tactics and techniques T1078, T1613, T1485, T1070 and T1685 used in the mapping (ATT&CK v20.1)."
+  },
+  {
+    "kind": "tool",
+    "title": "Kubernetes Audit Events (k8saudit plugin)",
+    "url": "https://falco.org/docs/concepts/event-sources/plugins/kubernetes-audit/",
+    "publisher": "Falco (CNCF)",
+    "supports": "Falco's k8saudit plugin receives audit events on an embedded web server (webhook backend) and ships default rules such as “Configmap contains private credentials”."
+  },
+  {
+    "kind": "guide",
+    "title": "Send control plane logs to CloudWatch Logs",
+    "url": "https://docs.aws.amazon.com/eks/latest/userguide/control-plane-logs.html",
+    "publisher": "AWS",
+    "supports": "EKS log types are enabled per cluster, the /aws/eks/CLUSTER/cluster log group and kube-apiserver-audit stream, best-effort delivery and CloudWatch charges."
+  },
+  {
+    "kind": "guide",
+    "title": "Audit policy (GKE)",
+    "url": "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/audit-policy",
+    "publisher": "Google Cloud",
+    "supports": "GKE sends create, update and delete to the Admin Activity log and get and list to the Data Access log, and logs secrets and configmaps at Metadata."
+  },
+  {
+    "kind": "guide",
+    "title": "Monitor Azure Kubernetes Service (AKS)",
+    "url": "https://learn.microsoft.com/en-us/azure/aks/monitor-aks",
+    "publisher": "Microsoft",
+    "supports": "AKS resource logs need a diagnostic setting; kube-audit-admin excludes get and list; kube-audit can be costly; the AKS audit policy can't be customised."
+  }
+]

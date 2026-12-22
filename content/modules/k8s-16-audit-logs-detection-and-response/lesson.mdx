@@ -1,0 +1,275 @@
+<Callout type="note" title="Phase 5 · Detection review">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. Check that the API server writes an audit log, and read its policy
+2. Find an intruder's requests with `jq`: who, from which pod, with which tool
+3. Recover data that was deleted from the cluster
+4. Build a timeline and write a detection rule for it
+5. Find your own test activity and answer the client's question: "would we have seen you?"
+
+## Why an assessor looks at logs
+
+Every earlier module asked "can an attacker do this?". This one asks two other questions the client cares
+about just as much:
+
+- **Would they detect a real attacker?** If nothing records or alerts on a stolen token reading Secrets,
+  every other finding gets worse: the attacker has time.
+- **Would they have seen our test?** Your exec into a pod and your Secret reads are a free detection
+  exercise. Checking whether anyone noticed is part of the assessment.
+
+This is OWASP K10:2025 Inadequate Logging and Monitoring. OWASP points out that some security events in
+Kubernetes, such as issuing a ServiceAccount token, leave no record in the cluster at all, so the audit
+log is the only place they can be seen.
+
+## How the audit log works
+
+Every request to the API server (from kubectl, a controller, a pod with a token) can produce an **audit
+event**: a JSON record of who asked for what, from where, and what the answer was.
+
+| Idea | Values | What it means |
+| --- | --- | --- |
+| Stage | `RequestReceived`, `ResponseStarted`, `ResponseComplete`, `Panic` | When the event is written. `ResponseStarted` only exists for long-running requests such as watch and exec, so an exec shows up twice. |
+| Level | `None`, `Metadata`, `Request`, `RequestResponse` | How much is written. Metadata: who, what, when, result. Request adds the request body. RequestResponse adds the response body too. |
+| Backend | log file, webhook | Where events go: a file on the control-plane node, or an HTTP endpoint such as a SIEM collector or Falco. |
+
+The **audit policy** is a list of rules. The API server checks them top to bottom and **the first match
+decides the level**, so specific rules must come before broad ones. A policy is set with
+`--audit-policy-file`; without it (and a backend) there is no audit log.
+
+### Reading one event
+
+The fields you will use most:
+
+```json title="one event from the lab, trimmed"
+{
+  "level": "RequestResponse",
+  "stage": "ResponseComplete",
+  "verb": "get",
+  "requestURI": "/api/v1/namespaces/ir-ledger/configmaps/q4-payout-batch",
+  "user": {
+    "username": "system:serviceaccount:ir-ledger:payroll-sync",
+    "extra": {
+      "authentication.kubernetes.io/credential-id": ["JTI=29ff24f5-..."],
+      "authentication.kubernetes.io/pod-name": ["payroll-sync-cleanup-kjkxf"],
+      "authentication.kubernetes.io/node-name": ["seclab-control-plane"]
+    }
+  },
+  "sourceIPs": ["10.244.0.42"],
+  "userAgent": "curl/8.17.0",
+  "objectRef": { "resource": "configmaps", "namespace": "ir-ledger", "name": "q4-payout-batch" },
+  "responseStatus": { "code": 200 },
+  "responseObject": { "kind": "ConfigMap", "data": { "...": "..." } },
+  "annotations": {
+    "authorization.k8s.io/decision": "allow",
+    "authorization.k8s.io/reason": "RBAC: allowed by RoleBinding \"payroll-sync/ir-ledger\" ..."
+  }
+}
+```
+
+Things we saw on the v1.37 lab cluster that are worth knowing:
+
+- A pod's projected token carries the **pod name, pod UID, node and a token ID** (`credential-id`). The
+  log tells you which pod used a token, not just which ServiceAccount.
+- The RBAC annotation names the **binding that allowed** the request. That is your RBAC finding, for free.
+- `pods/exec` events contain the **command in the URI** (`?command=cat&command=...`), even at Metadata
+  level. Passwords typed as command arguments end up in the log.
+- Requests with a bad token appear with code `401` and an empty `user`.
+- A `delete` response is only a short `Status` object. Deleted data survives only in an earlier response
+  (a `get`, `create` or `update`) logged at RequestResponse.
+
+## Designing a policy
+
+<Compare>
+
+```yaml title="audit-policy.yaml (vulnerable)"
+apiVersion: audit.k8s.io/v1
+kind: Policy
+rules:
+  # "Log everything, just in case"
+  - level: RequestResponse
+```
+
+```yaml title="audit-policy.yaml (hardened)"
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages: ["RequestReceived"]
+rules:
+  - level: None                       # noise first
+    nonResourceURLs: ["/healthz*", "/readyz*", "/livez*"]
+  - level: Metadata                   # never bodies for credentials
+    resources:
+      - group: ""
+        resources: ["secrets", "configmaps", "serviceaccounts/token"]
+  - level: Request                    # who ran what inside pods
+    resources:
+      - group: ""
+        resources: ["pods/exec", "pods/attach", "pods/portforward"]
+  - level: Request                    # who changed permissions
+    resources:
+      - group: rbac.authorization.k8s.io
+  - level: Metadata                   # everything else
+```
+
+</Compare>
+
+The vulnerable policy looks thorough, but every Secret read now writes the Secret's values into the log,
+and every token request writes the new token. The log store becomes a **credential store**, readable by
+everyone who can search logs. OWASP's K10 guidance is to log `secrets`, `configmaps` and
+`serviceaccounts/token` at **Metadata** only.
+
+<Callout type="warn" title="This lab breaks that rule on purpose">
+
+The lab cluster logs ConfigMaps at RequestResponse, but only in the namespace `ir-ledger`, so that you can
+recover deleted data. That is the trade-off in one sentence: full bodies let an investigator recover data,
+and they also copy that data into the log. If a client does this, the log needs the same protection as the
+data.
+
+</Callout>
+
+## Where the logs live on managed clusters
+
+You often can't read the API server's flags on a managed cluster. Ask for the provider setting instead:
+
+| Platform | Where audit events go | What to check |
+| --- | --- | --- |
+| Amazon EKS | CloudWatch Logs, log group `/aws/eks/CLUSTER/cluster`, stream `kube-apiserver-audit-...` | Each control-plane log type (`api`, `audit`, `authenticator`, `controllerManager`, `scheduler`) is switched on per cluster. Delivery is "best effort" within minutes, and CloudWatch ingestion and storage are charged. |
+| GKE | Cloud Audit Logs | Writes (`create`, `update`, `delete`) go to the Admin Activity log; reads (`get`, `list`) go to the Data Access log. Ask whether Data Access logs are enabled. GKE logs Secrets and ConfigMaps at Metadata, so bodies can't be recovered. |
+| AKS | Azure Monitor resource logs | Nothing is collected until a **diagnostic setting** routes the logs somewhere. `kube-audit` has every event; `kube-audit-admin` leaves out `get` and `list` to save cost, so reads are invisible. AKS manages the audit policy, and you can't change it. |
+| Self-managed (kubeadm, kind, NKP and similar) | Whatever `--audit-log-path` or `--audit-webhook-config-file` says | Read the flags on a control-plane node, as in this lab, then ask where the files are shipped. |
+
+Retention matters as much as collection. A file on the control-plane node can be edited or deleted by
+anyone who gets onto that node, so events should be shipped off the node (webhook or a log shipper), and
+the local rotation flags (`--audit-log-maxage`, `--audit-log-maxbackup`, `--audit-log-maxsize`) should
+keep enough history to cover collection delays. In the lab you will work out how many hours this cluster
+keeps.
+
+The CIS Kubernetes Benchmark checks those flags and asks for a minimal audit policy that covers key
+security concerns. kube-bench's `cis-2.0` profile numbers them 1.2.16–1.2.19 and 3.2.1–3.2.2; check the
+numbering in 2.1.0 before you quote it in a report.
+
+## From logs to detection
+
+Logs only help if something reads them. Rules worth recommending (the first four are OWASP's examples):
+
+- a new binding to `cluster-admin`
+- exec into pods in system namespaces
+- any request from `system:anonymous`
+- new certificate signing requests or token requests from unexpected users
+- a ServiceAccount whose user agent is `curl`, `Wget` or `python-requests` instead of its usual client
+- a burst of `403` or `401` answers for one identity
+- deletes in namespaces that hold business data
+
+Falco, which you met in the container track, reads audit events too: its **k8saudit plugin** runs a small
+web server that the API server's webhook backend posts events to, and ships default rules such as
+"Configmap contains private credentials". Remember that the audit log only sees the API. What happens
+inside a container after it starts (processes, files, network) needs runtime tools on the nodes.
+
+<Callout type="incident" title="SCARLETEEL, 2023: an attacker who turned off the lights">
+
+Sysdig's threat research team described an attack that started with an internet-exposed service in a
+self-managed Kubernetes cluster on AWS. From the pod, the attacker took the node's IAM role credentials from
+the instance metadata service (IMDSv1), found more credentials in Lambda environment variables and in a
+Terraform state file in S3, and read more than 1 TB of S3 data. With extra permissions held by one of the
+compromised users, the attacker **disabled some of the logs configured in the account**. Sysdig also notes
+that CloudTrail does not record S3 object reads unless data events are explicitly enabled. Both are logging
+gaps an assessor can find before an attacker uses them.
+
+</Callout>
+
+## Mapping to MITRE ATT&CK (Containers, v20)
+
+The Containers matrix now has two tactics where Defense Evasion used to be: **Stealth** (TA0005) and
+**Defense Impairment** (TA0112).
+
+| What the intruder did | Tactic | Technique |
+| --- | --- | --- |
+| Used the pod's own ServiceAccount token | Stealth | T1078 Valid Accounts |
+| Tried to list Secrets (403) | Discovery | T1613 Container and Resource Discovery |
+| Deleted the payout ConfigMap | Impact | T1485 Data Destruction |
+| Deleting objects to hide what happened | Stealth | T1070 Indicator Removal |
+| Changing the audit policy, stopping the log shipper, deleting a diagnostic setting | Defense Impairment | T1685 Disable or Modify Tools (T1685.002 Disable or Modify Cloud Log for SCARLETEEL) |
+
+## Incident response basics for an assessor
+
+You are not the client's incident response team. But if your test turns up signs of a real intruder, stop,
+preserve what you saw, and tell the agreed client contact straight away, as your rules of engagement say.
+Whoever handles it, the order of work is the same:
+
+1. **Preserve before you change anything.** Copy the audit logs and hash the copy. Save `kubectl get pod
+   -o yaml`, `kubectl logs` (and `--previous`) and `kubectl get events`; events are kept for only one
+   hour by default (`--event-ttl`).
+2. **Don't delete the pod first.** Its logs, its writable filesystem and its running processes go with it.
+   Contain it instead: a NetworkPolicy that denies all traffic to and from it, or change its labels so the
+   Service and the ReplicaSet let go of it (a replacement starts, the suspect pod stays for analysis).
+   Cordon the node.
+3. **Look without restarting.** `kubectl debug -it POD --image=busybox:1.28 --target=CONTAINER` adds an
+   ephemeral container that shares the target's process namespace. It changes the pod spec and it is
+   audited, so write down that you did it.
+4. **Use the node.** `crictl ps -a`, `crictl inspect` and `crictl logs` on the node can show containers
+   whose pod object has already been deleted, until the kubelet cleans them up.
+5. **Keep a chain of custody.** For every item: what it is, where and when it was collected, by whom, its
+   hash, where it is stored and every hand-over. Without it, the client can't rely on your evidence.
+
+## How to test it
+
+1. Confirm the API server has a policy and a backend: flags on self-managed clusters, provider settings on
+   managed ones.
+2. Read the policy: are Secrets and tokens at Metadata? Are exec, RBAC changes and workload changes covered?
+   Are reads logged at all?
+3. Check retention and shipping: how many hours or days are kept, and does a copy leave the node?
+4. Find your own test actions in the client's log or SIEM, with timestamps. Then ask whether any alert
+   fired.
+5. Write down what was and wasn't seen. "Recorded but nobody alerted" is a finding, not a pass.
+
+## Typical findings
+
+| Finding | Suggested severity | OWASP |
+| --- | --- | --- |
+| No audit logging on the API server, or the managed-cluster audit log type isn't enabled | High | K10 |
+| Audit policy logs Secret or token bodies (RequestResponse for everything) | High | K10, K03 |
+| Logs only on the control-plane disk, kept for hours | Medium | K10 |
+| Tester's exec and Secret reads were recorded, but no alert fired and nobody noticed | Medium | K10 |
+| Sensitive data in a ConfigMap, and a sync identity that may delete ConfigMaps | Medium | K03, K02 |
+| Reads are not logged (for example AKS `kube-audit-admin` only), so Secret access can't be traced | Medium | K10 |
+
+Raise the rating when the cluster holds regulated data or when another finding (a stolen token, an
+exposed dashboard) makes an undetected attack likely. Lower it when a separate runtime tool demonstrably
+caught your test.
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>Write the timeline of the payroll-sync incident in five lines, with the evidence for each.</summary>
+
+1. `kubernetes-admin` creates job `payroll-sync-cleanup` (create jobs, 201).
+2. The node requests a token for ServiceAccount `payroll-sync` (create serviceaccounts/token, 201).
+3. The pod `payroll-sync-cleanup-...` tries to list Secrets in ir-ledger with curl: 403 Forbidden.
+4. Three seconds later it reads ConfigMap `q4-payout-batch` (get, 200; the body is in `responseObject`).
+5. Three seconds later it deletes it (delete, 200), allowed by RoleBinding `payroll-sync`.
+
+</details>
+
+<details>
+<summary>The client runs AKS with only kube-audit-admin. Which steps of this lab could you still do?</summary>
+
+You would see the delete (a write) with the user, source IP and user agent, but not the 403 list or the
+`get`, because `kube-audit-admin` leaves out `get` and `list`. You could not recover the data: AKS's
+policy isn't yours to change, and bodies of reads are never there. Report it as a gap in read visibility.
+
+</details>
+
+<details>
+<summary>Two fixes that each would have stopped this from going unnoticed or unrecoverable.</summary>
+
+An alert on ServiceAccounts calling the API with curl or getting 403s (detects it within minutes), and a
+Role for payroll-sync without `delete` (the data could not have been destroyed). Keeping the payout code
+out of a ConfigMap, in a Secret or an external vault, is the third.
+
+</details>

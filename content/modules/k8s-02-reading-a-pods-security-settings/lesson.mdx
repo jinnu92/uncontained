@@ -1,0 +1,67 @@
+<Callout type="note" title="Phase 2 · Configuration review">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. Read one full pod definition: system-monitor
+2. Look up any field you don't know
+3. Compare with a hardened pod: CoreDNS
+4. The second dangerous pod: health-check
+5. Prove that “missing” means “default”
+6. Survey all pods at once
+7. Ask Kubernetes' built-in checker (changes nothing)
+
+<Callout type="incident" title="Container sockets are master keys">
+
+In 2019 Palo Alto Networks' Unit 42 described Graboid, a cryptomining worm that spread across more than 2,000 Docker hosts whose control API was left open. A pod with the runtime socket mounted hands an attacker the same power from inside the cluster.
+
+</Callout>
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>system-monitor: list every dangerous setting and what an attacker inside could do with each.</summary>
+
+`privileged: true` (use any device, load kernel modules); `hostPID` (see and enter node processes); `hostIPC` (read shared memory); hostPath `/` at `/host-system` (read and write the node's disk, steal kubelet and cluster credentials); runs as root with no capabilities dropped and a writable filesystem; default service-account token mounted.
+
+</details>
+
+<details>
+<summary>health-check: what is mounted from the host, and why does that give control of the node?</summary>
+
+`/run/containerd/containerd.sock` (mounted at `/custom/containerd/containerd.sock`) in a privileged container. Talking to containerd lets you list, start and enter any container on the node, so you control the node.
+
+</details>
+
+<details>
+<summary>Which user do build-code and goat-home run as, and why is that a finding?</summary>
+
+Both `uid=0(root)`. The YAML never sets a user, so the image's default (root) applies; it should say `runAsNonRoot: true`.
+
+</details>
+
+<details>
+<summary>Name three CoreDNS settings that make it safer.</summary>
+
+`allowPrivilegeEscalation: false` (no gaining privileges); `capabilities: drop: [ALL]` with only `NET_BIND_SERVICE` added (minimal kernel powers); `readOnlyRootFilesystem: true` (attacker cannot write tools).
+
+</details>
+
+<details>
+<summary>Which two Goat pods have the worst Pod Security warnings, and which words match the checklist?</summary>
+
+system-monitor (“host namespaces, privileged, restricted volume types…”) and health-check (“privileged, restricted volume types…”). “Host namespaces” = hostPID/hostIPC; “restricted volume types” = hostPath.
+
+</details>
+
+<details>
+<summary>A production database has no `readOnlyRootFilesystem`. Rate it and justify in one sentence.</summary>
+
+Low: it does not let anyone in, it only makes life easier for someone who already runs code there; fix by making the root read-only and giving data its own volume.
+
+</details>

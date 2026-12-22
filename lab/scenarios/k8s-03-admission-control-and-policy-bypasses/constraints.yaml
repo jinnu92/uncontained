@@ -1,0 +1,37 @@
+# Applied by seed.sh after Gatekeeper has created the constraint CRDs. Each one matches only adm-*.
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sAdmPrivileged
+metadata:
+  name: adm-deny-privileged
+spec:
+  enforcementAction: deny
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["adm-*"]
+    excludedNamespaces: ["adm-ops-tools"]
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sAdmHostPath
+metadata:
+  name: adm-deny-hostpath
+spec:
+  enforcementAction: deny
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["adm-*"]
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sAdmHostNamespaces
+metadata:
+  name: adm-deny-host-namespaces
+spec:
+  enforcementAction: dryrun
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["adm-*"]

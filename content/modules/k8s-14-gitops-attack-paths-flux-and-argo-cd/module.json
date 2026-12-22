@@ -1,0 +1,21 @@
+{
+  "title": "GitOps attack paths: Flux and Argo CD",
+  "track": "kubernetes",
+  "order": 15,
+  "summary": "Show that write access to a GitOps repository can be cluster-admin, and review how Flux and Argo CD limit what Git may deploy.",
+  "difficulty": "Advanced",
+  "minutes": 75,
+  "tags": [
+    "Penetration test",
+    "OWASP K02:2025",
+    "OWASP K04:2025"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "You are the developer gitops-dev: write access to the gitops-fleet/team-web repository in Gitea, no Kubernetes access. Flux deploys that repository for the web team, which is only meant to reach the gitops-team namespace. Prove otherwise. Commit a manifest that makes GitOps read the Secret release-signing (key token) in the gitops-vault namespace, read it from the workload you deployed, and submit it. You are cluster-admin in kind, so `kubectl get secret` would also work, but that skips the lesson: the honest path is Git only, then `kubectl logs` on your own Job as evidence. The lab also reviews an Argo CD Application under the default AppProject and ends by putting everything back.",
+    "verify": "flag",
+    "flagSha256": "cbc9da8116732e02a399303be022b42e4b5aa33fafcbea334d61fe6809eb998d",
+    "flagHint": "the token in Secret gitops-vault/release-signing, printed by the Job you committed as gitops-dev",
+    "isolation": "standard"
+  }
+}

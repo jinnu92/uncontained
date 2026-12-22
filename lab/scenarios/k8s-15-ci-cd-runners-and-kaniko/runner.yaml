@@ -1,0 +1,90 @@
+# The runner namespace. In the client's set-up this is where GitLab Runner (Kubernetes executor) starts one
+# pod per CI job. Here a long-running "runner" Deployment stands in for a job pod you have a shell in.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ci-runners
+  labels: { owner: training }
+---
+# The runner manager's identity, with the core permissions GitLab documents for the Kubernetes executor.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: gitlab-runner, namespace: ci-runners }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: gitlab-runner, namespace: ci-runners }
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [create, delete, get, list, watch]
+  - apiGroups: [""]
+    resources: [pods/exec, pods/attach]
+    verbs: [create, delete, get, patch]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [create, delete, get, update]
+  - apiGroups: [""]
+    resources: [serviceaccounts]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [services]
+    verbs: [create, get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: gitlab-runner, namespace: ci-runners }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: gitlab-runner }
+subjects:
+  - { kind: ServiceAccount, name: gitlab-runner, namespace: ci-runners }
+---
+# The weakness: one robot account for the release registry, shared by every job on this runner.
+# It stands in for a Harbor robot account (robot$release+gitlab-ci) with push and pull on the release
+# project. Here the "release registry" is Gitea's built-in container registry, which does check passwords.
+# Lab credential, not a secret: auth = base64("ci-robot:ci-robot-lab-secret-4t7q").
+apiVersion: v1
+kind: Secret
+metadata: { name: ci-registry-robot, namespace: ci-runners }
+type: kubernetes.io/dockerconfigjson
+stringData:
+  .dockerconfigjson: |
+    {"auths":{"gitea.platform.svc.cluster.local:3000":{"auth":"Y2ktcm9ib3Q6Y2ktcm9ib3QtbGFiLXNlY3JldC00dDdx"}}}
+---
+# A unit-test job from an unrelated project. It never builds images, yet the runner mounts the robot
+# credential into every job pod at kaniko's standard path.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: runner
+  namespace: ci-runners
+  labels: { app: runner }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: runner } }
+  template:
+    metadata:
+      labels: { app: runner }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: build
+          image: docker.io/curlimages/curl:8.17.0
+          imagePullPolicy: IfNotPresent
+          command: ["sleep", "infinity"]
+          env:
+            - { name: CI_PROJECT_PATH, value: "webapp/frontend" }
+            - { name: CI_JOB_NAME, value: "unit-tests" }
+            - { name: DOCKER_CONFIG, value: "/kaniko/.docker" }
+          volumeMounts:
+            - { name: docker-config, mountPath: /kaniko/.docker, readOnly: true }
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+      volumes:
+        - name: docker-config
+          secret:
+            secretName: ci-registry-robot
+            items: [{ key: .dockerconfigjson, path: config.json }]

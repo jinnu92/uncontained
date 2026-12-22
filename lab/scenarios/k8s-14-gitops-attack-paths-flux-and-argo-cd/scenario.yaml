@@ -1,0 +1,112 @@
+# k8s-14 GitOps attack paths: a tenant Flux Kustomization that applies with the controller's cluster-admin
+# identity, and an Argo CD Application under the wide-open "default" AppProject.
+# Git credentials below are lab credentials for the in-cluster Gitea, not secrets.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gitops-team
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gitops-vault
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gitops-addons
+---
+# Read-only Git credential used by Flux (gitops-bot can only read the gitops-fleet repos).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: team-web-git
+  namespace: gitops-team
+type: Opaque
+stringData:
+  username: gitops-bot
+  password: gitops-bot-pass
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: team-web
+  namespace: gitops-team
+spec:
+  interval: 30s
+  url: http://gitea.platform.svc.cluster.local:3000/gitops-fleet/team-web.git
+  ref:
+    branch: main
+  secretRef:
+    name: team-web-git
+---
+# The finding: no spec.serviceAccountName, so kustomize-controller applies with its own identity,
+# which flux-system binds to cluster-admin (ClusterRoleBinding cluster-reconciler).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: team-web
+  namespace: gitops-team
+spec:
+  interval: 1m
+  timeout: 2m
+  path: ./apps
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: team-web
+---
+# The least-privilege identity the tenant should deploy with. It exists but nothing uses it (yet).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gitops-team-deployer
+  namespace: gitops-team
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gitops-team-deployer-admin
+  namespace: gitops-team
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: admin
+subjects:
+  - kind: ServiceAccount
+    name: gitops-team-deployer
+    namespace: gitops-team
+---
+# Argo CD repository credential (read-only gitops-bot) for the platform-addons repo.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: gitops-fleet-platform-addons
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+type: Opaque
+stringData:
+  type: git
+  url: http://gitea.platform.svc.cluster.local:3000/gitops-fleet/platform-addons.git
+  username: gitops-bot
+  password: gitops-bot-pass
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gitops-platform-addons
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: http://gitea.platform.svc.cluster.local:3000/gitops-fleet/platform-addons.git
+    targetRevision: main
+    path: addons
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gitops-addons
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

@@ -1,0 +1,2130 @@
+[
+ {
+  "name": "@babel/code-frame",
+  "version": "7.29.20",
+  "license": "MIT",
+  "url": "https://babel.dev/docs/en/next/babel-code-frame",
+  "direct": false
+ },
+ {
+  "name": "@babel/helper-validator-identifier",
+  "version": "7.29.20",
+  "license": "MIT",
+  "url": "https://github.com/babel/babel",
+  "direct": false
+ },
+ {
+  "name": "@babel/runtime",
+  "version": "7.29.20",
+  "license": "MIT",
+  "url": "https://babel.dev/docs/en/next/babel-runtime",
+  "direct": false
+ },
+ {
+  "name": "@dimforge/rapier3d-compat",
+  "version": "0.21.0",
+  "license": "Apache-2.0",
+  "url": "https://rapier.rs",
+  "direct": false
+ },
+ {
+  "name": "@emnapi/runtime",
+  "version": "1.11.3",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@emnapi/runtime",
+  "direct": false
+ },
+ {
+  "name": "@fontsource-variable/inter",
+  "version": "5.3.2",
+  "license": "OFL-1.1",
+  "url": "https://fontsource.org/fonts/inter",
+  "direct": true
+ },
+ {
+  "name": "@fontsource-variable/jetbrains-mono",
+  "version": "5.3.1",
+  "license": "OFL-1.1",
+  "url": "https://fontsource.org/fonts/jetbrains-mono",
+  "direct": true
+ },
+ {
+  "name": "@img/colour",
+  "version": "1.1.0",
+  "license": "MIT",
+  "url": "https://github.com/lovell/colour",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-darwin-arm64",
+  "version": "0.35.6",
+  "license": "Apache-2.0",
+  "url": "https://sharp.pixelplumbing.com",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-darwin-x64",
+  "version": "0.35.6",
+  "license": "Apache-2.0",
+  "url": "https://www.npmjs.com/package/@img/sharp-darwin-x64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-freebsd-wasm32",
+  "version": "0.35.6",
+  "license": "Apache-2.0",
+  "url": "https://www.npmjs.com/package/@img/sharp-freebsd-wasm32",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-libvips-darwin-arm64",
+  "version": "1.3.5",
+  "license": "LGPL-3.0-or-later",
+  "url": "https://sharp.pixelplumbing.com",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-libvips-darwin-x64",
+  "version": "1.3.5",
+  "license": "LGPL-3.0-or-later",
+  "url": "https://www.npmjs.com/package/@img/sharp-libvips-darwin-x64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-libvips-linux-arm",
+  "version": "1.3.5",
+  "license": "LGPL-3.0-or-later",
+  "url": "https://www.npmjs.com/package/@img/sharp-libvips-linux-arm",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-libvips-linux-arm64",
+  "version": "1.3.5",
+  "license": "LGPL-3.0-or-later",
+  "url": "https://www.npmjs.com/package/@img/sharp-libvips-linux-arm64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-libvips-linux-ppc64",
+  "version": "1.3.5",
+  "license": "LGPL-3.0-or-later",
+  "url": "https://www.npmjs.com/package/@img/sharp-libvips-linux-ppc64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-libvips-linux-riscv64",
+  "version": "1.3.5",
+  "license": "LGPL-3.0-or-later",
+  "url": "https://www.npmjs.com/package/@img/sharp-libvips-linux-riscv64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-libvips-linux-s390x",
+  "version": "1.3.5",
+  "license": "LGPL-3.0-or-later",
+  "url": "https://www.npmjs.com/package/@img/sharp-libvips-linux-s390x",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-libvips-linux-x64",
+  "version": "1.3.5",
+  "license": "LGPL-3.0-or-later",
+  "url": "https://www.npmjs.com/package/@img/sharp-libvips-linux-x64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-libvips-linuxmusl-arm64",
+  "version": "1.3.5",
+  "license": "LGPL-3.0-or-later",
+  "url": "https://www.npmjs.com/package/@img/sharp-libvips-linuxmusl-arm64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-libvips-linuxmusl-x64",
+  "version": "1.3.5",
+  "license": "LGPL-3.0-or-later",
+  "url": "https://www.npmjs.com/package/@img/sharp-libvips-linuxmusl-x64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-linux-arm",
+  "version": "0.35.6",
+  "license": "Apache-2.0",
+  "url": "https://www.npmjs.com/package/@img/sharp-linux-arm",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-linux-arm64",
+  "version": "0.35.6",
+  "license": "Apache-2.0",
+  "url": "https://www.npmjs.com/package/@img/sharp-linux-arm64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-linux-ppc64",
+  "version": "0.35.6",
+  "license": "Apache-2.0",
+  "url": "https://www.npmjs.com/package/@img/sharp-linux-ppc64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-linux-riscv64",
+  "version": "0.35.6",
+  "license": "Apache-2.0",
+  "url": "https://www.npmjs.com/package/@img/sharp-linux-riscv64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-linux-s390x",
+  "version": "0.35.6",
+  "license": "Apache-2.0",
+  "url": "https://www.npmjs.com/package/@img/sharp-linux-s390x",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-linux-x64",
+  "version": "0.35.6",
+  "license": "Apache-2.0",
+  "url": "https://www.npmjs.com/package/@img/sharp-linux-x64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-linuxmusl-arm64",
+  "version": "0.35.6",
+  "license": "Apache-2.0",
+  "url": "https://www.npmjs.com/package/@img/sharp-linuxmusl-arm64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-linuxmusl-x64",
+  "version": "0.35.6",
+  "license": "Apache-2.0",
+  "url": "https://www.npmjs.com/package/@img/sharp-linuxmusl-x64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-wasm32",
+  "version": "0.35.6",
+  "license": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
+  "url": "https://www.npmjs.com/package/@img/sharp-wasm32",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-webcontainers-wasm32",
+  "version": "0.35.6",
+  "license": "Apache-2.0",
+  "url": "https://www.npmjs.com/package/@img/sharp-webcontainers-wasm32",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-win32-arm64",
+  "version": "0.35.6",
+  "license": "Apache-2.0 AND LGPL-3.0-or-later",
+  "url": "https://www.npmjs.com/package/@img/sharp-win32-arm64",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-win32-ia32",
+  "version": "0.35.6",
+  "license": "Apache-2.0 AND LGPL-3.0-or-later",
+  "url": "https://www.npmjs.com/package/@img/sharp-win32-ia32",
+  "direct": false
+ },
+ {
+  "name": "@img/sharp-win32-x64",
+  "version": "0.35.6",
+  "license": "Apache-2.0 AND LGPL-3.0-or-later",
+  "url": "https://www.npmjs.com/package/@img/sharp-win32-x64",
+  "direct": false
+ },
+ {
+  "name": "@mdx-js/mdx",
+  "version": "3.1.1",
+  "license": "MIT",
+  "url": "https://mdxjs.com",
+  "direct": false
+ },
+ {
+  "name": "@mdx-js/react",
+  "version": "3.1.1",
+  "license": "MIT",
+  "url": "https://mdxjs.com",
+  "direct": false
+ },
+ {
+  "name": "@mediapipe/tasks-vision",
+  "version": "0.10.17",
+  "license": "Apache-2.0",
+  "url": "http://mediapipe.dev",
+  "direct": false
+ },
+ {
+  "name": "@monogrid/gainmap-js",
+  "version": "3.7.5",
+  "license": "MIT",
+  "url": "https://github.com/MONOGRID/gainmap-js#readme",
+  "direct": false
+ },
+ {
+  "name": "@next/env",
+  "version": "16.5.3",
+  "license": "MIT",
+  "url": "https://github.com/vercel/next.js",
+  "direct": false
+ },
+ {
+  "name": "@next/safe-image-optimization",
+  "version": "0.0.5",
+  "license": "MIT",
+  "url": "https://github.com/vercel-labs/next-safe-image-optimization#readme",
+  "direct": false
+ },
+ {
+  "name": "@next/safe-image-optimization-darwin-arm64",
+  "version": "0.0.5",
+  "license": "MIT",
+  "url": "https://github.com/vercel-labs/next-safe-image-optimization#readme",
+  "direct": false
+ },
+ {
+  "name": "@next/safe-image-optimization-darwin-x64",
+  "version": "0.0.5",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/safe-image-optimization-darwin-x64",
+  "direct": false
+ },
+ {
+  "name": "@next/safe-image-optimization-freebsd-wasm",
+  "version": "0.0.5",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/safe-image-optimization-freebsd-wasm",
+  "direct": false
+ },
+ {
+  "name": "@next/safe-image-optimization-linux-arm64-gnu",
+  "version": "0.0.5",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/safe-image-optimization-linux-arm64-gnu",
+  "direct": false
+ },
+ {
+  "name": "@next/safe-image-optimization-linux-arm64-musl",
+  "version": "0.0.5",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/safe-image-optimization-linux-arm64-musl",
+  "direct": false
+ },
+ {
+  "name": "@next/safe-image-optimization-linux-riscv64-gnu",
+  "version": "0.0.5",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/safe-image-optimization-linux-riscv64-gnu",
+  "direct": false
+ },
+ {
+  "name": "@next/safe-image-optimization-linux-x64-gnu",
+  "version": "0.0.5",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/safe-image-optimization-linux-x64-gnu",
+  "direct": false
+ },
+ {
+  "name": "@next/safe-image-optimization-linux-x64-musl",
+  "version": "0.0.5",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/safe-image-optimization-linux-x64-musl",
+  "direct": false
+ },
+ {
+  "name": "@next/safe-image-optimization-webcontainers-wasm",
+  "version": "0.0.5",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/safe-image-optimization-webcontainers-wasm",
+  "direct": false
+ },
+ {
+  "name": "@next/safe-image-optimization-win32-arm64-msvc",
+  "version": "0.0.5",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/safe-image-optimization-win32-arm64-msvc",
+  "direct": false
+ },
+ {
+  "name": "@next/safe-image-optimization-win32-x64-msvc",
+  "version": "0.0.5",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/safe-image-optimization-win32-x64-msvc",
+  "direct": false
+ },
+ {
+  "name": "@next/swc-darwin-arm64",
+  "version": "16.5.3",
+  "license": "MIT",
+  "url": "https://github.com/vercel/next.js",
+  "direct": false
+ },
+ {
+  "name": "@next/swc-darwin-x64",
+  "version": "16.5.3",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/swc-darwin-x64",
+  "direct": false
+ },
+ {
+  "name": "@next/swc-linux-arm64-gnu",
+  "version": "16.5.3",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/swc-linux-arm64-gnu",
+  "direct": false
+ },
+ {
+  "name": "@next/swc-linux-arm64-musl",
+  "version": "16.5.3",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/swc-linux-arm64-musl",
+  "direct": false
+ },
+ {
+  "name": "@next/swc-linux-x64-gnu",
+  "version": "16.5.3",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/swc-linux-x64-gnu",
+  "direct": false
+ },
+ {
+  "name": "@next/swc-linux-x64-musl",
+  "version": "16.5.3",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/swc-linux-x64-musl",
+  "direct": false
+ },
+ {
+  "name": "@next/swc-win32-arm64-msvc",
+  "version": "16.5.3",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/swc-win32-arm64-msvc",
+  "direct": false
+ },
+ {
+  "name": "@next/swc-win32-x64-msvc",
+  "version": "16.5.3",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/@next/swc-win32-x64-msvc",
+  "direct": false
+ },
+ {
+  "name": "@react-three/drei",
+  "version": "10.7.9",
+  "license": "MIT",
+  "url": "https://github.com/pmndrs/drei",
+  "direct": true
+ },
+ {
+  "name": "@react-three/fiber",
+  "version": "9.8.2",
+  "license": "MIT",
+  "url": "https://github.com/pmndrs/react-three-fiber#readme",
+  "direct": true
+ },
+ {
+  "name": "@shikijs/core",
+  "version": "4.7.0",
+  "license": "MIT",
+  "url": "https://github.com/shikijs/shiki#readme",
+  "direct": false
+ },
+ {
+  "name": "@shikijs/engine-javascript",
+  "version": "4.7.0",
+  "license": "MIT",
+  "url": "https://github.com/shikijs/shiki#readme",
+  "direct": false
+ },
+ {
+  "name": "@shikijs/engine-oniguruma",
+  "version": "4.7.0",
+  "license": "MIT",
+  "url": "https://github.com/shikijs/shiki#readme",
+  "direct": false
+ },
+ {
+  "name": "@shikijs/langs",
+  "version": "4.7.0",
+  "license": "MIT",
+  "url": "https://github.com/shikijs/shiki#readme",
+  "direct": false
+ },
+ {
+  "name": "@shikijs/primitive",
+  "version": "4.7.0",
+  "license": "MIT",
+  "url": "https://github.com/shikijs/shiki#readme",
+  "direct": false
+ },
+ {
+  "name": "@shikijs/themes",
+  "version": "4.7.0",
+  "license": "MIT",
+  "url": "https://github.com/shikijs/shiki#readme",
+  "direct": false
+ },
+ {
+  "name": "@shikijs/types",
+  "version": "4.7.0",
+  "license": "MIT",
+  "url": "https://github.com/shikijs/shiki#readme",
+  "direct": false
+ },
+ {
+  "name": "@shikijs/vscode-textmate",
+  "version": "10.1.0",
+  "license": "MIT",
+  "url": "https://github.com/shikijs/vscode-textmate",
+  "direct": false
+ },
+ {
+  "name": "@swc/helpers",
+  "version": "0.5.24",
+  "license": "Apache-2.0",
+  "url": "https://swc.rs",
+  "direct": false
+ },
+ {
+  "name": "@tweenjs/tween.js",
+  "version": "23.1.3",
+  "license": "MIT",
+  "url": "https://github.com/tweenjs/tween.js",
+  "direct": false
+ },
+ {
+  "name": "@types/debug",
+  "version": "4.1.13",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/debug",
+  "direct": false
+ },
+ {
+  "name": "@types/draco3d",
+  "version": "1.4.10",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/draco3d",
+  "direct": false
+ },
+ {
+  "name": "@types/estree",
+  "version": "1.0.11",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/estree",
+  "direct": false
+ },
+ {
+  "name": "@types/estree-jsx",
+  "version": "1.0.5",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/estree-jsx",
+  "direct": false
+ },
+ {
+  "name": "@types/hast",
+  "version": "3.0.5",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/hast",
+  "direct": false
+ },
+ {
+  "name": "@types/mdast",
+  "version": "4.0.4",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/mdast",
+  "direct": false
+ },
+ {
+  "name": "@types/mdx",
+  "version": "2.0.14",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/mdx",
+  "direct": false
+ },
+ {
+  "name": "@types/ms",
+  "version": "2.1.0",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/ms",
+  "direct": false
+ },
+ {
+  "name": "@types/offscreencanvas",
+  "version": "2019.7.3",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/offscreencanvas",
+  "direct": false
+ },
+ {
+  "name": "@types/react",
+  "version": "19.3.4",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react",
+  "direct": false
+ },
+ {
+  "name": "@types/react-reconciler",
+  "version": "0.28.9",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react-reconciler",
+  "direct": false
+ },
+ {
+  "name": "@types/stats.js",
+  "version": "0.17.4",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/stats.js",
+  "direct": false
+ },
+ {
+  "name": "@types/three",
+  "version": "0.188.0",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/three",
+  "direct": false
+ },
+ {
+  "name": "@types/unist",
+  "version": "2.0.11",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/unist",
+  "direct": false
+ },
+ {
+  "name": "@types/unist",
+  "version": "3.0.3",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/unist",
+  "direct": false
+ },
+ {
+  "name": "@types/webxr",
+  "version": "0.5.24",
+  "license": "MIT",
+  "url": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/webxr",
+  "direct": false
+ },
+ {
+  "name": "@ungap/structured-clone",
+  "version": "1.4.0",
+  "license": "ISC",
+  "url": "https://github.com/ungap/structured-clone#readme",
+  "direct": false
+ },
+ {
+  "name": "@use-gesture/core",
+  "version": "10.3.1",
+  "license": "MIT",
+  "url": "https://use-gesture.netlify.app",
+  "direct": false
+ },
+ {
+  "name": "@use-gesture/react",
+  "version": "10.3.1",
+  "license": "MIT",
+  "url": "https://use-gesture.netlify.app",
+  "direct": false
+ },
+ {
+  "name": "@xterm/addon-fit",
+  "version": "0.11.0",
+  "license": "MIT",
+  "url": "https://github.com/xtermjs/xterm.js/tree/master/addons/addon-fit",
+  "direct": true
+ },
+ {
+  "name": "@xterm/xterm",
+  "version": "6.0.0",
+  "license": "MIT",
+  "url": "https://github.com/xtermjs/xterm.js",
+  "direct": true
+ },
+ {
+  "name": "acorn",
+  "version": "8.19.2",
+  "license": "MIT",
+  "url": "https://github.com/acornjs/acorn",
+  "direct": false
+ },
+ {
+  "name": "acorn-jsx",
+  "version": "5.3.2",
+  "license": "MIT",
+  "url": "https://github.com/acornjs/acorn-jsx",
+  "direct": false
+ },
+ {
+  "name": "astring",
+  "version": "1.9.0",
+  "license": "MIT",
+  "url": "https://github.com/davidbonnet/astring",
+  "direct": false
+ },
+ {
+  "name": "bail",
+  "version": "2.0.2",
+  "license": "MIT",
+  "url": "wooorm/bail",
+  "direct": false
+ },
+ {
+  "name": "base64-js",
+  "version": "1.5.1",
+  "license": "MIT",
+  "url": "https://github.com/beatgammit/base64-js",
+  "direct": false
+ },
+ {
+  "name": "baseline-browser-mapping",
+  "version": "2.11.46",
+  "license": "Apache-2.0",
+  "url": "https://github.com/web-platform-dx/baseline-browser-mapping",
+  "direct": false
+ },
+ {
+  "name": "bidi-js",
+  "version": "1.1.0",
+  "license": "MIT",
+  "url": "https://github.com/lojjic/bidi-js",
+  "direct": false
+ },
+ {
+  "name": "buffer",
+  "version": "6.0.3",
+  "license": "MIT",
+  "url": "https://github.com/feross/buffer",
+  "direct": false
+ },
+ {
+  "name": "camera-controls",
+  "version": "3.1.2",
+  "license": "MIT",
+  "url": "yomotsu/camera-controls",
+  "direct": false
+ },
+ {
+  "name": "caniuse-lite",
+  "version": "1.0.30001835",
+  "license": "CC-BY-4.0",
+  "url": "browserslist/caniuse-lite",
+  "direct": false
+ },
+ {
+  "name": "ccount",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "wooorm/ccount",
+  "direct": false
+ },
+ {
+  "name": "character-entities",
+  "version": "2.0.2",
+  "license": "MIT",
+  "url": "wooorm/character-entities",
+  "direct": false
+ },
+ {
+  "name": "character-entities-html4",
+  "version": "2.1.0",
+  "license": "MIT",
+  "url": "wooorm/character-entities-html4",
+  "direct": false
+ },
+ {
+  "name": "character-entities-legacy",
+  "version": "3.0.0",
+  "license": "MIT",
+  "url": "wooorm/character-entities-legacy",
+  "direct": false
+ },
+ {
+  "name": "character-reference-invalid",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "wooorm/character-reference-invalid",
+  "direct": false
+ },
+ {
+  "name": "client-only",
+  "version": "0.0.1",
+  "license": "MIT",
+  "url": "https://reactjs.org/",
+  "direct": false
+ },
+ {
+  "name": "collapse-white-space",
+  "version": "2.1.0",
+  "license": "MIT",
+  "url": "wooorm/collapse-white-space",
+  "direct": false
+ },
+ {
+  "name": "comma-separated-tokens",
+  "version": "2.0.3",
+  "license": "MIT",
+  "url": "wooorm/comma-separated-tokens",
+  "direct": false
+ },
+ {
+  "name": "cross-env",
+  "version": "7.0.3",
+  "license": "MIT",
+  "url": "https://github.com/kentcdodds/cross-env#readme",
+  "direct": false
+ },
+ {
+  "name": "cross-spawn",
+  "version": "7.1.2",
+  "license": "MIT",
+  "url": "https://github.com/moxystudio/node-cross-spawn",
+  "direct": false
+ },
+ {
+  "name": "csstype",
+  "version": "3.2.4",
+  "license": "MIT",
+  "url": "https://github.com/frenic/csstype",
+  "direct": false
+ },
+ {
+  "name": "debug",
+  "version": "4.4.3",
+  "license": "MIT",
+  "url": "https://github.com/debug-js/debug",
+  "direct": false
+ },
+ {
+  "name": "decode-named-character-reference",
+  "version": "1.3.0",
+  "license": "MIT",
+  "url": "wooorm/decode-named-character-reference",
+  "direct": false
+ },
+ {
+  "name": "dequal",
+  "version": "2.0.3",
+  "license": "MIT",
+  "url": "lukeed/dequal",
+  "direct": false
+ },
+ {
+  "name": "detect-gpu",
+  "version": "5.0.70",
+  "license": "MIT",
+  "url": "https://github.com/pmndrs/detect-gpu#readme",
+  "direct": false
+ },
+ {
+  "name": "detect-libc",
+  "version": "2.1.2",
+  "license": "Apache-2.0",
+  "url": "https://github.com/lovell/detect-libc",
+  "direct": false
+ },
+ {
+  "name": "devlop",
+  "version": "1.1.0",
+  "license": "MIT",
+  "url": "wooorm/devlop",
+  "direct": false
+ },
+ {
+  "name": "draco3d",
+  "version": "1.5.9",
+  "license": "Apache-2.0",
+  "url": "https://github.com/google/draco",
+  "direct": false
+ },
+ {
+  "name": "entities",
+  "version": "9.0.0",
+  "license": "BSD-2-Clause",
+  "url": "https://github.com/fb55/entities",
+  "direct": false
+ },
+ {
+  "name": "esast-util-from-estree",
+  "version": "2.0.0",
+  "license": "MIT",
+  "url": "syntax-tree/esast-util-from-estree",
+  "direct": false
+ },
+ {
+  "name": "esast-util-from-js",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "syntax-tree/esast-util-from-js",
+  "direct": false
+ },
+ {
+  "name": "escape-string-regexp",
+  "version": "5.0.0",
+  "license": "MIT",
+  "url": "sindresorhus/escape-string-regexp",
+  "direct": false
+ },
+ {
+  "name": "estree-util-attach-comments",
+  "version": "3.0.0",
+  "license": "MIT",
+  "url": "syntax-tree/estree-util-attach-comments",
+  "direct": false
+ },
+ {
+  "name": "estree-util-build-jsx",
+  "version": "3.0.1",
+  "license": "MIT",
+  "url": "syntax-tree/estree-util-build-jsx",
+  "direct": false
+ },
+ {
+  "name": "estree-util-is-identifier-name",
+  "version": "3.0.0",
+  "license": "MIT",
+  "url": "syntax-tree/estree-util-is-identifier-name",
+  "direct": false
+ },
+ {
+  "name": "estree-util-scope",
+  "version": "1.0.1",
+  "license": "MIT",
+  "url": "syntax-tree/estree-util-scope",
+  "direct": false
+ },
+ {
+  "name": "estree-util-to-js",
+  "version": "2.0.0",
+  "license": "MIT",
+  "url": "syntax-tree/estree-util-to-js",
+  "direct": false
+ },
+ {
+  "name": "estree-util-visit",
+  "version": "2.0.0",
+  "license": "MIT",
+  "url": "syntax-tree/estree-util-visit",
+  "direct": false
+ },
+ {
+  "name": "estree-walker",
+  "version": "3.0.3",
+  "license": "MIT",
+  "url": "https://github.com/Rich-Harris/estree-walker",
+  "direct": false
+ },
+ {
+  "name": "extend",
+  "version": "3.0.2",
+  "license": "MIT",
+  "url": "https://github.com/justmoon/node-extend",
+  "direct": false
+ },
+ {
+  "name": "fflate",
+  "version": "0.6.11",
+  "license": "MIT",
+  "url": "https://101arrowz.github.io/fflate",
+  "direct": false
+ },
+ {
+  "name": "fflate",
+  "version": "0.8.4",
+  "license": "MIT",
+  "url": "https://101arrowz.github.io/fflate",
+  "direct": false
+ },
+ {
+  "name": "framer-motion",
+  "version": "15.0.3",
+  "license": "MIT",
+  "url": "https://github.com/motiondivision/motion/",
+  "direct": true
+ },
+ {
+  "name": "glsl-noise",
+  "version": "0.0.0",
+  "license": "MIT",
+  "url": "https://github.com/hughsk/glsl-noise",
+  "direct": false
+ },
+ {
+  "name": "hast-util-from-html",
+  "version": "2.1.0",
+  "license": "MIT",
+  "url": "syntax-tree/hast-util-from-html",
+  "direct": false
+ },
+ {
+  "name": "hast-util-from-parse5",
+  "version": "8.0.4",
+  "license": "MIT",
+  "url": "syntax-tree/hast-util-from-parse5",
+  "direct": false
+ },
+ {
+  "name": "hast-util-parse-selector",
+  "version": "4.0.0",
+  "license": "MIT",
+  "url": "syntax-tree/hast-util-parse-selector",
+  "direct": false
+ },
+ {
+  "name": "hast-util-to-estree",
+  "version": "3.1.4",
+  "license": "MIT",
+  "url": "syntax-tree/hast-util-to-estree",
+  "direct": false
+ },
+ {
+  "name": "hast-util-to-html",
+  "version": "9.0.7",
+  "license": "MIT",
+  "url": "syntax-tree/hast-util-to-html",
+  "direct": false
+ },
+ {
+  "name": "hast-util-to-jsx-runtime",
+  "version": "2.3.7",
+  "license": "MIT",
+  "url": "syntax-tree/hast-util-to-jsx-runtime",
+  "direct": false
+ },
+ {
+  "name": "hast-util-to-string",
+  "version": "3.0.1",
+  "license": "MIT",
+  "url": "https://github.com/rehypejs/rehype-minify/tree/main/packages/hast-util-to-string",
+  "direct": false
+ },
+ {
+  "name": "hast-util-whitespace",
+  "version": "3.0.0",
+  "license": "MIT",
+  "url": "syntax-tree/hast-util-whitespace",
+  "direct": false
+ },
+ {
+  "name": "hastscript",
+  "version": "9.0.3",
+  "license": "MIT",
+  "url": "syntax-tree/hastscript",
+  "direct": false
+ },
+ {
+  "name": "hls.js",
+  "version": "1.7.5",
+  "license": "Apache-2.0",
+  "url": "https://github.com/video-dev/hls.js",
+  "direct": false
+ },
+ {
+  "name": "html-void-elements",
+  "version": "3.0.0",
+  "license": "MIT",
+  "url": "wooorm/html-void-elements",
+  "direct": false
+ },
+ {
+  "name": "ieee754",
+  "version": "1.2.1",
+  "license": "BSD-3-Clause",
+  "url": "https://github.com/feross/ieee754",
+  "direct": false
+ },
+ {
+  "name": "immediate",
+  "version": "3.0.6",
+  "license": "MIT",
+  "url": "https://github.com/calvinmetcalf/immediate",
+  "direct": false
+ },
+ {
+  "name": "inline-style-parser",
+  "version": "0.2.9",
+  "license": "MIT",
+  "url": "https://github.com/remarkablemark/inline-style-parser",
+  "direct": false
+ },
+ {
+  "name": "is-alphabetical",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "wooorm/is-alphabetical",
+  "direct": false
+ },
+ {
+  "name": "is-alphanumerical",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "wooorm/is-alphanumerical",
+  "direct": false
+ },
+ {
+  "name": "is-decimal",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "wooorm/is-decimal",
+  "direct": false
+ },
+ {
+  "name": "is-hexadecimal",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "wooorm/is-hexadecimal",
+  "direct": false
+ },
+ {
+  "name": "is-plain-obj",
+  "version": "4.1.0",
+  "license": "MIT",
+  "url": "sindresorhus/is-plain-obj",
+  "direct": false
+ },
+ {
+  "name": "is-promise",
+  "version": "2.2.2",
+  "license": "MIT",
+  "url": "https://github.com/then/is-promise",
+  "direct": false
+ },
+ {
+  "name": "isexe",
+  "version": "2.0.0",
+  "license": "ISC",
+  "url": "https://github.com/isaacs/isexe#readme",
+  "direct": false
+ },
+ {
+  "name": "its-fine",
+  "version": "2.1.1",
+  "license": "MIT",
+  "url": "https://github.com/pmndrs/its-fine",
+  "direct": false
+ },
+ {
+  "name": "js-tokens",
+  "version": "4.0.0",
+  "license": "MIT",
+  "url": "lydell/js-tokens",
+  "direct": false
+ },
+ {
+  "name": "lie",
+  "version": "3.3.0",
+  "license": "MIT",
+  "url": "https://github.com/calvinmetcalf/lie",
+  "direct": false
+ },
+ {
+  "name": "longest-streak",
+  "version": "3.1.0",
+  "license": "MIT",
+  "url": "wooorm/longest-streak",
+  "direct": false
+ },
+ {
+  "name": "maath",
+  "version": "0.10.8",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/maath",
+  "direct": false
+ },
+ {
+  "name": "markdown-extensions",
+  "version": "2.0.0",
+  "license": "MIT",
+  "url": "sindresorhus/markdown-extensions",
+  "direct": false
+ },
+ {
+  "name": "markdown-table",
+  "version": "3.1.0",
+  "license": "MIT",
+  "url": "wooorm/markdown-table",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-find-and-replace",
+  "version": "3.0.5",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-find-and-replace",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-from-markdown",
+  "version": "2.1.0",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-from-markdown",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-gfm",
+  "version": "3.1.0",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-gfm",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-gfm-autolink-literal",
+  "version": "2.1.2",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-gfm-autolink-literal",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-gfm-footnote",
+  "version": "2.1.0",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-gfm-footnote",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-gfm-strikethrough",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-gfm-strikethrough",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-gfm-table",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-gfm-table",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-gfm-task-list-item",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-gfm-task-list-item",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-mdx",
+  "version": "3.0.0",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-mdx",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-mdx-expression",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-mdx-expression",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-mdx-jsx",
+  "version": "3.2.2",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-mdx-jsx",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-mdxjs-esm",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-mdxjs-esm",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-phrasing",
+  "version": "4.1.0",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-phrasing",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-to-hast",
+  "version": "13.2.2",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-to-hast",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-to-markdown",
+  "version": "2.2.6",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-to-markdown",
+  "direct": false
+ },
+ {
+  "name": "mdast-util-to-string",
+  "version": "4.0.0",
+  "license": "MIT",
+  "url": "syntax-tree/mdast-util-to-string",
+  "direct": false
+ },
+ {
+  "name": "meshline",
+  "version": "3.3.1",
+  "license": "MIT",
+  "url": "https://github.com/pmndrs/meshline#readme",
+  "direct": false
+ },
+ {
+  "name": "meshoptimizer",
+  "version": "1.1.1",
+  "license": "MIT",
+  "url": "https://github.com/zeux/meshoptimizer",
+  "direct": false
+ },
+ {
+  "name": "micromark",
+  "version": "4.0.3",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark",
+  "direct": false
+ },
+ {
+  "name": "micromark-core-commonmark",
+  "version": "2.0.4",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-core-commonmark",
+  "direct": false
+ },
+ {
+  "name": "micromark-extension-gfm",
+  "version": "3.0.0",
+  "license": "MIT",
+  "url": "micromark/micromark-extension-gfm",
+  "direct": false
+ },
+ {
+  "name": "micromark-extension-gfm-autolink-literal",
+  "version": "2.1.0",
+  "license": "MIT",
+  "url": "micromark/micromark-extension-gfm-autolink-literal",
+  "direct": false
+ },
+ {
+  "name": "micromark-extension-gfm-footnote",
+  "version": "2.1.0",
+  "license": "MIT",
+  "url": "micromark/micromark-extension-gfm-footnote",
+  "direct": false
+ },
+ {
+  "name": "micromark-extension-gfm-strikethrough",
+  "version": "2.1.0",
+  "license": "MIT",
+  "url": "micromark/micromark-extension-gfm-strikethrough",
+  "direct": false
+ },
+ {
+  "name": "micromark-extension-gfm-table",
+  "version": "2.1.2",
+  "license": "MIT",
+  "url": "micromark/micromark-extension-gfm-table",
+  "direct": false
+ },
+ {
+  "name": "micromark-extension-gfm-tagfilter",
+  "version": "2.0.0",
+  "license": "MIT",
+  "url": "micromark/micromark-extension-gfm-tagfilter",
+  "direct": false
+ },
+ {
+  "name": "micromark-extension-gfm-task-list-item",
+  "version": "2.1.0",
+  "license": "MIT",
+  "url": "micromark/micromark-extension-gfm-task-list-item",
+  "direct": false
+ },
+ {
+  "name": "micromark-extension-mdx-expression",
+  "version": "3.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark-extension-mdx-expression/tree/main/packages/micromark-extension-mdx-expression",
+  "direct": false
+ },
+ {
+  "name": "micromark-extension-mdx-jsx",
+  "version": "3.0.2",
+  "license": "MIT",
+  "url": "micromark/micromark-extension-mdx-jsx",
+  "direct": false
+ },
+ {
+  "name": "micromark-extension-mdx-md",
+  "version": "2.0.0",
+  "license": "MIT",
+  "url": "micromark/micromark-extension-mdx-md",
+  "direct": false
+ },
+ {
+  "name": "micromark-extension-mdxjs",
+  "version": "3.0.0",
+  "license": "MIT",
+  "url": "micromark/micromark-extension-mdxjs",
+  "direct": false
+ },
+ {
+  "name": "micromark-extension-mdxjs-esm",
+  "version": "3.0.0",
+  "license": "MIT",
+  "url": "micromark/micromark-extension-mdxjs-esm",
+  "direct": false
+ },
+ {
+  "name": "micromark-factory-destination",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-factory-destination",
+  "direct": false
+ },
+ {
+  "name": "micromark-factory-label",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-factory-label",
+  "direct": false
+ },
+ {
+  "name": "micromark-factory-mdx-expression",
+  "version": "2.0.3",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark-extension-mdx-expression/tree/main/packages/micromark-factory-mdx-expression",
+  "direct": false
+ },
+ {
+  "name": "micromark-factory-space",
+  "version": "2.1.0",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-factory-space",
+  "direct": false
+ },
+ {
+  "name": "micromark-factory-title",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-factory-title",
+  "direct": false
+ },
+ {
+  "name": "micromark-factory-whitespace",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-factory-whitespace",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-character",
+  "version": "2.1.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-character",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-chunked",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-chunked",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-classify-character",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-classify-character",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-combine-extensions",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-combine-extensions",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-decode-numeric-character-reference",
+  "version": "2.0.2",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-decode-numeric-character-reference",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-decode-string",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-decode-string",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-edit-map",
+  "version": "1.0.0",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-edit-map",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-encode",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-encode",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-events-to-acorn",
+  "version": "2.0.3",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark-extension-mdx-expression/tree/main/packages/micromark-util-events-to-acorn",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-html-tag-name",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-html-tag-name",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-normalize-identifier",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-normalize-identifier",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-resolve-all",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-resolve-all",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-sanitize-uri",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-sanitize-uri",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-subtokenize",
+  "version": "2.1.0",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-subtokenize",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-symbol",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-symbol",
+  "direct": false
+ },
+ {
+  "name": "micromark-util-types",
+  "version": "2.0.3",
+  "license": "MIT",
+  "url": "https://github.com/micromark/micromark/tree/main/packages/micromark-util-types",
+  "direct": false
+ },
+ {
+  "name": "motion-dom",
+  "version": "15.0.3",
+  "license": "MIT",
+  "url": "https://github.com/motiondivision/motion",
+  "direct": false
+ },
+ {
+  "name": "motion-utils",
+  "version": "15.0.0",
+  "license": "MIT",
+  "url": "https://github.com/motiondivision/motion",
+  "direct": false
+ },
+ {
+  "name": "ms",
+  "version": "2.1.3",
+  "license": "MIT",
+  "url": "vercel/ms",
+  "direct": false
+ },
+ {
+  "name": "nanoid",
+  "version": "3.3.20",
+  "license": "MIT",
+  "url": "ai/nanoid",
+  "direct": false
+ },
+ {
+  "name": "next",
+  "version": "16.5.3",
+  "license": "MIT",
+  "url": "https://nextjs.org",
+  "direct": true
+ },
+ {
+  "name": "next-mdx-remote",
+  "version": "6.0.0",
+  "license": "MPL-2.0",
+  "url": "https://github.com/hashicorp/next-mdx-remote#readme",
+  "direct": true
+ },
+ {
+  "name": "oniguruma-parser",
+  "version": "0.12.2",
+  "license": "MIT",
+  "url": "https://github.com/slevithan/oniguruma-parser",
+  "direct": false
+ },
+ {
+  "name": "oniguruma-to-es",
+  "version": "4.3.6",
+  "license": "MIT",
+  "url": "https://github.com/slevithan/oniguruma-to-es",
+  "direct": false
+ },
+ {
+  "name": "parse-entities",
+  "version": "4.0.2",
+  "license": "MIT",
+  "url": "wooorm/parse-entities",
+  "direct": false
+ },
+ {
+  "name": "parse-numeric-range",
+  "version": "1.3.0",
+  "license": "ISC",
+  "url": "https://github.com/euank/node-parse-numeric-range",
+  "direct": false
+ },
+ {
+  "name": "parse5",
+  "version": "8.1.1",
+  "license": "MIT",
+  "url": "https://parse5.js.org",
+  "direct": false
+ },
+ {
+  "name": "path-key",
+  "version": "3.1.1",
+  "license": "MIT",
+  "url": "sindresorhus/path-key",
+  "direct": false
+ },
+ {
+  "name": "picocolors",
+  "version": "1.1.1",
+  "license": "ISC",
+  "url": "alexeyraspopov/picocolors",
+  "direct": false
+ },
+ {
+  "name": "postcss",
+  "version": "8.5.23",
+  "license": "MIT",
+  "url": "https://postcss.org/",
+  "direct": false
+ },
+ {
+  "name": "potpack",
+  "version": "1.0.2",
+  "license": "ISC",
+  "url": "https://mapbox.github.io/potpack/",
+  "direct": false
+ },
+ {
+  "name": "promise-worker-transferable",
+  "version": "1.0.4",
+  "license": "Apache-2.0",
+  "url": "https://github.com/terikon/promise-worker-transferable#readme",
+  "direct": false
+ },
+ {
+  "name": "property-information",
+  "version": "7.2.0",
+  "license": "MIT",
+  "url": "wooorm/property-information",
+  "direct": false
+ },
+ {
+  "name": "react",
+  "version": "19.3.1",
+  "license": "MIT",
+  "url": "https://react.dev/",
+  "direct": true
+ },
+ {
+  "name": "react-dom",
+  "version": "19.3.1",
+  "license": "MIT",
+  "url": "https://react.dev/",
+  "direct": true
+ },
+ {
+  "name": "react-use-measure",
+  "version": "2.1.7",
+  "license": "MIT",
+  "url": "https://github.com/pmndrs/react-use-measure",
+  "direct": false
+ },
+ {
+  "name": "recma-build-jsx",
+  "version": "1.0.0",
+  "license": "MIT",
+  "url": "https://github.com/mdx-js/recma",
+  "direct": false
+ },
+ {
+  "name": "recma-jsx",
+  "version": "1.0.1",
+  "license": "MIT",
+  "url": "https://github.com/mdx-js/recma",
+  "direct": false
+ },
+ {
+  "name": "recma-parse",
+  "version": "1.0.0",
+  "license": "MIT",
+  "url": "https://github.com/mdx-js/recma",
+  "direct": false
+ },
+ {
+  "name": "recma-stringify",
+  "version": "1.0.0",
+  "license": "MIT",
+  "url": "https://github.com/mdx-js/recma",
+  "direct": false
+ },
+ {
+  "name": "regex",
+  "version": "6.1.0",
+  "license": "MIT",
+  "url": "https://github.com/slevithan/regex",
+  "direct": false
+ },
+ {
+  "name": "regex-recursion",
+  "version": "6.0.2",
+  "license": "MIT",
+  "url": "https://github.com/slevithan/regex-recursion",
+  "direct": false
+ },
+ {
+  "name": "regex-utilities",
+  "version": "2.3.0",
+  "license": "MIT",
+  "url": "https://github.com/slevithan/regex-utilities",
+  "direct": false
+ },
+ {
+  "name": "rehype-parse",
+  "version": "9.0.1",
+  "license": "MIT",
+  "url": "https://github.com/rehypejs/rehype",
+  "direct": false
+ },
+ {
+  "name": "rehype-pretty-code",
+  "version": "0.14.6",
+  "license": "MIT",
+  "url": "https://rehype-pretty.pages.dev",
+  "direct": true
+ },
+ {
+  "name": "rehype-recma",
+  "version": "1.0.0",
+  "license": "MIT",
+  "url": "https://github.com/mdx-js/recma",
+  "direct": false
+ },
+ {
+  "name": "remark-gfm",
+  "version": "4.0.1",
+  "license": "MIT",
+  "url": "remarkjs/remark-gfm",
+  "direct": true
+ },
+ {
+  "name": "remark-mdx",
+  "version": "3.1.1",
+  "license": "MIT",
+  "url": "https://mdxjs.com",
+  "direct": false
+ },
+ {
+  "name": "remark-parse",
+  "version": "11.0.0",
+  "license": "MIT",
+  "url": "https://remark.js.org",
+  "direct": false
+ },
+ {
+  "name": "remark-rehype",
+  "version": "11.1.2",
+  "license": "MIT",
+  "url": "remarkjs/remark-rehype",
+  "direct": false
+ },
+ {
+  "name": "remark-stringify",
+  "version": "11.0.0",
+  "license": "MIT",
+  "url": "https://remark.js.org",
+  "direct": false
+ },
+ {
+  "name": "require-from-string",
+  "version": "2.0.2",
+  "license": "MIT",
+  "url": "floatdrop/require-from-string",
+  "direct": false
+ },
+ {
+  "name": "scheduler",
+  "version": "0.28.0",
+  "license": "MIT",
+  "url": "https://react.dev/",
+  "direct": false
+ },
+ {
+  "name": "semver",
+  "version": "7.8.6",
+  "license": "ISC",
+  "url": "https://github.com/npm/node-semver",
+  "direct": false
+ },
+ {
+  "name": "server-only",
+  "version": "0.0.1",
+  "license": "MIT",
+  "url": "https://reactjs.org/",
+  "direct": true
+ },
+ {
+  "name": "sharp",
+  "version": "0.35.6",
+  "license": "Apache-2.0",
+  "url": "https://sharp.pixelplumbing.com",
+  "direct": false
+ },
+ {
+  "name": "shebang-command",
+  "version": "2.0.0",
+  "license": "MIT",
+  "url": "kevva/shebang-command",
+  "direct": false
+ },
+ {
+  "name": "shebang-regex",
+  "version": "3.0.0",
+  "license": "MIT",
+  "url": "sindresorhus/shebang-regex",
+  "direct": false
+ },
+ {
+  "name": "shiki",
+  "version": "4.7.0",
+  "license": "MIT",
+  "url": "https://github.com/shikijs/shiki#readme",
+  "direct": true
+ },
+ {
+  "name": "source-map",
+  "version": "0.7.6",
+  "license": "BSD-3-Clause",
+  "url": "https://github.com/mozilla/source-map",
+  "direct": false
+ },
+ {
+  "name": "source-map-js",
+  "version": "1.3.0",
+  "license": "BSD-3-Clause",
+  "url": "https://github.com/7rulnik/source-map-js",
+  "direct": false
+ },
+ {
+  "name": "space-separated-tokens",
+  "version": "2.0.2",
+  "license": "MIT",
+  "url": "wooorm/space-separated-tokens",
+  "direct": false
+ },
+ {
+  "name": "stats-gl",
+  "version": "2.4.2",
+  "license": "MIT",
+  "url": "https://github.com/RenaudRohlinger/stats-gl",
+  "direct": false
+ },
+ {
+  "name": "stats.js",
+  "version": "0.17.0",
+  "license": "MIT",
+  "url": "https://github.com/mrdoob/stats.js",
+  "direct": false
+ },
+ {
+  "name": "stringify-entities",
+  "version": "4.0.5",
+  "license": "MIT",
+  "url": "wooorm/stringify-entities",
+  "direct": false
+ },
+ {
+  "name": "style-to-object",
+  "version": "2.0.2",
+  "license": "MIT",
+  "url": "https://github.com/remarkablemark/style-to-object",
+  "direct": false
+ },
+ {
+  "name": "styled-jsx",
+  "version": "5.1.6",
+  "license": "MIT",
+  "url": "vercel/styled-jsx",
+  "direct": false
+ },
+ {
+  "name": "suspend-react",
+  "version": "0.1.3",
+  "license": "MIT",
+  "url": "https://github.com/pmndrs/suspend-react#readme",
+  "direct": false
+ },
+ {
+  "name": "three",
+  "version": "0.170.0",
+  "license": "MIT",
+  "url": "https://threejs.org/",
+  "direct": false
+ },
+ {
+  "name": "three",
+  "version": "0.188.0",
+  "license": "MIT",
+  "url": "https://threejs.org/",
+  "direct": true
+ },
+ {
+  "name": "three-mesh-bvh",
+  "version": "0.8.3",
+  "license": "MIT",
+  "url": "https://github.com/gkjohnson/three-mesh-bvh#readme",
+  "direct": false
+ },
+ {
+  "name": "three-stdlib",
+  "version": "2.36.1",
+  "license": "MIT",
+  "url": "https://github.com/pmndrs/three-stdlib",
+  "direct": false
+ },
+ {
+  "name": "trim-lines",
+  "version": "3.0.1",
+  "license": "MIT",
+  "url": "wooorm/trim-lines",
+  "direct": false
+ },
+ {
+  "name": "troika-three-text",
+  "version": "0.52.5",
+  "license": "MIT",
+  "url": "https://github.com/protectwise/troika",
+  "direct": false
+ },
+ {
+  "name": "troika-three-utils",
+  "version": "0.52.5",
+  "license": "MIT",
+  "url": "https://github.com/protectwise/troika",
+  "direct": false
+ },
+ {
+  "name": "troika-worker-utils",
+  "version": "0.52.0",
+  "license": "MIT",
+  "url": "https://github.com/protectwise/troika",
+  "direct": false
+ },
+ {
+  "name": "trough",
+  "version": "2.2.0",
+  "license": "MIT",
+  "url": "wooorm/trough",
+  "direct": false
+ },
+ {
+  "name": "tslib",
+  "version": "2.9.1",
+  "license": "0BSD",
+  "url": "https://www.npmjs.com/package/tslib",
+  "direct": false
+ },
+ {
+  "name": "tunnel-rat",
+  "version": "0.1.2",
+  "license": "MIT",
+  "url": "https://github.com/pmndrs/tunnel-rat#readme",
+  "direct": false
+ },
+ {
+  "name": "unified",
+  "version": "11.0.5",
+  "license": "MIT",
+  "url": "https://unifiedjs.com",
+  "direct": false
+ },
+ {
+  "name": "unist-util-is",
+  "version": "6.0.1",
+  "license": "MIT",
+  "url": "syntax-tree/unist-util-is",
+  "direct": false
+ },
+ {
+  "name": "unist-util-position",
+  "version": "5.0.0",
+  "license": "MIT",
+  "url": "syntax-tree/unist-util-position",
+  "direct": false
+ },
+ {
+  "name": "unist-util-position-from-estree",
+  "version": "2.0.0",
+  "license": "MIT",
+  "url": "syntax-tree/unist-util-position-from-estree",
+  "direct": false
+ },
+ {
+  "name": "unist-util-remove",
+  "version": "4.0.0",
+  "license": "MIT",
+  "url": "syntax-tree/unist-util-remove",
+  "direct": false
+ },
+ {
+  "name": "unist-util-stringify-position",
+  "version": "4.0.0",
+  "license": "MIT",
+  "url": "syntax-tree/unist-util-stringify-position",
+  "direct": false
+ },
+ {
+  "name": "unist-util-visit",
+  "version": "5.2.0",
+  "license": "MIT",
+  "url": "syntax-tree/unist-util-visit",
+  "direct": false
+ },
+ {
+  "name": "unist-util-visit-parents",
+  "version": "6.1.0",
+  "license": "MIT",
+  "url": "syntax-tree/unist-util-visit-parents",
+  "direct": false
+ },
+ {
+  "name": "use-sync-external-store",
+  "version": "1.7.0",
+  "license": "MIT",
+  "url": "https://github.com/react/react",
+  "direct": false
+ },
+ {
+  "name": "utility-types",
+  "version": "3.11.0",
+  "license": "MIT",
+  "url": "https://github.com/piotrwitek/utility-types",
+  "direct": false
+ },
+ {
+  "name": "vfile",
+  "version": "6.0.3",
+  "license": "MIT",
+  "url": "vfile/vfile",
+  "direct": false
+ },
+ {
+  "name": "vfile-location",
+  "version": "5.0.4",
+  "license": "MIT",
+  "url": "vfile/vfile-location",
+  "direct": false
+ },
+ {
+  "name": "vfile-matter",
+  "version": "5.0.1",
+  "license": "MIT",
+  "url": "vfile/vfile-matter",
+  "direct": false
+ },
+ {
+  "name": "vfile-message",
+  "version": "4.0.4",
+  "license": "MIT",
+  "url": "vfile/vfile-message",
+  "direct": false
+ },
+ {
+  "name": "web-namespaces",
+  "version": "2.0.1",
+  "license": "MIT",
+  "url": "wooorm/web-namespaces",
+  "direct": false
+ },
+ {
+  "name": "webgl-constants",
+  "version": "1.1.1",
+  "license": "MIT",
+  "url": "https://www.npmjs.com/package/webgl-constants",
+  "direct": false
+ },
+ {
+  "name": "webgl-sdf-generator",
+  "version": "1.1.1",
+  "license": "MIT",
+  "url": "https://github.com/lojjic/webgl-sdf-generator",
+  "direct": false
+ },
+ {
+  "name": "which",
+  "version": "2.0.2",
+  "license": "ISC",
+  "url": "https://github.com/isaacs/node-which",
+  "direct": false
+ },
+ {
+  "name": "yaml",
+  "version": "2.9.1",
+  "license": "ISC",
+  "url": "https://eemeli.org/yaml/",
+  "direct": false
+ },
+ {
+  "name": "zod",
+  "version": "4.6.7",
+  "license": "MIT",
+  "url": "https://zod.dev",
+  "direct": true
+ },
+ {
+  "name": "zustand",
+  "version": "4.5.7",
+  "license": "MIT",
+  "url": "https://github.com/pmndrs/zustand",
+  "direct": false
+ },
+ {
+  "name": "zustand",
+  "version": "5.1.1",
+  "license": "MIT",
+  "url": "https://github.com/pmndrs/zustand",
+  "direct": false
+ },
+ {
+  "name": "zwitch",
+  "version": "2.0.4",
+  "license": "MIT",
+  "url": "wooorm/zwitch",
+  "direct": false
+ }
+]

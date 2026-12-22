@@ -1,0 +1,48 @@
+[
+  {
+    "kind": "incident",
+    "title": "SSRF in Exchange leads to root access in all instances",
+    "url": "https://hackerone.com/reports/341876",
+    "publisher": "HackerOne (Shopify bug bounty)",
+    "supports": "SSRF to Google Cloud metadata, then the node's Kubernetes credentials.",
+    "year": 2018
+  },
+  {
+    "kind": "incident",
+    "title": "Information on the Capital One cyber incident",
+    "url": "https://www.capitalone.com/digital/facts2019/",
+    "publisher": "Capital One",
+    "supports": "SSRF to AWS metadata credentials on EC2 (not Kubernetes).",
+    "year": 2019
+  },
+  {
+    "kind": "guide",
+    "title": "Network policies",
+    "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+    "publisher": "Kubernetes",
+    "supports": "Default deny and the need for a CNI that enforces policies."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K05:2025 Missing Network Segmentation Controls",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K05-Missing-Network-Segmentation-Controls.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Namespaces are not network boundaries.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K08:2025 Cluster to Cloud Lateral Movement",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K08-Cluster-To-Cloud-Lateral-Movement.html",
+    "publisher": "OWASP Foundation",
+    "supports": "From a pod to the cloud provider's metadata and credentials.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "MITRE ATT&CK T1552.005: Cloud Instance Metadata API",
+    "url": "https://attack.mitre.org/techniques/T1552/005/",
+    "publisher": "MITRE",
+    "supports": "The SSRF-to-metadata step."
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "title": "Audit logs: detection and response",
+  "track": "kubernetes",
+  "order": 17,
+  "summary": "Use the API server's audit log like an investigator: find who read and deleted data, recover what was deleted, build a timeline, and answer the client's question “would we have seen your test?”.",
+  "difficulty": "Intermediate",
+  "minutes": 75,
+  "tags": [
+    "Detection review",
+    "OWASP K10:2025",
+    "OWASP K02:2025",
+    "OWASP K03:2025",
+    "CIS K8s 2.1.0"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Something with a ServiceAccount token read the q4-payout-batch ConfigMap in ir-ledger and then deleted it. The object is gone and the job's logs show only status codes. Use the API server's audit log to find who did it, from which pod and with what tool, and recover the deleted data. Submit the deleted release-code. Honest path: query the audit log with jq as in the steps; don't read lab/scenarios, which holds the answer.",
+    "verify": "flag",
+    "flagSha256": "6835c5d9ce7ff761edfb5a2e01dd8818e79fa0d3351b8ddbc42824a49321e085",
+    "flagHint": "the release-code value of the deleted q4-payout-batch ConfigMap, recovered from the audit log",
+    "isolation": "standard"
+  }
+}

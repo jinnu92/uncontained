@@ -1,0 +1,199 @@
+<Callout type="note" title="Phase 4 · Penetration test">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. See what the runner's ServiceAccount may do
+2. Run a normal kaniko build and check how it runs
+3. Get a shell in a CI job pod (simulating a malicious merge request)
+4. Find and decode the registry credential mounted into the job
+5. Use it against the private release registry and read a release image
+6. Prove write access by pushing a tag
+7. Apply the fix and see the credential disappear
+
+## Why the pipeline is a target
+
+A CI/CD system builds the images the cluster runs, so it holds the keys to everything downstream: the
+registry, the Git server, often the cloud account. If you can run code in a pipeline job, you inherit
+whatever that job can reach. For a web tester, think of the pipeline as an internal admin panel that
+anyone who can open a merge request may be able to drive.
+
+At the current client, GitLab Runner uses the **Kubernetes executor**: a long-running runner manager pod
+asks GitLab for jobs and, for each job, creates a new **job pod** in a runner namespace. The job's script
+runs in that pod, with the job's CI/CD variables as environment variables. kaniko builds the image inside
+the job pod and pushes it to Harbor.
+
+## The risks in a GitLab Runner on Kubernetes
+
+| Risk | What goes wrong | What you look for |
+|---|---|---|
+| Privileged job pods | `privileged = true` in the runner's `config.toml`, usually for Docker-in-Docker. A privileged pod can take over its node. | `privileged` in the runner ConfigMap; job pods with `securityContext.privileged: true` |
+| Shared runners | One runner, one namespace and one set of mounted secrets serve many projects. Any project's job can read what was meant for another. | Runner tags, which projects use it, `[[runners.kubernetes.volumes.secret]]` |
+| Runner ServiceAccount | The manager needs to create pods, exec into them and create Secrets in its namespace. Whoever holds that token can start a pod that mounts any Secret there. | `kubectl auth can-i --list` as the runner's ServiceAccount |
+| Runner authentication token | The token the runner uses to fetch jobs. A copy lets someone run a rogue runner that picks up the same jobs, and their secrets. | Where `config.toml` lives (a Secret? a ConfigMap?) and who can read it |
+| Secrets in job pods | CI/CD variables are environment variables. Masking only redacts the exact value in the job log; the job's own process holds the clear value and can base64 it, write it to an artifact or send it elsewhere. | Variables not marked **protected**, credentials mounted for every job |
+| Cache poisoning | A low-trust branch writes a build cache (dependencies, kaniko layer cache) that a protected branch later reuses. | Shared cache keys between branches; writable layer cache repositories |
+
+<Callout type="tip" title="Protected branches and protected variables">
+In GitLab a **protected** variable is passed only to pipelines on protected branches or protected tags. Put
+release and deployment credentials there, and protect the branches that may use them, so that a job from a
+feature branch or a fork's merge request never receives them.
+</Callout>
+
+## kaniko: daemonless, not rootless
+
+kaniko builds an image from a Dockerfile inside an ordinary container. It needs no Docker daemon and no
+privileged mode: it runs each Dockerfile step in user space and pushes the result with the credential it
+finds in `/kaniko/.docker/config.json`. That is why it replaced Docker-in-Docker in many pipelines.
+
+What it is **not**:
+
+- **Not rootless.** kaniko runs as root inside its container. The project's own README warns that it "does
+  not make it safe to run untrusted builds inside your cluster".
+- **Not maintained by Google any more.** Google archived the GoogleContainerTools/kaniko repository on
+  3 June 2025, so v1.24.0 (used in this lab) gets no more fixes from Google. Chainguard forked it and keeps
+  the fork patched; GitLab's documentation now points to another community fork, osscontainertools/kaniko.
+- **Maintained alternatives:** BuildKit in rootless mode (GitLab documents it as a replacement for kaniko
+  that needs no privileged containers, though the runner must allow user namespaces) and Buildah run
+  rootless.
+
+<Callout type="warn" title="Docker-in-Docker">
+Docker-in-Docker (`docker:dind` as a service) needs privileged mode, and a privileged pod can mount the
+node's disk and control every container on it (see *Container escape to the node*). A runner with
+`privileged = true` that serves many projects gives every one of them a path to the node.
+</Callout>
+
+## Short-lived credentials instead of stored ones
+
+The lab's weakness is a **static, long-lived** robot credential mounted into every job. Better designs:
+
+- **OIDC ID tokens.** GitLab can issue each job a signed JWT (`id_tokens:` in `.gitlab-ci.yml`) that
+  expires with the job's timeout, or after 5 minutes if none is set. It carries claims such as
+  `project_path`, `ref` and `ref_protected`. The cloud (AWS, Azure, GCP) or Vault trusts GitLab's issuer
+  and hands out short-lived credentials only when those claims match, for example "project
+  `payments/api`, protected branch `main`".
+- **Scoped robot accounts.** A Harbor project robot account (named like `robot$release+gitlab-ci`) is
+  limited to one project, can be pull-only (push always comes with pull), and can be given an expiry
+  date. Harbor shows its secret once and does not store it. Use one per project and per
+  purpose: a pull-only robot for tests, a push robot only in the protected release job.
+- **Mount credentials only into the jobs that need them**, through protected variables or a per-job secret,
+  not through a runner-wide volume.
+
+<Callout type="incident" title="PyTorch: a self-hosted runner and the release keys">
+
+In a January 2024 write-up, John Stawinski described how he and Adnan Khan ran code on PyTorch's
+self-hosted GitHub Actions runners: they fixed a typo to become a contributor, after which their fork pull requests ran on the
+runners without approval. The runners were not ephemeral, so their code stayed after the job ended. From
+there they collected a write-capable GITHUB_TOKEN, personal access tokens and AWS keys that could upload
+PyTorch releases. Different CI product, same lesson: a build job holds release credentials.
+
+</Callout>
+
+<Callout type="incident" title="Ultralytics: the build cache">
+
+In December 2024 the Python package ultralytics published malicious releases (8.3.41, 8.3.42, 8.3.45 and
+8.3.46). PyPI's analysis says the attack targeted the GitHub Actions cache used during the build, and that
+a second round used an API token that was never revoked. Caches and stored tokens are part of the attack
+surface.
+
+</Callout>
+
+## How an assessor tests it
+
+```bash title="From the cluster (read-only)"
+kubectl get pods -A -l job.runner.gitlab.com/pod                      # GitLab job pods
+kubectl get cm,secret -A | grep -i runner                             # runner config.toml, tokens
+kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name} {.spec.containers[*].securityContext.privileged}{"\n"}{end}' | grep true
+kubectl auth can-i --list -n <runner-ns> --as=system:serviceaccount:<runner-ns>:<runner-sa>
+```
+
+```bash title="From inside a job (with a test merge request, if the rules of engagement allow)"
+env | sort                          # which CI/CD variables reach a feature-branch job?
+ls -la /kaniko/.docker ~/.docker    # registry credentials
+cat /var/run/secrets/kubernetes.io/serviceaccount/namespace 2>/dev/null   # a ServiceAccount token?
+```
+
+Ask for the runner `config.toml` (with tokens redacted) and the CI/CD variable list with their
+protected and masked flags. Agree with the client before pushing anything to a registry, and use an
+obviously named tag (`-pentest`) that they can delete.
+
+## Typical findings
+
+| Finding | Usual severity |
+|---|---|
+| Registry push credential mounted into every job of a shared runner | High; Critical if a pushed tag is deployed automatically |
+| Runner allows `privileged = true` jobs for untrusted projects | High; Critical when combined with shared runners |
+| Release or cloud credentials in unprotected CI/CD variables | High |
+| Static long-lived cloud keys where OIDC could be used | Medium |
+| Runner ServiceAccount can read every Secret in a namespace that also holds other credentials | Medium |
+| Build cache shared between protected and unprotected branches | Medium |
+| Pipelines still on the archived Google kaniko | Low (no fixes from Google; move to a maintained fork or BuildKit) |
+
+## The fix
+
+<Compare>
+
+```toml title="config.toml (vulnerable)"
+[[runners]]
+  executor = "kubernetes"
+  [runners.kubernetes]
+    namespace = "ci-runners"
+    privileged = true
+    # every job, from every project, gets the release push robot
+    [[runners.kubernetes.volumes.secret]]
+      name = "ci-registry-robot"
+      mount_path = "/kaniko/.docker"
+```
+
+```toml title="config.toml (hardened)"
+[[runners]]
+  executor = "kubernetes"
+  [runners.kubernetes]
+    namespace = "ci-payments"        # one runner per trust level
+    privileged = false
+    allow_privilege_escalation = false
+    [runners.kubernetes.build_container_security_context]
+      run_as_user = 1000
+      run_as_group = 1000
+    # no runner-wide registry secret: the protected release job
+    # gets a short-lived credential through an OIDC ID token
+```
+
+</Compare>
+
+Then rotate the exposed robot secret, check the registry's audit log for pushes by that robot, and
+re-verify the digests of release images against the build records.
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>Write the attack chain from the lab in five arrows.</summary>
+
+Merge request with a malicious test → job pod on the shared runner → `/kaniko/.docker/config.json` → robot
+credential for the release registry → pull private release images (secrets baked in) and push a tag that
+production may deploy.
+
+</details>
+
+<details>
+<summary>The client says "kaniko is rootless, so the builds are safe". What do you answer?</summary>
+
+kaniko is daemonless, not rootless: it runs as root in its container and its README says it does not make
+untrusted builds safe. The upstream project was archived in June 2025. The risk in the lab is not kaniko
+itself but the credential every job receives.
+
+</details>
+
+<details>
+<summary>Which two changes break the chain on their own?</summary>
+
+Stop mounting the push credential into every job (only the protected release job gets one, ideally
+short-lived via OIDC), or make the shared robot pull-only. Separate runners per trust level reduce the
+blast radius further.
+
+</details>

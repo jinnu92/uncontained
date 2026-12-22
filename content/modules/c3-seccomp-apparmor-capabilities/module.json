@@ -1,0 +1,22 @@
+{
+  "title": "Seccomp, AppArmor & capabilities",
+  "track": "container",
+  "order": 3,
+  "summary": "Root inside a container is not all-powerful: capabilities, seccomp and AppArmor decide what it may ask the kernel. Read a container's real permissions, then restart it with the least it needs.",
+  "difficulty": "Intermediate",
+  "minutes": 50,
+  "tags": [
+    "capabilities",
+    "seccomp",
+    "AppArmor",
+    "no-new-privileges",
+    "OWASP K01:2025",
+    "CIS Docker §5"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "The `web` container was started with extra capabilities and with seccomp and AppArmor turned off. Measure what it can do, then replace it with a hardened container: drop ALL capabilities, add back only what nginx proves it needs, keep the default profiles and set no-new-privileges. Re-test, then verify your fix.",
+    "verify": "fix",
+    "isolation": "standard"
+  }
+}

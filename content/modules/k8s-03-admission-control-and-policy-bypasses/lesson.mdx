@@ -1,0 +1,231 @@
+<Callout type="note" title="Phase 2 · Configuration review">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. List the admission webhooks and what happens when they fail
+2. See which namespaces Gatekeeper never looks at
+3. Read the policies: templates, constraints, enforcement actions, exclusions
+4. Read the Pod Security labels on each namespace
+5. Test a privileged pod in every namespace with a server-side dry run
+6. Find out whether a dry-run constraint stops anything
+7. Check whether a Pod-only policy stops a Deployment
+8. See what Pod Security does with a Deployment
+9. Try to switch Gatekeeper off for a namespace
+10. Try a privileged debug (ephemeral) container
+11. Use the gaps: a privileged pod with the node's processes
+12. Read the flag from the node
+13. See what the dry-run constraint recorded
+14. Clean up
+
+## Why this matters
+
+On a client cluster you will often hear "we have Gatekeeper" or "we use Kyverno", as if that settles it. A policy engine only protects what its policies **match**, in the namespaces it **looks at**, in the **mode** it is set to, **while it is running**. Your job in this phase is to test each of those four conditions, not to tick the box "policy engine present".
+
+This is OWASP Kubernetes Top 10 (2025) **K04 Lack of Cluster Level Policy Enforcement**. What gets through is usually **K01 Insecure Workload Configurations**: privileged pods, host namespaces, hostPath.
+
+## How a request gets into the cluster
+
+Every `kubectl apply` goes through the same pipeline in the API server:
+
+1. **Authentication**: who are you?
+2. **Authorization** (RBAC): may you create a Pod in this namespace?
+3. **Mutating admission**: plug-ins and webhooks may change the object (add labels, default a security context).
+4. **Validating admission**: plug-ins and webhooks say yes or no. Pod Security Admission is a built-in plug-in here; Gatekeeper and Kyverno are webhooks.
+5. Only then is the object stored in etcd.
+
+RBAC answers "may this person create pods?". Admission answers "may **this particular pod** exist?". A developer who may create pods can still be stopped from creating a privileged one, but only by admission.
+
+In the lab the Pod Security error in `adm-payments` comes back on its own: the request was rejected before Gatekeeper's webhook was asked.
+
+## Pod Security Admission (built in)
+
+Pod Security Admission applies the three **Pod Security Standards** per namespace, using labels:
+
+| Label | Effect when a pod breaks the level |
+|---|---|
+| `pod-security.kubernetes.io/enforce: <level>` | The pod is rejected |
+| `pod-security.kubernetes.io/audit: <level>` | Allowed, but an annotation is added to the audit log event |
+| `pod-security.kubernetes.io/warn: <level>` | Allowed, but the user sees a warning |
+
+Levels: `privileged` (no checks), `baseline` (blocks privileged, host namespaces, hostPath and similar), `restricted` (baseline plus non-root, drop all capabilities, seccomp).
+
+Two details that matter in a review:
+
+- **enforce only checks Pods.** `audit` and `warn` also check Deployments, Jobs and other workloads, so a bad Deployment is accepted with a warning and its pods are then refused. You will see this in step 8.
+- **A namespace with no labels gets the cluster default**, which is `privileged` unless the platform team configured another default in the API server's admission configuration. Ask for that file; it can also list **exemptions** (users, runtime classes, namespaces) that skip every check.
+
+## Gatekeeper (OPA)
+
+Gatekeeper is a validating (and optionally mutating) webhook. Policies come in two parts:
+
+- A **ConstraintTemplate** holds the logic, written in Rego, and creates a new kind such as `K8sAdmPrivileged`.
+- A **Constraint** of that kind switches the logic on: which objects it **matches** (kinds, `namespaces`, `excludedNamespaces`, label selectors), its parameters, and its **enforcementAction**:
+  - `deny`: the request is refused.
+  - `warn`: the request is allowed and the user sees a warning.
+  - `dryrun`: the request is allowed silently. The violation only shows up later in the constraint's `status`, when Gatekeeper's **audit** re-checks existing objects.
+
+Gatekeeper has several ways to leave namespaces out, and you should check all of them:
+
+- `excludedNamespaces` on a single Constraint (this lab's gap)
+- `excludedNamespaces` in Gatekeeper's cluster-wide `Config` object
+- the `--exempt-namespace` flag on the controller, plus the `admission.gatekeeper.sh/ignore` namespace label, which the webhook's `namespaceSelector` skips
+- the webhook's own `namespaceSelector` and `objectSelector`
+
+The default install sets the validation webhook to **`failurePolicy: Ignore`** (fail open): if Gatekeeper is down or slower than the timeout (3 seconds here), the API server lets the request through and only audit will notice afterwards. Gatekeeper documents this default and how to fail closed instead.
+
+<Callout type="tip" title="Kyverno is the other common engine">
+
+Kyverno policies are Kubernetes resources written in YAML and CEL, not Rego. Review them with the same four questions: what does each policy match, does it block or only report (audit), which **policy exceptions** and excluded namespaces exist, and what is its webhook's `failurePolicy`? Every bypass in this lesson has a Kyverno version.
+
+</Callout>
+
+## Common bypasses
+
+| Gap | How you spot it | Lab step |
+|---|---|---|
+| Exempt namespace that ordinary teams can deploy into | `excludedNamespaces`, Config object, `--exempt-namespace`, ignore label | 3, 11 |
+| Policy in `dryrun` or `warn` "for now" | `ENFORCEMENT-ACTION` column, `status.totalViolations` | 6, 13 |
+| Webhook fails open | `failurePolicy: Ignore` and a short `timeoutSeconds` | 1 |
+| Webhook skips namespaces or objects | `namespaceSelector`, `objectSelector` on the webhook | 2 |
+| Policy checks only part of the spec | Rego looks at `containers` but not `initContainers` or `ephemeralContainers` | 10 |
+| Policy matches the wrong kinds | Policy on Deployments only, while Jobs, CronJobs or bare Pods are not checked | 7 |
+| Anyone can edit the policy | RBAC to change constraints, templates, webhook configurations, or to create pods in `gatekeeper-system` | homework |
+
+About kinds: a policy that matches **Pods** also covers Deployments, Jobs and CronJobs, because their controllers create the pods and those pod creations go through admission too. The Deployment object itself is accepted, so the only sign is a ReplicaSet that never gets its pods. A policy that matches only **Deployments** is the weak one: a bare Pod, Job or CronJob is not checked.
+
+**Ephemeral containers** (`kubectl debug`) are added to a running pod through the `pods/ephemeralcontainers` subresource. Gatekeeper's webhook does receive those requests, but the template's Rego has to look at `spec.ephemeralContainers`. This lab's template does; check that the client's does.
+
+<Callout type="incident" title="When the admission controller is the way in">
+
+In March 2025 Wiz disclosed IngressNightmare (CVE-2025-1974, CVSS 9.8) in the admission controller of Ingress NGINX Controller. The admission webhook was reachable over the network without authentication, and a crafted request led to code execution and access to every Secret in the cluster. Wiz estimated that about 43% of cloud environments were vulnerable. Admission webhooks are part of what you assess, not just the policies they hold.
+
+</Callout>
+
+## How an assessor tests it
+
+1. **Inventory**: `kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations`, then each webhook's `failurePolicy`, `timeoutSeconds`, `namespaceSelector`, `objectSelector` and `rules`.
+2. **Read every policy**: `kubectl get constrainttemplates`, `kubectl get constraints`; for Kyverno, its policies and PolicyExceptions. Note mode and exclusions for each.
+3. **Read Pod Security labels** on every namespace (`kubectl get ns -L pod-security.kubernetes.io/enforce`), and ask for the API server's admission configuration.
+4. **Test, don't trust**: `kubectl apply --dry-run=server` (or `kubectl run ... --dry-run=server`) sends the request through authentication, authorization and admission but stores nothing. Try a privileged pod, hostPID, hostPath, root, in every namespace class.
+5. **Who can use the gaps?** For each exempt namespace, `kubectl auth can-i create pods -n <ns> --as=<a developer>` (or ask for the RoleBindings).
+6. **Evidence**: the command, the full response (denied or accepted), the constraint YAML, and the namespace labels.
+
+<Callout type="warn" title="Rules of engagement">
+
+Server-side dry runs are safe: nothing is created. Creating a real privileged pod on a client cluster (step 11) proves the finding, but agree it in writing first, use a harmless image, and delete it straight away.
+
+</Callout>
+
+## Typical findings
+
+| Finding | Typical severity | Why |
+|---|---|---|
+| Privileged and hostPID pods allowed in a namespace that developers or CI can deploy to | High (Critical if the nodes also run the control plane or hold cloud credentials) | Anyone who can deploy there owns the node |
+| Namespaces with no Pod Security labels and no other policy | Medium to High | The default is `privileged`: nothing is checked |
+| Constraint left in `dryrun` or `warn` | Medium | Looks like a control in a review; stops nothing |
+| Validating webhook with `failurePolicy: Ignore` and no alert on Gatekeeper outages | Medium (Low if audit violations are alerted on) | Policies vanish while the webhook is down |
+| Policy logic ignores init or ephemeral containers | Medium | `kubectl debug` or an init container walks past it |
+
+Rate the exempt namespace by **who can create pods there**: an exemption that only a platform break-glass group can use is a Low; one that a CI token or every developer can use is a High.
+
+## Fixes
+
+Remove the exemption, and give the node-debugging tool its own namespace that only the platform team can deploy into, with a narrow exception (for example by image and service account) instead of a whole-namespace one.
+
+<Compare>
+
+```yaml title="Vulnerable: whole namespace exempt, host namespaces only audited"
+kind: K8sAdmPrivileged
+spec:
+  enforcementAction: deny
+  match:
+    namespaces: ["adm-*"]
+    excludedNamespaces: ["adm-ops-tools"]
+---
+kind: K8sAdmHostNamespaces
+spec:
+  enforcementAction: dryrun
+```
+
+```yaml title="Hardened: no blanket exemption, both enforced"
+kind: K8sAdmPrivileged
+spec:
+  enforcementAction: deny
+  match:
+    namespaces: ["adm-*"]
+---
+kind: K8sAdmHostNamespaces
+spec:
+  enforcementAction: deny
+```
+
+</Compare>
+
+Add Pod Security as a second, independent layer, so one misconfigured engine is not the only control:
+
+<Compare>
+
+```yaml title="Vulnerable: no labels, cluster default applies"
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: adm-staging
+```
+
+```yaml title="Hardened: restricted enforced"
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: adm-staging
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+```
+
+</Compare>
+
+Also: move constraints from `dryrun` to `deny` with a date, consider `failurePolicy: Fail` with several Gatekeeper replicas and an alert when the webhook fails, and limit who can edit constraints, templates and webhook configurations.
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>Write the chain that led to the flag in four arrows, naming both gaps.</summary>
+
+Developer can create pods in adm-ops-tools → `adm-deny-privileged` excludes adm-ops-tools (gap 1) → `adm-deny-host-namespaces` is only `dryrun` (gap 2), so privileged + hostPID is admitted → `nsenter -t 1 -m` into the node's mount namespace → read any file on the node. Without privileged, hostPID alone got "Permission denied": both gaps were needed.
+
+</details>
+
+<details>
+<summary>Gatekeeper's webhook skips gatekeeper-system. Why is that a finding only sometimes?</summary>
+
+The namespace has to be skipped, or Gatekeeper could block its own pods. It becomes a finding when someone other than the platform team can create pods (or edit Deployments) in gatekeeper-system: that person bypasses every policy. Check with `kubectl auth can-i create pods -n gatekeeper-system --as=...` and the RoleBindings there.
+
+</details>
+
+<details>
+<summary>A client says "our constraint matches Deployments, so pods are covered". What do you test?</summary>
+
+Create a bare Pod, a Job and a CronJob with the forbidden setting using `--dry-run=server`. If the constraint matches only Deployments, all three are admitted. The fix is to match Pods (which covers every controller) and, if they want early feedback, Deployments as well.
+
+</details>
+
+<details>
+<summary>Rate the failurePolicy finding for a client whose Gatekeeper runs 3 replicas and has an alert on webhook errors.</summary>
+
+Low: fail open is the vendor default and a deliberate availability choice; with redundancy and alerting, the window is short and visible. Record it, and recommend `Fail` for the namespaces that matter most.
+
+</details>
+
+<details>
+<summary>Which OWASP Kubernetes Top 10 (2025) items does this lab touch?</summary>
+
+K04 Lack of Cluster Level Policy Enforcement (exemption, dry run, fail open) and K01 Insecure Workload Configurations (the privileged, hostPID pod that got in).
+
+</details>

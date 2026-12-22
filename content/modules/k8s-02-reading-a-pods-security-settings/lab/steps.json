@@ -1,0 +1,44 @@
+[
+  {
+    "title": "Read one full pod definition: system-monitor",
+    "cmd": "kubectl get pod -l app=system-monitor -o yaml | less",
+    "see": "Use Space to scroll, `/hostPID` to search, `q` to quit. Find `hostPID`, `hostIPC`, `volumes:` and each container's `securityContext:`.",
+    "why": "Read it all once. Grep and tools come later; you need to know what normal looks like."
+  },
+  {
+    "title": "Look up any field you don't know",
+    "cmd": "kubectl explain pod.spec.hostPID\nkubectl explain pod.spec.containers.securityContext.privileged",
+    "see": "A short description of the field and its type.",
+    "why": "Testers use this constantly; nobody memorises every field."
+  },
+  {
+    "title": "Compare with a hardened pod: CoreDNS",
+    "cmd": "kubectl -n kube-system get pod -l k8s-app=kube-dns -o jsonpath='{.items[0].spec.containers[0].securityContext}{\"\\n\"}'",
+    "see": "`allowPrivilegeEscalation: false`, `drop: [ALL]` (adds back only `NET_BIND_SERVICE`), `readOnlyRootFilesystem: true`.",
+    "why": "This is what “good” looks like."
+  },
+  {
+    "title": "The second dangerous pod: health-check",
+    "cmd": "kubectl get pod -l app=health-check -o yaml | grep -n -A3 -E 'privileged|hostPath'",
+    "see": "`privileged: true` and a hostPath to `/run/containerd/containerd.sock`.",
+    "why": "That socket controls every container on the node."
+  },
+  {
+    "title": "Prove that “missing” means “default”",
+    "cmd": "kubectl exec deploy/build-code-deployment -- id\nkubectl exec deploy/kubernetes-goat-home-deployment -- id",
+    "see": "`uid=0(root)` for both, although neither YAML says root.",
+    "why": "Always verify live; the YAML only shows what was set."
+  },
+  {
+    "title": "Survey all pods at once",
+    "cmd": "kubectl get pods -A -o custom-columns='NAMESPACE:.metadata.namespace,POD:.metadata.name,PRIVILEGED:.spec.containers[*].securityContext.privileged,HOST_PID:.spec.hostPID,HOST_NET:.spec.hostNetwork,RUN_AS_USER:.spec.containers[*].securityContext.runAsUser'",
+    "see": "`true` under PRIVILEGED or HOST_PID marks the dangerous pods. `<none>` means not set.",
+    "why": "The quick method, now that you understand the fields."
+  },
+  {
+    "title": "Ask Kubernetes' built-in checker (changes nothing)",
+    "cmd": "kubectl label --dry-run=server --overwrite ns default pod-security.kubernetes.io/enforce=restricted",
+    "see": "Warning lines list each pod that would fail “restricted”, and why.",
+    "why": "If your lab has a Gatekeeper “owner label” rule you'll also see a final `denied` error; ignore it."
+  }
+]

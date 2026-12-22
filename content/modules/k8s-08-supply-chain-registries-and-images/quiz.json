@@ -1,0 +1,35 @@
+[
+  {
+    "question": "Why pin images by digest in production?",
+    "options": [
+      "Digests are verified signatures, so images are trusted",
+      "Digests skip the registry check, so pods start faster",
+      "A digest names exact content; a tag can be moved",
+      "Kubernetes rejects mutable tags in production namespaces"
+    ],
+    "answer": 2,
+    "explanation": "Whoever can push a new `:latest` changes what you run. A digest proves content, not who built it; signing is a separate step."
+  },
+  {
+    "question": "Where does `ENV API_KEY=...` from a Dockerfile end up?",
+    "options": [
+      "Nowhere: ENV values are dropped once the build ends",
+      "Only in the build host's layer cache, not the pushed image",
+      "In a Kubernetes Secret created when the pod starts",
+      "In the image config, which anyone who can pull can read"
+    ],
+    "answer": 3,
+    "explanation": "`ENV` is saved in the image config; `docker inspect` or the registry API shows it."
+  },
+  {
+    "question": "A Critical CVE is in a package the app never loads. How do you report it?",
+    "options": [
+      "Omit it: a package that never loads cannot be exploited",
+      "Report it with context on reachability, and keep the fix",
+      "Report it as Critical and urgent, exactly as the scanner says",
+      "Rate it Info and drop the fix, since it is unreachable"
+    ],
+    "answer": 1,
+    "explanation": "Severity and real-world risk are different; say both. The package can still be loaded later or used by an attacker already inside, so the fix stays."
+  }
+]

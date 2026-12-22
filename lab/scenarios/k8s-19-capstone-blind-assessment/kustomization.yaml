@@ -1,0 +1,8 @@
+# Capstone (blind assessment): the "Acme payments" tenant. Planted issues are listed only in the module's
+# debrief.mdx. The payments-api Deployment is applied by seed.sh after its image is pushed to the lab registry.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespaces.yaml
+  - rbac.yaml
+  - workloads.yaml

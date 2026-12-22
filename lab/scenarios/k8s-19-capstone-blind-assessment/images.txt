@@ -1,0 +1,2 @@
+docker.io/library/alpine:3.23
+gcr.io/go-containerregistry/crane:v0.22.1

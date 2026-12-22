@@ -1,0 +1,25 @@
+[
+  {
+    "title": "kubescape on the Goat namespaces",
+    "cmd": "kubescape scan framework nsa --include-namespaces default,big-monolith,secure-middleware",
+    "see": "A table of controls with failed resources and a compliance score, then a `Scan coverage score: 83% (24/26 controls evaluated)` warning: the CLI cannot ask a cloud provider about a kind cluster, and C-0069/C-0070 (kubelet settings) need the Kubescape operator. Note what a tool did **not** check as well as what it failed.",
+    "why": "Read each failed control and find the matching thing you saw by hand."
+  },
+  {
+    "title": "trivy on the same namespaces",
+    "cmd": "trivy k8s --include-namespaces default,big-monolith,secure-middleware --disable-node-collector --scanners misconfig,secret --report summary",
+    "see": "`Summary Report for kind-seclab`, then one row per workload with misconfiguration counts by severity, for example `default │ Deployment/system-monitor-deployment │ H 6 │ M 6 │ L 9`. No Critical, many High: check each one before it goes in the report.",
+    "why": "`--report all` gives the detail of each check."
+  },
+  {
+    "title": "kube-bench (CIS on the node)",
+    "cmd": "kubectl apply -f lab/tools/kube-bench-job.yaml\nkubectl wait --for=condition=complete job/kube-bench --timeout=180s\nkubectl logs job/kube-bench > kube-bench.txt\ngrep -A5 '== Summary total ==' kube-bench.txt\nkubectl delete job kube-bench",
+    "see": "`== Summary total ==` with `66 checks PASS`, `10 checks FAIL`, `55 checks WARN` (counts vary slightly by version). Sections 1–5 of the CIS profile: control plane, etcd, control plane configuration, worker node, policies.",
+    "why": "On client clusters the platform team often runs kube-bench and sends you the output."
+  },
+  {
+    "title": "Fill in the comparison table below",
+    "see": "Mark which tool reported each issue you found by hand in Lessons 2–8.",
+    "why": "This shows where you, not a tool, add the value."
+  }
+]

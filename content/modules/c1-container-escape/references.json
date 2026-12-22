@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "incident",
+    "title": "TeamTNT (threat group profile)",
+    "url": "https://attack.mitre.org/groups/G0139/",
+    "publisher": "MITRE ATT&CK",
+    "supports": "TeamTNT scanned for open Docker APIs and ran privileged containers to mine cryptocurrency and steal credentials."
+  },
+  {
+    "kind": "incident",
+    "title": "CVE-2019-5736: runc container breakout",
+    "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-5736",
+    "publisher": "NIST NVD",
+    "supports": "A runtime bug that let a container overwrite runc on the host.",
+    "year": 2019
+  },
+  {
+    "kind": "incident",
+    "title": "CVE-2024-21626 “Leaky Vessels”: runc file-descriptor leak",
+    "url": "https://github.com/opencontainers/runc/security/advisories/GHSA-xr7r-f8xq-vfvv",
+    "publisher": "runc maintainers",
+    "supports": "A second runtime escape, through a leaked host file descriptor.",
+    "year": 2024
+  },
+  {
+    "kind": "incident",
+    "title": "CVE-2022-0847 “Dirty Pipe”",
+    "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-0847",
+    "publisher": "NIST NVD",
+    "supports": "A kernel bug every container on the host shares.",
+    "year": 2022
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K01:2025 Insecure Workload Configurations",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K01-Insecure-Workload-Configurations.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Privileged containers and host mounts are workload misconfigurations.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "MITRE ATT&CK T1611: Escape to Host",
+    "url": "https://attack.mitre.org/techniques/T1611/",
+    "publisher": "MITRE",
+    "supports": "The technique this lab practises."
+  },
+  {
+    "kind": "guide",
+    "title": "capabilities(7)",
+    "url": "https://man7.org/linux/man-pages/man7/capabilities.7.html",
+    "publisher": "Linux man-pages",
+    "supports": "What each capability allows; the full set is 41 on current kernels."
+  },
+  {
+    "kind": "guide",
+    "title": "docker run: runtime privilege and Linux capabilities",
+    "url": "https://docs.docker.com/engine/containers/run/#runtime-privilege-and-linux-capabilities",
+    "publisher": "Docker",
+    "supports": "What --privileged and --cap-add change."
+  }
+]

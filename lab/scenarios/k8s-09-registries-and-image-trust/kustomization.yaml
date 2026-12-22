@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Registry trust lab. seed.sh creates the licence Secret, builds and pushes reg/storefront:latest with the
+# Job in build-job.yaml (templated with the node's CPU architecture), then restarts the storefront.
+resources:
+  - namespaces.yaml
+  - storefront.yaml
+  - ci-runner.yaml

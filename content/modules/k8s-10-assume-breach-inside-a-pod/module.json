@@ -1,0 +1,21 @@
+{
+  "title": "Assume breach: inside a pod",
+  "track": "kubernetes",
+  "order": 11,
+  "summary": "Start from “the attacker has a shell in the app's pod” and find out what that pod's identity allows.",
+  "difficulty": "Intermediate",
+  "minutes": 60,
+  "tags": [
+    "Penetration test",
+    "OWASP K02:2025",
+    "OWASP K09:2025"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Pretend the web app in hunger-check was hacked. From inside the pod, use its ServiceAccount token against the API server. Submit the decoded vault API key the token lets you read.",
+    "verify": "flag",
+    "flagSha256": "24169fc72503e2dfed0f90ab792b8cd32045bb927f154dfad620423e0924b466",
+    "flagHint": "the decoded vault API key the stolen token can read",
+    "isolation": "standard"
+  }
+}

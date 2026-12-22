@@ -1,0 +1,46 @@
+[
+  {
+    "question": "The YAML has no `runAsUser` and no `runAsNonRoot`. Which user runs the container?",
+    "options": [
+      "UID 65534 (nobody), Kubernetes' safe default",
+      "A random high UID that Kubernetes assigns to it",
+      "The kubelet's own user account on the node",
+      "The image's default user, which is often root"
+    ],
+    "answer": 3,
+    "explanation": "Missing means default: plain Kubernetes picks no user, so the image's USER applies, and that is frequently root. (Random UIDs are an OpenShift feature, not Kubernetes.)"
+  },
+  {
+    "question": "A pod mounts hostPath `/`. What does it get?",
+    "options": [
+      "A read-only view of the node's disk by default",
+      "The node's whole disk, writable by default",
+      "Its own container's root filesystem only",
+      "Nothing until someone execs into the pod"
+    ],
+    "answer": 1,
+    "explanation": "`/` is the root of the node's disk: credentials, configs, other pods' data. A hostPath mount is read-write unless `readOnly: true` is set."
+  },
+  {
+    "question": "Which Pod Security level is the strictest?",
+    "options": [
+      "restricted, which also requires non-root users",
+      "baseline, which blocks known privilege escalations",
+      "privileged, which controls who may run privileged pods",
+      "default, which applies whenever no namespace label is set"
+    ],
+    "answer": 0,
+    "explanation": "restricted > baseline > privileged (which means “no restrictions”). There is no level called “default”; an unlabelled namespace effectively gets privileged."
+  },
+  {
+    "question": "A database container lacks `readOnlyRootFilesystem`. Typical rating?",
+    "options": [
+      "Critical: a writable root filesystem means node root",
+      "High: an attacker could then rewrite the database files",
+      "Low: it only matters once an attacker runs code there",
+      "Not a finding: a database must write to its disk"
+    ],
+    "answer": 2,
+    "explanation": "It does not let anyone in; it only makes life easier for someone who already runs code there. Database files belong on their own volume, so the root can still be read-only."
+  }
+]

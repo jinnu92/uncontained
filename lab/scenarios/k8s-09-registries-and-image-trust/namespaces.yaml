@@ -1,0 +1,15 @@
+# reg-shop: the production storefront. Restricted Pod Security is enforced, and it does not help here.
+# reg-ci:   the build pipeline's namespace. In the lab it stands for "anything that can reach the registry".
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: reg-shop
+  labels:
+    owner: training
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: reg-ci
+  labels: { owner: training }

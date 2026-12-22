@@ -1,0 +1,60 @@
+<Callout type="note" title="Phase 1 · Understand">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. Point kubectl at the lab, and only the lab
+2. Nodes: the servers
+3. Namespaces: the departments
+4. Everything that is running
+5. Workloads and one-off tasks
+6. What is exposed: the attack surface
+7. Open the Goat home page (local only)
+
+<Callout type="incident" title="Exposure is step one">
+
+In 2022 the Shadowserver Foundation found about 380,000 Kubernetes API servers that answered its scans from the internet; OWASP's 2025 Top 10 puts the figure at well over a million. Being reachable is not the same as being open, but every one of them is attack surface. Mapping what exists and what is reachable is always the first job.
+
+</Callout>
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>How many nodes are there, and what is their role?</summary>
+
+One node, role `control-plane`. In the lab it is both manager and worker; in production these are separate machines.
+
+</details>
+
+<details>
+<summary>Group the namespaces into system, Goat, and other labs.</summary>
+
+System: `kube-system`, `kube-public`, `kube-node-lease`, `default`, `local-path-storage`. Goat: `big-monolith`, `secure-middleware` and also `default`. Other: anything your lab added (for example `gatekeeper-system`).
+
+</details>
+
+<details>
+<summary>Which pod has two containers, and why does a tester care?</summary>
+
+`internal-proxy` (`2/2`). Containers in one pod share the network, so one can reach the other's localhost-only ports; sidecars often hold credentials.
+
+</details>
+
+<details>
+<summary>Which Services are NodePort, and why is that a finding in production?</summary>
+
+`internal-proxy-info-app-service` on 30003 (plus any your lab added). It opens a port on every node and bypasses the ingress: no TLS, no authentication layer, no access logs.
+
+</details>
+
+<details>
+<summary>Which pods are Jobs, and why are Jobs interesting?</summary>
+
+`batch-check-job` and `hidden-in-layers`. Jobs often get Secrets and powerful service accounts, run unscanned images and are forgotten; attackers also create Jobs to run code.
+
+</details>

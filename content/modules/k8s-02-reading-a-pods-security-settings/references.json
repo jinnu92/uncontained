@@ -1,0 +1,48 @@
+[
+  {
+    "kind": "incident",
+    "title": "Graboid: first-ever cryptojacking worm found in images on Docker Hub",
+    "url": "https://unit42.paloaltonetworks.com/graboid-first-ever-cryptojacking-worm-found-in-images-on-docker-hub/",
+    "publisher": "Palo Alto Networks Unit 42",
+    "supports": "More than 2,000 unsecured Docker hosts.",
+    "year": 2019
+  },
+  {
+    "kind": "guide",
+    "title": "Pod Security Standards",
+    "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
+    "publisher": "Kubernetes",
+    "supports": "privileged, baseline and restricted levels."
+  },
+  {
+    "kind": "guide",
+    "title": "Pod Security Admission",
+    "url": "https://kubernetes.io/docs/concepts/security/pod-security-admission/",
+    "publisher": "Kubernetes",
+    "supports": "Namespace labels and the dry-run check used in the lab."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K01:2025 Insecure Workload Configurations",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K01-Insecure-Workload-Configurations.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Workload settings reviewed in this module.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K04:2025 Lack of Cluster Level Policy Enforcement",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K04-Lack-Of-Cluster-Level-Policy-Enforcement.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Pod Security Admission and policy engines enforce these settings cluster-wide.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "Kubernetes Hardening Guide v1.2",
+    "url": "https://media.defense.gov/2022/Aug/29/2003066362/1/1/0/CTR_KUBERNETES_HARDENING_GUIDANCE_1.2_20220829.PDF",
+    "publisher": "NSA & CISA",
+    "supports": "Pod security, network separation, authentication and logging guidance.",
+    "year": 2022
+  }
+]

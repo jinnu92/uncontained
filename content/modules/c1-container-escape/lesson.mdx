@@ -1,0 +1,94 @@
+## A container is a process, not a VM
+
+A virtual machine has its own kernel. A container does not: it is an ordinary Linux process on the host,
+started with a few kernel features that change what it can **see** and **do**:
+
+- **Namespaces** change what it sees: its own process list, network, hostname, mounts and users.
+- **cgroups** limit what it uses: CPU, memory, number of processes.
+- **Capabilities, seccomp and AppArmor/SELinux** limit what it may ask the kernel to do.
+
+All containers on a host share **one kernel**. Those walls are the whole security boundary. Remove them
+and "root in the container" becomes "root on the host".
+
+<Callout type="tip" title="Flats in one building">
+Containers are flats in one building: separate doors and locks, but the same foundations, plumbing and
+electricity. A VM is a separate house. `--privileged` is handing a tenant the master key and the fuse box.
+</Callout>
+
+## What `--privileged` actually switches off
+
+| Protection | Normal container | `--privileged` |
+|---|---|---|
+| Linux capabilities | about 14 safe ones | **all 41**, including `CAP_SYS_ADMIN` |
+| Devices under `/dev` | a minimal set | **every host device**, including disks |
+| Seccomp syscall filter | Docker default profile | **disabled** |
+| AppArmor / SELinux profile | `docker-default` | **disabled** |
+| `/sys`, `/proc` | partly read-only | **writable** |
+
+With all of that, a single `mount` command gives the container the host's disk.
+
+## The usual escape paths
+
+1. **Privileged + host disk:** `mount /dev/<disk> /mnt` then read or write anything on the host.
+2. **Host path mounts:** `-v /:/host` or Kubernetes `hostPath: /`. No privilege needed: the host is already mounted.
+3. **Container runtime socket:** `-v /var/run/docker.sock:/var/run/docker.sock`. Whoever can talk to it can start a new privileged container.
+4. **Host namespaces:** `--pid=host`, `--net=host` (Kubernetes `hostPID`, `hostNetwork`) let the container see and talk to host processes and services.
+5. **Runtime bugs:** the container runtime that starts containers, for example runc CVE-2019-5736 (overwrite runc on the host) and CVE-2024-21626 "Leaky Vessels" (a leaked host file descriptor).
+6. **Kernel bugs:** the kernel every container shares, for example CVE-2022-0185 and Dirty Pipe (CVE-2022-0847). Seccomp blocks some of these; patching the node is the real fix.
+
+<Callout type="incident" title="Cryptojacking through open Docker APIs">
+Campaigns such as TeamTNT (2020–2021) scanned the internet for Docker APIs left open, then ran
+containers with `--privileged` and the host's root filesystem mounted, and used them to install miners and
+steal cloud credentials on the host itself.
+</Callout>
+
+## How an assessor checks for it
+
+From the host or the orchestrator:
+
+```bash title="Look for dangerous settings"
+docker inspect --format '{{.Name}} privileged={{.HostConfig.Privileged}} pid={{.HostConfig.PidMode}}' $(docker ps -q)
+docker inspect --format '{{.Name}} {{range .Mounts}}{{.Source}}->{{.Destination}} {{end}}' $(docker ps -q)
+```
+
+From inside a container (what an attacker would do):
+
+```bash title="Am I privileged?"
+grep CapEff /proc/self/status     # 000001ffffffffff = every capability
+ls /dev                           # host disks visible (sda, vda, nvme0n1)?
+mount | grep -E ' / |docker.sock' # interesting mounts?
+```
+
+## Vulnerable vs hardened
+
+<Compare>
+
+```yaml title="docker-compose.yml"
+services:
+  monitor:
+    image: example/monitor:latest
+    privileged: true
+    pid: host
+    volumes:
+      - /:/host
+      - /var/run/docker.sock:/var/run/docker.sock
+```
+
+```yaml title="docker-compose.yml"
+services:
+  monitor:
+    image: example/monitor@sha256:...   # pinned
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - /var/log/app:/logs:ro           # only what it needs
+```
+
+</Compare>
+
+<Callout type="warn">
+Monitoring and security agents often *do* need host access. That is a business decision: record it, limit
+it to one namespace or node pool, and never give the same access to an application container.
+</Callout>

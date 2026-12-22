@@ -1,0 +1,57 @@
+[
+  {
+    "question": "In Kubernetes, what seccomp profile does a pod get if nobody sets one?",
+    "options": [
+      "Unconfined, unless the pod or the kubelet's default sets one",
+      "RuntimeDefault, which every pod has received since 1.27",
+      "The Docker default profile, as containerd ships the same rules",
+      "The Pod Security baseline profile, enforced in every namespace"
+    ],
+    "answer": 0,
+    "explanation": "Kubernetes leaves seccomp off unless the pod sets RuntimeDefault or the kubelet's seccompDefault option is enabled. That option went GA in 1.27 but is still off by default, so check for it in every assessment."
+  },
+  {
+    "question": "`grep Seccomp /proc/1/status` prints `Seccomp: 0`. What does that mean?",
+    "options": [
+      "Filtering is on, using the container runtime's default profile",
+      "Strict mode: only read, write, exit and sigreturn are allowed",
+      "Seccomp is off: no syscall filter applies to this process",
+      "The node kernel was built without seccomp, so none can apply"
+    ],
+    "answer": 2,
+    "explanation": "0 = disabled, 1 = strict, 2 = filter mode (normal for a profile). On a kernel without seccomp support the Seccomp line does not appear at all."
+  },
+  {
+    "question": "What is the best starting point for a web app's capabilities?",
+    "options": [
+      "Keep Docker's default set, as it already drops the risky ones",
+      "Add SYS_ADMIN up front so the app never fails on rare calls",
+      "Drop NET_RAW and keep the rest of Docker's default capabilities",
+      "Drop ALL, then add back only what the app proves it needs"
+    ],
+    "answer": 3,
+    "explanation": "Start from nothing and add back what is needed. Docker's default set still holds about 14 capabilities that most apps never use, and removing NET_RAW alone leaves the rest."
+  },
+  {
+    "question": "What does no-new-privileges (allowPrivilegeEscalation: false) prevent?",
+    "options": [
+      "Starting as root: the container must run with a non-zero UID",
+      "Gaining privileges through setuid programs such as sudo or su",
+      "Adding capabilities to the container with --cap-add at start-up",
+      "Writing to the root filesystem once the process has started"
+    ],
+    "answer": 1,
+    "explanation": "It stops a process from gaining privileges it didn't start with. Running as non-root is runAsNonRoot, and a read-only root filesystem is readOnlyRootFilesystem: separate settings."
+  },
+  {
+    "question": "Why is CAP_SYS_ADMIN a red flag in a finding?",
+    "options": [
+      "It lets the process change the hostname, which can break DNS",
+      "It disables audit logging, so attacker actions go unrecorded",
+      "It allows mounts and many namespace tricks: close to privileged",
+      "Most web servers need it to bind ports below 1024, so it is expected"
+    ],
+    "answer": 2,
+    "explanation": "SYS_ADMIN covers so much (mounts, namespace operations and more) that it is close to privileged in practice. Binding low ports needs only NET_BIND_SERVICE."
+  }
+]

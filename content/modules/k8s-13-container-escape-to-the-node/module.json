@@ -1,0 +1,21 @@
+{
+  "title": "Container escape to the node",
+  "track": "kubernetes",
+  "order": 14,
+  "summary": "See why privileged pods and host mounts are rated so high: one weak pod becomes control of the whole server and every pod on it.",
+  "difficulty": "Intermediate",
+  "minutes": 45,
+  "tags": [
+    "Penetration test",
+    "OWASP K01:2025",
+    "OWASP K07:2025"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Escape from a privileged pod to the node it runs on. Submit the vault key you find in that pod's environment on the way.",
+    "verify": "flag",
+    "flagSha256": "d3823a93ffe7b39840d6538b0618f6f63a22a6c8488495510bb50cc9e9a29df8",
+    "flagHint": "the vault key in system-monitor's environment",
+    "isolation": "standard"
+  }
+}

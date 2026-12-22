@@ -1,0 +1,46 @@
+[
+  {
+    "question": "A Role has `resources: [\"*\"]` and `verbs: [get, list]`. Can it read Secrets?",
+    "options": [
+      "No: Secrets must always be named explicitly in a rule",
+      "Partly: list shows Secret names but never their values",
+      "Only if it is a ClusterRole bound cluster-wide",
+      "Yes: * covers secrets, and get returns their values"
+    ],
+    "answer": 3,
+    "explanation": "Wildcards include Secrets, and both `get` and `list` return their values (list returns whole objects, data included). A Role works within its namespace."
+  },
+  {
+    "question": "Difference between RoleBinding and ClusterRoleBinding?",
+    "options": [
+      "Scope: one namespace versus the whole cluster",
+      "Subjects: users versus groups and ServiceAccounts",
+      "Roles: a RoleBinding can't reference a ClusterRole",
+      "Access: read-only versus read and write permissions"
+    ],
+    "answer": 0,
+    "explanation": "The binding decides the scope, not the role's name: a RoleBinding may reference a ClusterRole and still grants it only in its own namespace."
+  },
+  {
+    "question": "Which permission lets you run commands inside pods?",
+    "options": [
+      "get on pods, which includes the exec subresource",
+      "create on pods/portforward, to open a shell session",
+      "create on pods/exec, a separate subresource",
+      "get on pods/log, which streams the container's console"
+    ],
+    "answer": 2,
+    "explanation": "`pods/exec` is a subresource that `get` on pods does not cover; `create` on it is a shell in every pod in scope. Port-forwarding reaches ports, not a shell."
+  },
+  {
+    "question": "Why might `kubectl auth can-i --as=...` fail for a read-only auditor?",
+    "options": [
+      "It only works for users bound to cluster-admin",
+      "It needs impersonate permission on that identity",
+      "It writes a test binding, so it needs write access",
+      "It needs a client certificate for the target identity"
+    ],
+    "answer": 1,
+    "explanation": "Checking as someone else is impersonation and needs the `impersonate` verb; `can-i` itself changes nothing. Without it, review the Role/Binding YAML instead."
+  }
+]

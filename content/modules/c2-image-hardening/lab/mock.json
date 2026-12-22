@@ -1,0 +1,104 @@
+{
+  "hostname": "lab",
+  "prompt": "learner@lab:~$ ",
+  "boot": [
+    "[lab] preparing image shop/api:1.4 and shop/api:1.4-distroless",
+    "[lab] host shell ready (mock mode)"
+  ],
+  "hints": [
+    "Every build step leaves a layer. `docker history` lists them: look for a file that was added and later removed.",
+    "A later `rm` only hides a file. Export the whole image as an archive with `docker save <image> -o api.tar` and look inside.",
+    "Unpack it: `mkdir img && tar -xf api.tar -C img`. Each layer is its own tar file under img/blobs/sha256/.",
+    "Exact command: for l in img/blobs/sha256/*; do tar -tf \"$l\" 2>/dev/null | grep -q '^app/.env$' && tar -xOf \"$l\" app/.env; done"
+  ],
+  "commands": [
+    {
+      "cmd": [
+        "docker images",
+        "docker image ls"
+      ],
+      "out": "REPOSITORY   TAG               IMAGE ID       CREATED       SIZE\nshop/api     1.4               7c1d0e5a9b2f   2 days ago    1.12GB\nshop/api     1.4-distroless    e44b9a01c3d7   2 days ago    182MB"
+    },
+    {
+      "cmd": [
+        "docker history shop/api:1.4",
+        "docker history --no-trunc shop/api:1.4"
+      ],
+      "out": "IMAGE          CREATED BY                                                   SIZE\n7c1d0e5a9b2f   CMD [\"node\" \"dist/server.js\"]                               0B\n<missing>      RUN /bin/sh -c npm ci && npm run build && rm /app/.env       214MB\n<missing>      COPY .env /app/.env                                          182B\n<missing>      COPY . .                                                     3.1MB\n<missing>      WORKDIR /app                                                 0B\n<missing>      /bin/sh -c #(nop)  FROM node:20                              905MB\n\nA layer added /app/.env (182 bytes); a later layer deleted it."
+    },
+    {
+      "cmd": [
+        "docker run --rm shop/api:1.4 cat /app/.env"
+      ],
+      "out": "cat: /app/.env: No such file or directory\n\nGone from the running container... but is it gone from the image?"
+    },
+    {
+      "cmd": [
+        "docker run --rm shop/api:1.4 id",
+        "docker inspect --format '{{.Config.User}}' shop/api:1.4",
+        "docker inspect shop/api:1.4 --format '{{.Config.User}}'"
+      ],
+      "out": "uid=0(root) gid=0(root) groups=0(root)\n\nNo USER in the Dockerfile: the app runs as root."
+    },
+    {
+      "cmd": [
+        "docker save shop/api:1.4 -o api.tar",
+        "docker save -o api.tar shop/api:1.4"
+      ],
+      "out": ""
+    },
+    {
+      "cmd": [
+        "mkdir img && tar -xf api.tar -C img",
+        "mkdir img; tar -xf api.tar -C img",
+        "mkdir -p img && tar -xf api.tar -C img"
+      ],
+      "out": ""
+    },
+    {
+      "cmd": [
+        "ls img",
+        "ls img/blobs/sha256"
+      ],
+      "out": "blobs  index.json  manifest.json  oci-layout\n\nimg/blobs/sha256/ holds one tar file per layer."
+    },
+    {
+      "cmd": [
+        "for l in img/blobs/sha256/*; do tar -tf \"$l\" 2>/dev/null | grep -q '^app/.env$' && tar -xOf \"$l\" app/.env; done",
+        "for l in img/blobs/sha256/*; do tar -tf $l 2>/dev/null | grep -q '^app/.env$' && tar -xOf $l app/.env; done"
+      ],
+      "out": "NODE_ENV=production\nDB_URL=postgres://api@db:5432/shop\nAPI_TOKEN=CSL{deleted-is-not-gone}\n\nRecovered from the layer that the later rm only hid. Submit the API_TOKEN value."
+    },
+    {
+      "cmd": [
+        "trivy image shop/api:1.4"
+      ],
+      "out": "shop/api:1.4 (debian 12.5)\nTotal: 412 (UNKNOWN: 3, LOW: 251, MEDIUM: 118, HIGH: 34, CRITICAL: 6)\n\napp/.env (secrets)\nTotal: 1 (HIGH: 1)\nHIGH: Generic API token  (layer: COPY .env /app/.env)\n\nScanners read every layer, including ones later 'deleted'."
+    },
+    {
+      "cmd": [
+        "trivy image shop/api:1.4-distroless"
+      ],
+      "out": "shop/api:1.4-distroless (debian 12.5)\nTotal: 14 (UNKNOWN: 0, LOW: 9, MEDIUM: 4, HIGH: 1, CRITICAL: 0)\n\nSame app, about 30 times fewer findings: most CVEs came from packages the app never used."
+    },
+    {
+      "cmd": [
+        "docker run --rm -it shop/api:1.4-distroless sh",
+        "docker run --rm shop/api:1.4-distroless sh"
+      ],
+      "out": "docker: Error response from daemon: failed to create task: exec: \"sh\": executable file not found in $PATH\n\nNo shell in a distroless image: an attacker with code execution has no sh, curl or apt to work with."
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{.Config.User}}' shop/api:1.4-distroless"
+      ],
+      "out": "65532\n\nThe :nonroot distroless variant runs as UID 65532."
+    },
+    {
+      "cmd": [
+        "docker run --rm shop/api:1.4-distroless id"
+      ],
+      "out": "docker: Error response from daemon: failed to create task: exec: \"id\": executable file not found in $PATH\n\nNo `id` either: distroless has no shell or coreutils. Ask the image's configuration instead: docker inspect --format '{{.Config.User}}' shop/api:1.4-distroless"
+    }
+  ]
+}

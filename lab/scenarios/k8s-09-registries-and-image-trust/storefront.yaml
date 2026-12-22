@@ -1,0 +1,25 @@
+# The storefront runs a mutable tag (:latest) and pulls it again on every start (imagePullPolicy: Always).
+# Its licence key is mounted from a Secret and never printed. The pod itself is well hardened.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: storefront, namespace: reg-shop, labels: { app: storefront } }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }   # one pod at a time, so `kubectl logs deploy/storefront` reads the new one
+  selector: { matchLabels: { app: storefront } }
+  template:
+    metadata: { labels: { app: storefront } }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 5
+      securityContext: { runAsNonRoot: true, runAsUser: 65534, runAsGroup: 65534, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: storefront
+          image: localhost:5000/reg/storefront:latest
+          imagePullPolicy: Always
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+          resources: { requests: { cpu: 5m, memory: 8Mi }, limits: { memory: 32Mi } }
+          volumeMounts: [{ name: licence, mountPath: /etc/storefront, readOnly: true }]
+      volumes:
+        - name: licence
+          secret: { secretName: storefront-licence, defaultMode: 0444 }

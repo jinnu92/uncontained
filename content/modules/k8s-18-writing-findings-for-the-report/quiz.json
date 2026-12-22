@@ -1,0 +1,35 @@
+[
+  {
+    "question": "Best finding title?",
+    "options": [
+      "Kubescape control C-0057 failed for the system-monitor workload",
+      "Critical security misconfiguration found in the cluster setup",
+      "Privileged pod with host filesystem mounted (system-monitor)",
+      "Harden system-monitor: drop privileged and the hostPath"
+    ],
+    "answer": 2,
+    "explanation": "Problem + where, readable without opening the finding. A tool ID needs a lookup, a vague title says nothing, and the fix belongs in the remediation section."
+  },
+  {
+    "question": "How do you show a stolen secret as evidence?",
+    "options": [
+      "In full, so the client can confirm it is real and rotate it",
+      "Masked: the first few characters and where you found it",
+      "Left out, describing the access instead to avoid spreading it",
+      "As a screenshot only, since images are harder to copy from"
+    ],
+    "answer": 1,
+    "explanation": "Prove access without spreading the secret. Leaving it out makes the claim hard to verify, and a screenshot of the full value still spreads it."
+  },
+  {
+    "question": "Three Medium findings combine into full cluster compromise. What do you do?",
+    "options": [
+      "Keep all three Medium, since each was rated on its own merits",
+      "Report only the first link, since fixing it breaks the chain",
+      "Average them and add one level for the combined effect",
+      "Add the chain as its own finding, rated higher than each"
+    ],
+    "answer": 3,
+    "explanation": "Keep the three findings and add the chain, rated on its combined impact. Clients fix what you make visible, and fixing one link may leave another route open."
+  }
+]

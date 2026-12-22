@@ -1,0 +1,57 @@
+[
+  {
+    "question": "To save time, the client e-mails you a kubeconfig with a `cluster-admin` client certificate valid for a year. What do you do?",
+    "options": [
+      "Use it, but run only read-only commands, since your own care keeps production safe",
+      "Start with it and ask for a narrower identity at the end, so the test starts on time",
+      "Decline it, ask for a read-only auditor with a short-lived token, note the handover",
+      "Ask them to resend it in an encrypted archive, since e-mail was the only real problem"
+    ],
+    "answer": 2,
+    "explanation": "As cluster-admin, “I could read X” proves nothing, and one wrong command can break production. The Kubernetes API cannot revoke client certificates (OWASP K09), so encrypting the e-mail fixes the channel but not the year-long admin certificate. Ask for a limited, short-lived identity before you start."
+  },
+  {
+    "question": "During the review you find a pod named `kube-controller` in `kube-system`, privileged, running an image from an unknown Docker Hub account. Nobody on your team created it. What next?",
+    "options": [
+      "Delete the pod at once so it cannot do more harm, then describe it in the report",
+      "Exec into it to capture the attacker's tools before they vanish, then tell the client",
+      "Record it as a Critical finding and keep testing; the report goes out next week",
+      "Stop work in that area and call the RoE contact with the evidence you have now"
+    ],
+    "answer": 3,
+    "explanation": "Signs of a real attacker are a stop condition. Deleting or exec-ing changes evidence the client's incident responders need, and waiting for the report gives the attacker more time."
+  },
+  {
+    "question": "Your auditor identity gets `Forbidden` for Secrets and for `pods/exec`, as agreed. How does that appear in the report?",
+    "options": [
+      "As a stated limitation: what you could not test and why, next to the findings",
+      "Rate every unchecked namespace High, since you cannot show its Secrets are safe",
+      "Leave it out: the client chose the access level, so they already know about it",
+      "Borrow a client engineer's admin kubeconfig for an hour to finish those checks"
+    ],
+    "answer": 0,
+    "explanation": "Without a limitations section the client reads “no findings” as “no problems”. Name what was not checked (Secret values, in-container settings) so they can decide whether to extend the test. Rating what you did not see is guessing, and borrowing someone else's credentials is outside the RoE."
+  },
+  {
+    "question": "You open a new terminal to continue the test, run `kubectl get ns`, and see namespaces you have never seen, such as `prod-billing`. What is the most likely cause, and what do you do?",
+    "options": [
+      "The client added namespaces overnight; they share the cluster, so carry on testing",
+      "The new shell has no `KUBECONFIG`, so kubectl read `~/.kube/config`: stop and check",
+      "Your token expired and kubectl shows cached results; mint a new token and rerun it",
+      "The auditor role is too broad; ask the client to remove namespace list access from it"
+    ],
+    "answer": 1,
+    "explanation": "`KUBECONFIG` is set per shell. Without it, kubectl falls back to `~/.kube/config`, which can point at another cluster. A context gate at the start of every session, or `--kubeconfig` on every command, prevents testing the wrong cluster. An expired token gives `Unauthorized`, not other data."
+  },
+  {
+    "question": "A misconfigured Role lets your foothold read a Secret holding the production database password. What evidence goes in the report?",
+    "options": [
+      "The full password, so the client can quickly confirm that the credential is still real",
+      "A database login and one table name, so the client sees that the impact is real",
+      "Nothing: reading Secrets was outside the agreed access, so it is not reportable",
+      "The command, identity and time, and the Secret's name and key with value redacted"
+    ],
+    "answer": 3,
+    "explanation": "Prove you could read it without taking it: name, key, a redacted value, the identity and the time. Logging in to the database or copying data goes beyond proving the finding unless the RoE allows it. Leaving it out hides a real risk."
+  }
+]

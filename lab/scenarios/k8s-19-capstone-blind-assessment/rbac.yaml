@@ -1,0 +1,64 @@
+# The identity the client hands to the assessor: read-only, cluster-wide, no Secrets, no exec.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: acme-auditor, namespace: acme-assessment, labels: { owner: training } }
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: acme-auditor-read, labels: { owner: training } }
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, nodes, pods, services, endpoints, configmaps, serviceaccounts, persistentvolumeclaims, persistentvolumes, events, limitranges, resourcequotas]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [replicationcontrollers]
+    verbs: [get, list, watch]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, daemonsets, statefulsets, replicasets]
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies, ingresses]
+    verbs: [get, list, watch]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [roles, rolebindings, clusterroles, clusterrolebindings]
+    verbs: [get, list, watch]
+  - apiGroups: [admissionregistration.k8s.io]
+    resources: [validatingwebhookconfigurations, mutatingwebhookconfigurations, validatingadmissionpolicies, validatingadmissionpolicybindings]
+    verbs: [get, list, watch]
+  - apiGroups: [templates.gatekeeper.sh, constraints.gatekeeper.sh]
+    resources: ["*"]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: acme-auditor-read, labels: { owner: training } }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: acme-auditor-read }
+subjects:
+  - { kind: ServiceAccount, name: acme-auditor, namespace: acme-assessment }
+---
+# The application's identity. "It needed to read its ConfigMap and restart itself", so it got everything.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: payments-sa, namespace: acme-payments, labels: { owner: training } }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: payments-ops, namespace: acme-payments, labels: { owner: training } }
+rules:
+  - apiGroups: ["*"]
+    resources: ["*"]
+    verbs: ["*"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: payments-ops, namespace: acme-payments, labels: { owner: training } }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: payments-ops }
+subjects:
+  - { kind: ServiceAccount, name: payments-sa, namespace: acme-payments }

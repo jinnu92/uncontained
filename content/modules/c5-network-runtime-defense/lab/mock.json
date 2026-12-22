@@ -1,0 +1,90 @@
+{
+  "hostname": "lab",
+  "prompt": "learner@lab:~$ ",
+  "boot": [
+    "[lab] cluster ready: namespaces shop (frontend, api) and data (redis)",
+    "[lab] kubectl configured for the practice cluster (mock mode)"
+  ],
+  "hints": [
+    "Start with what protects the network today: list NetworkPolicies in all namespaces.",
+    "Test reachability from the public-facing pod with netcat (`nc -zv -w 3 <service> <port>`), via `kubectl -n shop exec deploy/frontend -- ...`. Redis is redis.data on 6379.",
+    "There is a prepared policy in the policies/ folder. Read it before applying it: what does it allow, and from where?",
+    "Exact command: kubectl apply -f policies/redis-lockdown.yaml  then re-test from frontend AND from api, and press Verify fix.",
+    "Bonus: did anyone notice your tests? kubectl -n falco logs ds/falco --tail 5"
+  ],
+  "fixMessage": "Fix verified: data/redis accepts traffic only from shop/api on port 6379.",
+  "commands": [
+    {
+      "cmd": [
+        "kubectl get pods -A",
+        "kubectl get pods -n shop -o wide"
+      ],
+      "out": "NAMESPACE  NAME                        READY  STATUS   IP\nshop       frontend-7d9c6b5f4-x2kq8    1/1    Running  10.244.1.12\nshop       api-6f8b7c9d5-p4lm2         1/1    Running  10.244.1.15\ndata       redis-0                     1/1    Running  10.244.2.7\nfalco      falco-8x7tq                 1/1    Running  172.18.0.2"
+    },
+    {
+      "cmd": [
+        "kubectl get networkpolicy -A",
+        "kubectl get netpol -A"
+      ],
+      "out": "No resources found\n\nNo policies: every pod can reach every other pod.",
+      "outFixed": "NAMESPACE   NAME                   POD-SELECTOR   AGE\ndata        default-deny-ingress   <none>         20s\ndata        allow-api-to-redis     app=redis      20s"
+    },
+    {
+      "cmd": [
+        "kubectl -n shop exec deploy/frontend -- nc -zv -w 3 redis.data 6379",
+        "kubectl -n shop exec deploy/frontend -- nc -zv redis.data 6379"
+      ],
+      "out": "redis.data (10.96.12.4:6379) open\n\nThe public-facing frontend can reach the database. If it is hacked, so is Redis.",
+      "outFixed": "nc: redis.data (10.96.12.4:6379): Operation timed out\ncommand terminated with exit code 1\n\nBlocked by default-deny."
+    },
+    {
+      "cmd": [
+        "kubectl -n shop exec deploy/api -- nc -zv -w 3 redis.data 6379",
+        "kubectl -n shop exec deploy/api -- nc -zv redis.data 6379"
+      ],
+      "out": "redis.data (10.96.12.4:6379) open",
+      "outFixed": "redis.data (10.96.12.4:6379) open\n\nStill works: the allow rule lets the API through. Retesting the allowed path matters as much as the blocked one."
+    },
+    {
+      "cmd": [
+        "kubectl -n shop exec deploy/frontend -- sh -c '(printf \"KEYS *\\r\\n\"; sleep 1) | nc redis.data 6379'"
+      ],
+      "out": "*2\r\n$8\r\nsessions\r\n$12\r\ncard-tokens\r\n\nNo password on Redis, and the frontend can list its keys.",
+      "outFixed": "(no response: connection timed out)"
+    },
+    {
+      "cmd": [
+        "cat policies/redis-lockdown.yaml"
+      ],
+      "out": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: { name: default-deny-ingress, namespace: data }\nspec:\n  podSelector: {}\n  policyTypes: [Ingress]\n---\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: { name: allow-api-to-redis, namespace: data }\nspec:\n  podSelector: { matchLabels: { app: redis } }\n  ingress:\n    - from:\n        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: shop } }\n          podSelector: { matchLabels: { app: api } }\n      ports: [{ port: 6379 }]"
+    },
+    {
+      "cmd": [
+        "kubectl apply -f policies/redis-lockdown.yaml"
+      ],
+      "out": "networkpolicy.networking.k8s.io/default-deny-ingress created\nnetworkpolicy.networking.k8s.io/allow-api-to-redis created\n\nNow re-test from frontend and from api.",
+      "outFixed": "networkpolicy.networking.k8s.io/default-deny-ingress unchanged\nnetworkpolicy.networking.k8s.io/allow-api-to-redis unchanged",
+      "fix": true
+    },
+    {
+      "cmd": [
+        "kubectl get ns --show-labels"
+      ],
+      "out": "NAME    STATUS  LABELS\ndata    Active  kubernetes.io/metadata.name=data\nfalco   Active  kubernetes.io/metadata.name=falco\nshop    Active  kubernetes.io/metadata.name=shop"
+    },
+    {
+      "cmd": [
+        "kubectl -n falco logs ds/falco --tail 5",
+        "kubectl logs -n falco ds/falco --tail 5",
+        "kubectl -n falco logs ds/falco"
+      ],
+      "out": "09:41:15 Warning Redis connection from unexpected pod (pod=frontend-7d9c6b5f4-x2kq8 ns=shop dst=10.96.14.20:6379 cmd=nc -zv -w 3 redis.data 6379)\n\nYour own test triggered an alert. In an assessment, ask whether anyone saw it. (A `kubectl exec` without -t does not trip Falco's 'terminal shell' rule: detections have gaps too.)"
+    },
+    {
+      "cmd": [
+        "cat rules/custom.yaml"
+      ],
+      "out": "- rule: redis from non-api pod\n  desc: A process outside the api pods connected to Redis\n  condition: >\n    evt.type = connect and evt.dir = < and fd.sport = 6379\n    and container.id != host\n    and not k8s.pod.label.app in (api)\n  output: Redis connection from unexpected pod (pod=%k8s.pod.name ns=%k8s.ns.name dst=%fd.sip:%fd.sport cmd=%proc.cmdline)\n  priority: WARNING\n\nThe connect event happens in the client's pod, so the rule checks the client (not app=api), not Redis's namespace."
+    }
+  ]
+}

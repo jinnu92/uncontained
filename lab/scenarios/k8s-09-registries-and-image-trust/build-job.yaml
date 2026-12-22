@@ -1,0 +1,49 @@
+# The "CI pipeline" that builds reg/storefront:latest without internet access: alpine's own files plus a
+# start script become one layer, crane pushes it, then sets the entrypoint and platform.
+# seed.sh replaces __ARCH__ with the node's architecture and applies this (it is not in the kustomization).
+apiVersion: batch/v1
+kind: Job
+metadata: { name: storefront-build, namespace: reg-ci, labels: { app: storefront-build } }
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      initContainers:
+        - name: rootfs
+          image: docker.io/library/alpine:3.23
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -ec
+            - |
+              mkdir -p /app
+              cat > /app/start.sh <<'EOF'
+              #!/bin/sh
+              trap 'exit 0' TERM INT
+              echo "storefront 1.4.2 starting"
+              if [ -r /etc/storefront/licence ]; then echo "licence: loaded (value not shown)"; else echo "licence: MISSING"; fi
+              echo "serving catalogue"
+              while true; do sleep 3600 & wait $!; done
+              EOF
+              chmod 755 /app/start.sh
+              tar -C / -cf /work/rootfs.tar app bin etc lib sbin usr var root home tmp
+          volumeMounts: [{ name: work, mountPath: /work }]
+        - name: push
+          image: gcr.io/go-containerregistry/crane:v0.22.1
+          imagePullPolicy: IfNotPresent
+          args: ["append", "--insecure", "-f", "/work/rootfs.tar", "-t", "registry.platform.svc.cluster.local:5000/reg/storefront:latest"]
+          volumeMounts: [{ name: work, mountPath: /work }]
+      containers:
+        - name: configure
+          image: gcr.io/go-containerregistry/crane:v0.22.1
+          imagePullPolicy: IfNotPresent
+          args: ["mutate", "--insecure", "registry.platform.svc.cluster.local:5000/reg/storefront:latest",
+                 "--set-platform", "linux/__ARCH__", "--entrypoint", "/app/start.sh",
+                 "--label", "org.opencontainers.image.version=1.4.2",
+                 "-t", "registry.platform.svc.cluster.local:5000/reg/storefront:latest"]
+      volumes:
+        - name: work
+          emptyDir: {}

@@ -1,0 +1,57 @@
+[
+  {
+    "question": "c3's `web` container has `SYS_ADMIN` and seccomp and AppArmor disabled. It serves a static nginx site and you found no way to run code in it. Which severity statement is best?",
+    "options": [
+      "Critical: SYS_ADMIN with seccomp off is a known escape path, so the settings alone justify the top rating",
+      "Informational: nothing was exploited during the test, so there is no demonstrated risk to report as a finding",
+      "Medium (High if internet-facing): host impact once code runs, but the test found no way in; say so",
+      "Low: the container only serves static files, so an attacker is unlikely ever to reach the risky settings"
+    ],
+    "answer": 2,
+    "explanation": "Severity is likelihood × impact with the preconditions written down. The settings make an escape much easier once code runs, so the impact is host-level and Low understates it; but the missing first step lowers likelihood, so Critical overstates it. Stating that precondition lets the client follow and challenge your reasoning."
+  },
+  {
+    "question": "Which evidence block would you put in the c4 finding (secrets in `payments/worker` image configuration)?",
+    "options": [
+      "The image digest, then `.Config.Env` from `docker inspect` piped through `sed` to show `****`, with date and host",
+      "The full `docker inspect` output, including the payment key, so the client can verify the exact value you saw",
+      "A screenshot of the Trivy summary with the number of secrets found, so the client sees the scanner's verdict",
+      "The sentence \"Secrets were found in the image configuration\", with the image name and tag in Affected"
+    ],
+    "answer": 0,
+    "explanation": "Good evidence is re-runnable, minimal and safe: it proves the variables exist in that exact image without spreading the live secret. The real values go to the client separately so they can rotate them."
+  },
+  {
+    "question": "Which title would you give the c6 finding?",
+    "options": [
+      "\"Docker daemon misconfiguration\": short and general, so one title covers every affected host",
+      "\"Unauthenticated Docker API on TCP 2375 gives root on build-01\": problem, impact and asset",
+      "\"CIS Docker 2.7 failed\": the benchmark ID lets the client look up the exact control quickly",
+      "\"CRITICAL: build server can be hacked by anyone\": the urgent wording gets the client to act"
+    ],
+    "answer": 1,
+    "explanation": "A good title names the problem, its consequence and where it is, and still makes sense in a list of 30 findings. A scanner ID is not a problem statement (and that ID is from CIS 1.6.0), and alarmist wording undermines trust."
+  },
+  {
+    "question": "You have two findings: the `frontend` pod can reach Redis, which has no password (c5), and the web team reports a known remote-code-execution bug in `frontend`. How do you report them?",
+    "options": [
+      "Two separate Medium findings: each needs the other before it is serious, so neither is High on its own",
+      "Merge them into one Critical finding: the chain is the real risk, and separate ratings would only confuse the client",
+      "Report only the RCE: the open Redis is a consequence of it, so fixing the RCE removes the whole risk",
+      "Rate each on its own merits, then add an attack-chain note: RCE in frontend plus open Redis gets card tokens"
+    ],
+    "answer": 3,
+    "explanation": "Separate findings keep separate owners and fixes (the web team patches, the platform team adds NetworkPolicy). The chain note shows the combined impact, which is what the Tesla case teaches: two moderate problems can add up to a breach."
+  },
+  {
+    "question": "Which recommendation would you write for c2 (an API token recoverable from an earlier layer of `shop/api:1.4`)?",
+    "options": [
+      "Add `rm /app/.env` as the last Dockerfile step, so the token is gone from the image the client ships",
+      "Rotate the token; keep `.env` out of the build context; use BuildKit secret mounts; scan images in CI",
+      "Switch the image to distroless, so an attacker who gets into the container has no shell to read the file",
+      "Make the registry private, so only authenticated users and the cluster can pull the image and its layers"
+    ],
+    "answer": 1,
+    "explanation": "A file deleted in a later step is still in the lower layer that copied it, which is exactly how c2 recovered the token, so a final `rm` fixes nothing. Distroless and a private registry reduce exposure but leave the token in every copy of the image. Rotation fixes today's exposure; `.dockerignore`, BuildKit secret mounts, runtime secrets from a secret store and CI secret scanning stop it coming back."
+  }
+]

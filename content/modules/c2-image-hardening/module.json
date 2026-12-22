@@ -1,0 +1,24 @@
+{
+  "title": "Image hardening & distroless",
+  "track": "container",
+  "order": 2,
+  "summary": "Images are stacks of layers, and deleting a file never removes it from an earlier layer. Find a secret someone thought they deleted, then see what a small, non-root, distroless image changes.",
+  "difficulty": "Beginner",
+  "minutes": 45,
+  "tags": [
+    "layers",
+    "non-root",
+    "distroless",
+    "multi-stage",
+    "OWASP K01:2025",
+    "CIS Docker §4"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "The team ships `shop/api:1.4`. A developer copied a `.env` file into the image, then deleted it in the next step. Prove the secret is still inside: export the image, search its layers and submit the `API_TOKEN` value.",
+    "verify": "flag",
+    "flagSha256": "b8cad5b54742447a235e72322e2e1bae119d2a6c3ae24d57871c15b0fd5ab169",
+    "flagHint": "the API_TOKEN value, CSL{...}",
+    "isolation": "standard"
+  }
+}

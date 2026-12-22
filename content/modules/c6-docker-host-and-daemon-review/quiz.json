@@ -1,0 +1,57 @@
+[
+  {
+    "question": "On a client's build server you see `dockerd -H tcp://0.0.0.0:2375 -H unix:///var/run/docker.sock`, and `curl -s http://10.20.4.15:2375/_ping` from your laptop returns `OK`. The server is only reachable from the internal network. How do you rate it?",
+    "options": [
+      "Medium: the port is reachable only from the internal network, so an attacker first needs a foothold there",
+      "Low: `_ping` only proves the port answers; it shows exposure but not that anything on the host can change",
+      "High: the API is open, but the Unix socket still keeps local users out, which limits what an attacker gains",
+      "Critical: any host that can reach the port gets unauthenticated root on build-01; internal is not trusted"
+    ],
+    "answer": 3,
+    "explanation": "Port 2375 without TLS client verification is the full Docker API with no authentication. Any compromised machine on that network can start a container that mounts `/` and become root. Internal is not the same as trusted. The Unix socket's permissions do not limit this: the TCP listener bypasses them, and `_ping` is just the lightest proof that the whole API answers."
+  },
+  {
+    "question": "`getent group docker` lists `jenkins`, `gitlab-runner` and three developers. The socket is `srw-rw---- root docker` and docker-bench reports PASS for the socket checks. What do you report?",
+    "options": [
+      "Nothing: the socket is root:docker with mode 660, the packaged default, and every CIS socket check passes",
+      "High: five accounts, two running pipeline code, are root-equivalent; cut the group and move CI off the socket",
+      "Medium: change the socket to mode 600 so only root can use it, which removes the group's access in a single step",
+      "Low: Docker documents the docker group as the normal way to run Docker without sudo, so this is expected"
+    ],
+    "answer": 1,
+    "explanation": "The permissions are correct, which is why the checks pass. The risk is the membership: Docker warns that the group can let non-root users gain root on the host, and a CI account runs whatever a pipeline tells it to. Reduce the group to host admins and move CI to rootless or daemonless builds. Changing the socket mode would just break the CI jobs without a design change."
+  },
+  {
+    "question": "The client's docker-bench-security log has 25 WARN checks across sections 1 to 3. How do you put them in the report?",
+    "options": [
+      "Group them by attacker impact: the TLS-less API alone, then users, userns, registry, and one hardening item",
+      "As 25 findings, one per WARN check, each with the CIS ID the tool printed so the client can trace every line",
+      "As one finding, \"Docker host fails the CIS benchmark\", with the full log attached so nothing is left out",
+      "Leave them out of the findings: scanner output belongs in an appendix, and the client can re-run the tool"
+    ],
+    "answer": 0,
+    "explanation": "Findings are about risk, not line counts. Fifteen auditd WARNs are one detection gap; the single TLS WARN (2.7) is the Critical. The tool prints CIS 1.6.0 numbers, which shift between editions, so cite the CIS Docker 1.9.1 recommendation title in each finding."
+  },
+  {
+    "question": "To fix your finding the admin proposes: move the API to port 2376 with `\"tls\": true` and a server certificate, so traffic is encrypted. Is that enough?",
+    "options": [
+      "No: plain `tls` encrypts but does not check the caller; require `tlsverify` and client certificates, or SSH",
+      "Yes: 2376 is the documented TLS port, and encryption stops anyone on the network from reading API calls",
+      "Yes, as long as the listener also moves off 0.0.0.0 to the server's own IP, so far fewer interfaces expose it",
+      "No: Docker cannot serve its API over TLS at all, so the only safe fix is to remove remote access entirely"
+    ],
+    "answer": 0,
+    "explanation": "Docker's docs list `tls` with a server certificate as a mode that does not authenticate clients. Only `tlsverify` with a CA makes the daemon check who is calling, and the client keys then need guarding like root passwords. Prefer the Unix socket or `ssh://`. Binding to one IP narrows the exposure but adds no authentication."
+  },
+  {
+    "question": "The client turned on `userns-remap` and asks you to close the port 2375 finding because \"root in a container is no longer root on the host\". `docker info` now shows `userns`. What do you say?",
+    "options": [
+      "Close it: with remapped users, container root maps to an unprivileged host UID, so mounting `/` is useless",
+      "Downgrade it to Low: the API is still open, but the remaining risk is limited to data inside the containers",
+      "Keep it open: the caller can run a container with `--userns=host` and mount `/`, so the API is still root",
+      "Close it once `docker info` shows `name=userns` in SecurityOptions, which proves remapping is switched on"
+    ],
+    "answer": 2,
+    "explanation": "User namespace remapping can be switched off per container with `--userns=host`, and the API caller chooses the container's options. It is good defence in depth against container escapes; it does not authenticate the API."
+  }
+]

@@ -1,0 +1,57 @@
+[
+  {
+    "question": "The client says \"IMDSv2 is enabled on all our EKS nodes\". From a pod, an IMDSv2 token request succeeds. What is the most likely explanation and what do you ask for?",
+    "options": [
+      "The hop limit is probably 2; ask for `HttpTokens` and the hop limit per node group",
+      "The pod must use `hostNetwork`; ask for its spec, since only those pods reach IMDS",
+      "The token belongs to the pod's IRSA role, not the node, so there is nothing to report",
+      "IMDSv2 tokens always reach pods by design; record it as an accepted AWS limitation"
+    ],
+    "answer": 0,
+    "explanation": "With hop limit 2 (eksctl's default, even now that eksctl requires IMDSv2) the token reply survives the extra hop into the pod. Only `required` plus hop limit 1 keeps tokens away from normal pods. IMDS tokens have nothing to do with IRSA, and hostNetwork pods are the exception, not the usual cause."
+  },
+  {
+    "question": "A pod uses IRSA and `aws sts get-caller-identity` shows its own role. With `env -u AWS_ROLE_ARN -u AWS_WEB_IDENTITY_TOKEN_FILE` it shows the node role. What do you report?",
+    "options": [
+      "Nothing: IRSA is set up, and the pod uses its own role unless someone tampers with it",
+      "IRSA is misconfigured; recommend removing it and moving its policies onto the node role",
+      "Pods can get the node role through IMDS; rate it by what the node role is allowed to do",
+      "A credential-chain bug in the AWS CLI; raise it with AWS support rather than with the client"
+    ],
+    "answer": 2,
+    "explanation": "IRSA only puts the pod's role first in the credential chain. If IMDS answers the pod, the node role is one step away, and an attacker controls the environment. AWS's own guidance is to block IMDS for pods that don't need it."
+  },
+  {
+    "question": "After the client sets IMDSv2 required and hop limit 1, the node-role credentials you copied an hour earlier still work. What do you tell them?",
+    "options": [
+      "The fix failed; roll it back and block 169.254.169.254 with iptables on each node",
+      "The new hop limit only applies after a reboot; ask them to restart every node in the group",
+      "Turn the metadata service off completely, so no credentials can be issued again",
+      "Issued keys last until their Expiration; revoke the role's sessions, check CloudTrail"
+    ],
+    "answer": 3,
+    "explanation": "Fixing IMDS stops new credentials, not ones already issued, and the change applies without a reboot. Disabling IMDS entirely breaks node components such as the termination handler, which AWS warns against."
+  },
+  {
+    "question": "On a GKE review you find nodes with metadata concealment (`--workload-metadata=SECURE`) and no Workload Identity Federation. What do you recommend?",
+    "options": [
+      "Nothing: metadata concealment already protects the metadata server from pods",
+      "Move to Workload Identity Federation: concealment is deprecated and hides little",
+      "Turn concealment off, since it adds complexity and GKE isolates pods anyway",
+      "Grant each pod the node's service account explicitly, so the access is documented"
+    ],
+    "answer": 1,
+    "explanation": "Google's documentation marks metadata concealment as deprecated and says to use Workload Identity Federation for GKE in all situations; concealment protects only kube-env and the instance identity token."
+  },
+  {
+    "question": "`aws eks describe-cluster` shows `endpointPublicAccess: true` and `publicAccessCidrs: [\"0.0.0.0/0\"]`. Authentication is IAM plus RBAC and works correctly. How do you rate it?",
+    "options": [
+      "Critical: anyone on the internet can reach the API server, so in effect anyone can log in",
+      "Not a finding: IAM and RBAC work correctly, so the exposure adds no real risk",
+      "Medium: a stolen credential works from anywhere; ask for CIDRs or a private endpoint",
+      "Informational: EKS is managed, so securing the endpoint is AWS's responsibility"
+    ],
+    "answer": 2,
+    "explanation": "Exposure is not a login bypass, so not Critical, but it removes a layer of defence for every leaked credential. It is EKS's default, which is why it is common, and the endpoint's access settings are the client's to choose."
+  }
+]

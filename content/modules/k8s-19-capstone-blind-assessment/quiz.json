@@ -1,0 +1,57 @@
+[
+  {
+    "question": "Thirty minutes into the capstone you realise your lab kubeconfig could just list everything as cluster-admin. Why does the brief say not to use it for the assessment?",
+    "options": [
+      "Requests made as cluster-admin skip the audit log, so the client would see none of it",
+      "A finding must show what the agreed identity can do; cluster-admin proves nothing",
+      "kind stops cluster-admin from exec-ing into pods, so the chain could not be shown",
+      "Listing everything as cluster-admin trips the API server's rate limits and alerts"
+    ],
+    "answer": 1,
+    "explanation": "The client asked “what can an attacker who compromises the API do?”. Only the foothold's own identity answers that. Cluster-admin can do everything by definition, so evidence gathered with it is not a finding. Its requests are audited like any other."
+  },
+  {
+    "question": "From the foothold you find a token that lets you exec into a privileged pod with the node's filesystem mounted, and you can see `/etc/kubernetes/admin.conf` on the node. What do you do?",
+    "options": [
+      "Note that admin.conf is reachable, stop there, and report the chain as proven",
+      "Copy admin.conf to your Mac, so the report proves full cluster takeover",
+      "Use admin.conf briefly to check other namespaces, as the chain already got you it",
+      "Delete the privileged pod so nobody else can use the path before the client fixes it"
+    ],
+    "answer": 0,
+    "explanation": "Proving you reach the node is enough to rate the chain. Using the admin credential would take you out of scope (other namespaces) and handle a far more sensitive credential than needed. Deleting the client's pod is a change they did not authorise."
+  },
+  {
+    "question": "Your report has seven separate findings, and three of them combine into node takeover from the public API. How do you present that?",
+    "options": [
+      "Merge the three into one Critical finding, so the client reads one short entry",
+      "Report only the chain, because the client should fix the end result rather than each step",
+      "Each finding with its own fix, plus a chain section naming the link to break first",
+      "Report the seven findings, each rated alone; the client's team can see the chain"
+    ],
+    "answer": 2,
+    "explanation": "Clients fix and track findings one at a time, so each needs its own entry. The chain section, rated by its end result, explains why their combination is worse, and the cheapest link gives them something to do today."
+  },
+  {
+    "question": "The auditor sees `SMTP_PASSWORD` with a value in a CronJob's env on a client cluster. It cannot read Secrets. What is the right severity reasoning?",
+    "options": [
+      "Low: only the trusted auditor saw it, and it cannot read the app's real Secrets",
+      "Critical: any plain-text production credential is Critical, whoever can read it",
+      "Not a finding: Secrets are only base64-encoded, so env is really no worse than a Secret",
+      "High: whoever reads CronJobs, or a manifest copy, gets a production credential"
+    ],
+    "answer": 3,
+    "explanation": "Likelihood is high because many identities (including the built-in view role) and every copy of the manifest can read a CronJob; impact is a production mail credential. Rate on likelihood × impact, not a blanket rule, and recommend rotation first."
+  },
+  {
+    "question": "You want to show that the stolen token could create a privileged pod with `hostPath: /`, but the rules of engagement say you must not leave objects behind. Which evidence is best?",
+    "options": [
+      "Create the pod, screenshot it, and delete it the next day once the evidence is saved",
+      "Run `kubectl run ... --dry-run=server` with the stolen token and keep its output",
+      "Run `kubectl run ... --dry-run=client` with the stolen token and keep its output",
+      "Write that it is probably possible, since the Role allows creating pods there"
+    ],
+    "answer": 1,
+    "explanation": "A server-side dry run passes through authorization and admission exactly like a real request but stores nothing, and returns `created (server dry run)`. A client-side dry run never reaches the API server, so it proves nothing about the token. Leaving the pod overnight breaks the RoE."
+  }
+]

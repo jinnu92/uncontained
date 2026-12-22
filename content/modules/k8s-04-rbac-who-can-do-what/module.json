@@ -1,0 +1,18 @@
+{
+  "title": "RBAC: who can do what?",
+  "track": "kubernetes",
+  "order": 5,
+  "summary": "Find identities with too much power. RBAC is to Kubernetes what access control testing is to web apps.",
+  "difficulty": "Beginner",
+  "minutes": 60,
+  "tags": [
+    "Identity review",
+    "OWASP K02:2025"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Work through the steps below in your own practice cluster. Copy each command, run it, and compare what you see with the expected result.",
+    "verify": "none",
+    "isolation": "standard"
+  }
+}

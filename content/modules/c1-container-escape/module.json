@@ -1,0 +1,22 @@
+{
+  "title": "Container escape & privileged flags",
+  "track": "container",
+  "order": 1,
+  "summary": "A container is just a process with a few walls around it. See which flags knock those walls down, then use a privileged container to read a file on the host.",
+  "difficulty": "Beginner",
+  "minutes": 40,
+  "tags": [
+    "--privileged",
+    "host mounts",
+    "capabilities",
+    "OWASP K01:2025"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "You have a shell inside a container started with --privileged. Prove it can reach the host: find the host's disk, mount it and read /root/flag.txt on the host.",
+    "verify": "flag",
+    "flagSha256": "2604cf290fb79b62e74a2ee218bb324f90bc2ed0621295328019087c73b594ba",
+    "flagHint": "CSL{...}",
+    "isolation": "sandboxed"
+  }
+}

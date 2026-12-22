@@ -1,0 +1,81 @@
+## Where secrets leak in containers
+
+| Place | Who can read it |
+|---|---|
+| `ENV` in the Dockerfile or `-e` at run time | Anyone who can pull the image (`docker inspect`), see the container config, or read `/proc/<pid>/environ` |
+| `ARG` build arguments | Anyone with the image (`docker history` shows them) |
+| A file copied in, even if deleted later | Anyone with the image (module 2) |
+| Logs and crash dumps | Whoever reads the logging system, often many people |
+| Kubernetes Secrets | Whoever has RBAC `get secrets`; they are base64, **not** encrypted, unless etcd encryption is on |
+
+<Callout type="tip" title="A note on the fridge">
+An environment variable is a sticky note on the fridge: convenient, and visible to everyone who walks into
+the kitchen. A secret manager is a safe that only opens for the right person, and logs every time it does.
+</Callout>
+
+## Doing it properly
+
+- **Mount secrets as files** at run time (Kubernetes Secret volumes, Docker secrets) rather than env vars, so
+  they don't show up in `inspect` output, child processes or crash reports.
+- **Use a secret manager** (HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, GCP Secret Manager),
+  ideally through the External Secrets Operator or a CSI driver, with short-lived credentials.
+- **Turn on encryption at rest** for Kubernetes Secrets in etcd, and limit who has `get/list secrets`.
+- **Build secrets** go through BuildKit `--mount=type=secret`, never `ARG`, `ENV` or `COPY`.
+- **Rotate** anything that was ever exposed. Removing it from the image is not enough.
+
+## The supply chain: whose code are you running?
+
+Your image is your code **plus** a base image, OS packages and libraries written by others, built by a CI
+system and pulled from a registry. Each is a link an attacker can target.
+
+| Risk | Control |
+|---|---|
+| Tags like `latest` or `1.4` can be re-pointed to a different image | Deploy by **digest**: `image@sha256:...` never changes |
+| A registry or CI account is compromised and an image is replaced | **Sign** images (cosign / Sigstore) and verify the signature at admission |
+| You don't know what's inside | Generate an **SBOM** (syft, trivy) and scan it for CVEs continuously |
+| Anyone can push to the registry | Registry authentication, per-team push rights, immutable tags |
+| Untrusted public images | An allow-list of registries enforced by Gatekeeper or Kyverno |
+
+<Callout type="incident" title="Backdoored images on Docker Hub, 2018">
+Security researchers found 17 images from one Docker Hub account that contained cryptocurrency miners and
+backdoors. They had been pulled about 5 million times before Docker removed them.
+</Callout>
+
+## Vulnerable vs hardened
+
+<Compare>
+
+```yaml title="deployment.yaml"
+containers:
+  - name: worker
+    image: payments/worker:latest
+    env:
+      - name: PAYMENT_API_KEY
+        value: "sk_live_..."      # in git, in the image, in kubectl output
+```
+
+```yaml title="deployment.yaml"
+containers:
+  - name: worker
+    image: registry.local/payments/worker@sha256:9f86d0...   # signed, pinned
+    volumeMounts:
+      - name: payment-key
+        mountPath: /run/secrets/payment
+        readOnly: true
+volumes:
+  - name: payment-key
+    secret:
+      secretName: payment-key     # synced from Vault by External Secrets
+```
+
+</Compare>
+
+## Assessor's checklist
+
+```bash title="Image review"
+docker inspect --format '{{json .Config.Env}}' <image>    # secrets in ENV?
+docker history --no-trunc <image>                         # ARG/ENV/COPY of secrets?
+cosign verify --key cosign.pub <image>                    # signed by your pipeline?
+syft <image> -o table                                     # what's inside (SBOM)
+kubectl get pods -A -o jsonpath='{..image}' | tr ' ' '\n' | sort -u   # tags or digests in use?
+```

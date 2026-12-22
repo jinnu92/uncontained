@@ -1,0 +1,20 @@
+{
+  "title": "Hunting secrets",
+  "track": "kubernetes",
+  "order": 7,
+  "summary": "Find credentials wherever they hide: Kubernetes Secrets, environment variables, annotations, source code and image layers.",
+  "difficulty": "Intermediate",
+  "minutes": 60,
+  "tags": [
+    "Secrets review",
+    "OWASP K03:2025"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Hunt for secrets in the places they usually leak: Secrets, annotations, environment variables, exposed source code and old image layers. Submit the value of the file that was “deleted” from the hidden-in-layers image.",
+    "verify": "flag",
+    "flagSha256": "1bf8dc4bcb8d7cb158baaefa818209aac72ba9e266d04ba63c3eb319cf3792a1",
+    "flagHint": "the content of the “deleted” secret.txt",
+    "isolation": "standard"
+  }
+}

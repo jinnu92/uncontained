@@ -1,0 +1,217 @@
+<Callout type="note" title="Phase 2 · Cluster component review">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. Read the API server's flags from its static pod manifest
+2. Find the API server and call it with no credentials
+3. Check where anonymous access stops
+4. Find every binding to anonymous users
+5. Read the legacy ConfigMap with no credentials
+6. Check the boundary
+7. Read the kubelet's configuration
+8. Probe the kubelet from a pod, with no credentials
+9. Probe it with the pod's token
+10. Check the kubelet's read-only port
+11. Read etcd's flags
+12. Read a Secret straight out of etcd
+13. Confirm with kube-bench
+14. Optional (steps 14 to 18): switch on encryption at rest in a second, throwaway kind cluster, then delete it
+15. Clean up (the last step in the lab pane)
+
+## Why this matters
+
+Everything else in Kubernetes rests on three components:
+
+- the **API server**, the front door every user, pod and controller talks to;
+- the **kubelet** on every node, which starts containers and has its own HTTPS API on port 10250;
+- **etcd**, the database where every object, including every Secret, is stored.
+
+If any of them trusts the wrong caller, RBAC, admission and network policies no longer matter. Managed services (EKS, AKS, GKE) hide the control plane from you, but on self-managed platforms such as NKP, kubeadm or Rancher you can and should review it.
+
+OWASP Kubernetes Top 10 (2025): **K06 Overly Exposed Kubernetes Components**, **K07 Misconfigured and Vulnerable Cluster Components**, and **K03 Secrets Management Failures** for etcd.
+
+## The API server
+
+On kubeadm-style clusters (kind included) the API server is a **static pod**: the kubelet starts it from `/etc/kubernetes/manifests/kube-apiserver.yaml` on the control-plane node. Its command line is its security configuration. Flags to check first:
+
+| Flag | What you want | Here |
+|---|---|---|
+| `--anonymous-auth` | `false`, or anonymous limited to health endpoints | Not set, so **anonymous is on** |
+| `--authorization-mode` | `Node,RBAC`, never `AlwaysAllow` | `Node,RBAC` |
+| `--enable-admission-plugins` | `NodeRestriction` plus your policy engine | `NodeRestriction` |
+| `--audit-log-path`, `--audit-policy-file` | Set, with a policy that logs Secrets access | Set |
+| `--encryption-provider-config` | Set (Secrets encrypted in etcd) | **Not set** |
+| `--profiling` | `false` | Not set (on) |
+
+Anonymous auth on is not a finding by itself: unauthenticated requests become user `system:anonymous` in group `system:unauthenticated`, and RBAC then decides. By default that group may only read things like `/version` and `/healthz` (the `system:public-info-viewer` binding). The finding is **any extra binding** to `system:anonymous` or `system:unauthenticated`. That is what this lab plants in `cp-legacy`, and what attackers look for.
+
+<Callout type="incident" title="Anonymous access turned into a backdoor">
+
+In 2023 Aqua Nautilus described RBAC Buster: attackers found API servers that let anonymous users do more than the defaults, listed Secrets, then created a ClusterRole, a ServiceAccount named `kube-controller` in `kube-system` and a binding between them. The backdoor kept working after anonymous access was closed, and the clusters were used to mine Monero.
+
+</Callout>
+
+## The kubelet
+
+The kubelet API on port 10250 can list pods, read logs and **run commands in any container on its node**. Two settings protect it, both in `/var/lib/kubelet/config.yaml`:
+
+- `authentication.anonymous.enabled: false`: no token, no access (401).
+- `authorization.mode: Webhook`: the kubelet asks the API server whether the caller may do this (403 otherwise). The permission checked is a subresource of `nodes`, chosen by the path:
+
+| Kubelet path | Permission checked (Kubernetes 1.36 and later) |
+|---|---|
+| `/stats/*`, `/metrics/*`, `/logs/*` | `nodes/stats`, `nodes/metrics`, `nodes/log` |
+| `/pods`, `/runningPods/` | `nodes/pods`, and if that is refused, `nodes/proxy` |
+| `/healthz`, `/configz` | `nodes/healthz` or `nodes/configz`, then `nodes/proxy` |
+| other paths, including `/exec`, `/run`, `/attach` | **`nodes/proxy`** only |
+
+This fine-grained check is stable (on by default) since Kubernetes 1.36; the lab runs 1.37, which is why step 9's 403 names both `pods` and `proxy`. Before 1.36 it was the `KubeletFineGrainedAuthz` feature gate (first added in 1.32); with that gate off or missing, every path except stats, metrics, logs, spec and checkpoint maps straight to `nodes/proxy`.
+
+So a 200 on `/pods` tells you the caller holds `nodes/pods` **or** `nodes/proxy`; read the ClusterRole to know which. `nodes/pods` only lists pods. `nodes/proxy` is the dangerous one: Kubernetes warns that even `get` on it allows running commands in any container on the node. In the lab cluster, a ServiceAccount given only `nodes/pods` got 200 on `/pods` and 403 (`verb=create ... subresource(s)=[proxy]`) on `/run`. Treat `nodes/proxy` in any Role like `pods/exec` on every pod of the node.
+
+The old **read-only port 10255** answers without any authentication. It should be `0` (off). Here it is closed.
+
+<Callout type="incident" title="An open kubelet as the way in">
+
+In January 2021 Palo Alto Networks' Unit 42 found Hildegard, a TeamTNT cryptojacking campaign. The attackers gained initial access through a misconfigured kubelet that allowed anonymous access, ran commands in containers through it, then scanned for more open kubelets on other nodes.
+
+</Callout>
+
+## etcd
+
+etcd listens on 2379 and should accept only clients with a certificate signed by its own CA (`--client-cert-auth=true`). Whoever has those certificates, the data directory `/var/lib/etcd`, or an etcd backup, reads every object directly: **RBAC and admission are not involved**.
+
+By default the API server stores Secrets in etcd **unencrypted**: base64 in the API, plain bytes on disk. You will read one in step 12; the value starts with `k8s` followed by a zero byte and plain protobuf. With encryption at rest it starts with `k8s:enc:<provider>:v1:<key name>:`.
+
+Encryption at rest is configured with an `EncryptionConfiguration` file passed in `--encryption-provider-config`. Providers, from Kubernetes' own table:
+
+| Provider | Verdict |
+|---|---|
+| `identity` | No encryption (the default) |
+| `aescbc` | Not recommended: CBC is vulnerable to padding-oracle attacks |
+| `aesgcm` | Only with automated key rotation |
+| `secretbox` | Strong; key lives on the control-plane host |
+| `kms` v2 | Strongest: keys held in an external KMS |
+
+A key file on the same disk as etcd protects backups and stolen disks, not someone who owns the control-plane node. That is why KMS is preferred in production.
+
+<Compare>
+
+```yaml title="Vulnerable: no encryption config"
+# kube-apiserver.yaml: no --encryption-provider-config
+# Secrets are written to etcd as plain protobuf
+```
+
+```yaml title="Hardened: secretbox (or kms v2)"
+# kube-apiserver: --encryption-provider-config=/etc/kubernetes/enc/enc.yaml
+apiVersion: apiserver.config.k8s.io/v1
+kind: EncryptionConfiguration
+resources:
+  - resources: [secrets]
+    providers:
+      - secretbox:
+          keys:
+            - name: key1
+              secret: <32-byte key, base64>
+      - identity: {}
+```
+
+</Compare>
+
+Switching it on only encrypts **new writes**. Existing Secrets stay plain until they are rewritten (`kubectl get secrets -A -o json | kubectl replace -f -`). To switch it off safely, the order is reversed: put `identity` first, restart the API servers, rewrite all Secrets, and only then remove the config. Removing the key first makes every encrypted Secret unreadable.
+
+<Callout type="warn" title="Never restart a client's API server">
+
+Steps 14 to 18 are **optional**: skip them and go straight to the clean-up step if you like. They edit an API server manifest, which restarts it, so they run in a **separate throwaway kind cluster**, never in seclab and never on a client system. On a client, you only read the manifest and report.
+
+</Callout>
+
+<Callout type="tip" title="Before the optional steps: a second kind cluster needs more inotify instances">
+
+With seclab running, `kind create cluster` for a second cluster usually fails in Colima with `Too many open files`: the Colima VM allows 128 inotify instances per user by default and the seclab nodes already use most of them. Check the current value, write it down, then raise it:
+
+```bash
+colima ssh -- sysctl fs.inotify.max_user_instances
+colima ssh -- sudo sysctl -w fs.inotify.max_user_instances=512
+```
+
+To undo it after step 18, set it back to the value you wrote down (128 on a default Colima VM):
+
+```bash
+colima ssh -- sudo sysctl -w fs.inotify.max_user_instances=128
+```
+
+`sysctl -w` is not persistent, so `colima restart` also resets it.
+
+</Callout>
+
+## CIS Kubernetes Benchmark and kube-bench
+
+The CIS Kubernetes Benchmark (current version 2.1.0) groups these checks in **section 1** (control plane: API server, controller manager, scheduler), **section 2** (etcd) and **section 4** (worker nodes: kubelet). kube-bench runs them automatically on a node.
+
+kube-bench v0.17.0 has no 2.1.0 profile yet: on Kubernetes 1.37 it falls back to its `cis-2.0` checks. Quote the check's title in your report and confirm its number in the 2.1.0 document. Many control-plane checks are marked **Manual** (WARN), such as anonymous auth: kube-bench cannot know whether your RBAC makes it safe, so you check the bindings yourself, as in step 4.
+
+## How an assessor tests it
+
+1. **Get the manifests or the process list**: `/etc/kubernetes/manifests/*.yaml` on a control-plane node, or `ps -ef | grep kube-apiserver`. On managed clusters, ask for the provider's configuration instead.
+2. **Probe from outside without credentials**: `curl -sk https://<api>/version`, then an API path such as `/api/v1/namespaces`. 401 means anonymous is off; 403 for `system:anonymous` means on but restricted.
+3. **List bindings to anonymous users** and unauthenticated groups.
+4. **Probe the kubelet from a pod** (the assume-breach position): `https://<node>:10250/pods` with no token, then with the pod's token, then port 10255.
+5. **Check etcd**: client-cert auth, who can reach 2379, where backups go, whether `--encryption-provider-config` is set.
+6. **Run kube-bench** and triage its output against what you found by hand.
+
+## Typical findings
+
+| Finding | Typical severity | Why |
+|---|---|---|
+| `system:anonymous` or `system:unauthenticated` bound to cluster-admin or write access | Critical | Anyone who reaches the API owns the cluster (RBAC Buster) |
+| Anonymous read of ConfigMaps or other data, as in cp-legacy | Medium to High | Depends on what the data is; here it holds a token |
+| Kubelet allows anonymous access or uses `AlwaysAllow` | Critical | Command execution in every container on the node (Hildegard) |
+| Read-only port 10255 open | Medium | Unauthenticated list of pods, images and environment |
+| Secrets not encrypted at rest | Medium | Anyone with an etcd backup or disk reads every Secret |
+| `nodes/proxy` granted to an app or user | High | Command execution through the kubelet |
+| Only `nodes/pods` granted to an app | Low to Medium | Lists every pod on the node, with images and environment variables; no exec |
+| `--profiling` on, `--kubelet-certificate-authority` not set | Low | Hardening gaps rather than a direct path in |
+
+## Fixes
+
+- Remove every non-default binding to `system:anonymous` and `system:unauthenticated`; consider `--anonymous-auth=false` if nothing needs anonymous health checks.
+- Kubelet: `anonymous.enabled: false`, `authorization.mode: Webhook`, `readOnlyPort: 0`; never grant `nodes/proxy` to workloads. On 1.36 and later, grant only the fine-grained subresource a tool needs (`nodes/metrics`, `nodes/stats`, `nodes/pods`).
+- etcd: client-cert auth, reachable only from the API servers, backups encrypted and access-controlled.
+- Encryption at rest with KMS v2 (or `secretbox` as a step), then rewrite existing Secrets.
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>The cp-legacy flag was readable without credentials. Write the finding title, severity and fix.</summary>
+
+"Unauthenticated users can read ConfigMaps in namespace cp-legacy". Medium to High, because the ConfigMap holds a support token (High if that token works anywhere). Evidence: the RoleBinding `legacy-status-page-anonymous` and the anonymous `curl`. Fix: delete the RoleBinding, move the token into a Secret, rotate it.
+
+</details>
+
+<details>
+<summary>The kubelet answered 401 without a token and 403 with the pod's token. What would each answer have meant if it were 200?</summary>
+
+200 without a token: anonymous kubelet access, Critical (Hildegard). 200 with the pod's token: on Kubernetes 1.36 and later, the ServiceAccount holds `nodes/pods` **or** `nodes/proxy`, so find the ClusterRole that grants it. `nodes/pods` alone is a Low to Medium information leak (every pod, image and environment variable on the node). `nodes/proxy` is High to Critical, because it also allows running commands in containers. You can tell them apart by checking the ClusterRole, or by calling `/run` with the same token: 403 naming `proxy` means no exec.
+
+</details>
+
+<details>
+<summary>The db-credentials Secret showed its password in etcd. Look at it again in the hexdump: why is it there twice?</summary>
+
+Once in the Secret's data and once in the `kubectl.kubernetes.io/last-applied-configuration` annotation, because it was created with client-side `kubectl apply` from `stringData`. That annotation is readable by anyone who can get the Secret, in plain text, not even base64. Recommend server-side apply or a secrets operator.
+
+</details>
+
+<details>
+<summary>The client says "our etcd is fine, it needs client certificates". What do you still ask?</summary>
+
+Where are the etcd and API server client certificates stored and who can read them; who can reach port 2379; where are etcd snapshots kept and are they encrypted; is `--encryption-provider-config` set and with which provider.
+
+</details>

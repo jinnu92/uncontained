@@ -1,0 +1,2 @@
+docker.io/curlimages/curl:8.17.0
+docker.io/aquasec/kube-bench:v0.17.0

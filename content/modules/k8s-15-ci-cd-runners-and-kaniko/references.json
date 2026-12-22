@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "incident",
+    "title": "Playing with Fire – How We Executed a Critical Supply Chain Attack on PyTorch",
+    "url": "https://johnstawinski.com/2024/01/11/playing-with-fire-how-we-executed-a-critical-supply-chain-attack-on-pytorch/",
+    "publisher": "John Stawinski IV",
+    "year": 2024,
+    "supports": "The PyTorch self-hosted runner attack: contributor by typo fix, non-ephemeral runners, GITHUB_TOKEN, PATs and AWS keys able to upload releases."
+  },
+  {
+    "kind": "incident",
+    "title": "Supply-chain attack analysis: Ultralytics",
+    "url": "https://blog.pypi.org/posts/2024-12-11-ultralytics-attack-analysis/",
+    "publisher": "The Python Package Index Blog",
+    "year": 2024,
+    "supports": "Ultralytics versions 8.3.41, 8.3.42, 8.3.45 and 8.3.46; the attack targeted the GitHub Actions cache used during the build; a second round used an unrevoked API token."
+  },
+  {
+    "kind": "tool",
+    "title": "GoogleContainerTools/kaniko: Build Container Images In Kubernetes",
+    "url": "https://github.com/GoogleContainerTools/kaniko",
+    "publisher": "Google (GitHub)",
+    "year": 2025,
+    "supports": "kaniko needs no Docker daemon; it reads /kaniko/.docker/config.json; it does not make untrusted builds safe; the repository was archived on 3 June 2025."
+  },
+  {
+    "kind": "tool",
+    "title": "Fork yeah: We're bringing kaniko back",
+    "url": "https://www.chainguard.dev/unchained/fork-yeah-were-bringing-kaniko-back",
+    "publisher": "Chainguard",
+    "year": 2025,
+    "supports": "Chainguard's maintained fork of kaniko after Google archived it."
+  },
+  {
+    "kind": "guide",
+    "title": "Kubernetes executor",
+    "url": "https://docs.gitlab.com/runner/executors/kubernetes/",
+    "publisher": "GitLab Docs",
+    "supports": "The runner ServiceAccount's permissions (pods, pods/exec, pods/attach, secrets), `privileged`, `[[runners.kubernetes.volumes.secret]]`, `build_container_security_context` and the `job.runner.gitlab.com/pod` label."
+  },
+  {
+    "kind": "guide",
+    "title": "Use kaniko to build Docker images",
+    "url": "https://docs.gitlab.com/ci/docker/using_kaniko/",
+    "publisher": "GitLab Docs",
+    "supports": "The original kaniko is no longer maintained; GitLab points to the osscontainertools/kaniko fork; Docker-in-Docker requires privileged mode."
+  },
+  {
+    "kind": "guide",
+    "title": "Build Docker images with BuildKit",
+    "url": "https://docs.gitlab.com/ci/docker/using_buildkit/",
+    "publisher": "GitLab Docs",
+    "supports": "BuildKit rootless as a replacement for kaniko with no privileged containers, provided the runner allows user namespaces."
+  },
+  {
+    "kind": "guide",
+    "title": "OpenID Connect (OIDC) Authentication Using ID Tokens",
+    "url": "https://docs.gitlab.com/ci/secrets/id_token_authentication/",
+    "publisher": "GitLab Docs",
+    "supports": "`id_tokens:` JWTs with `project_path`, `ref` and `ref_protected` claims that expire with the job timeout or after 5 minutes."
+  }
+]

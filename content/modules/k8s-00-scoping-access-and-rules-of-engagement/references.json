@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "incident",
+    "title": "Iowa Prosecutors Drop Charges Against Men Hired to Test Their Security",
+    "url": "https://krebsonsecurity.com/2020/01/iowa-prosecutors-drop-charges-against-men-hired-to-test-their-security/",
+    "publisher": "Krebs on Security",
+    "year": 2020,
+    "supports": "The Coalfire arrests in September 2019: state client, county-owned building, police not told, testing outside expected hours, charges dropped in January 2020."
+  },
+  {
+    "kind": "guide",
+    "title": "SP 800-115, Technical Guide to Information Security Testing and Assessment",
+    "url": "https://csrc.nist.gov/pubs/sp/800/115/final",
+    "publisher": "NIST",
+    "year": 2008,
+    "supports": "Appendix B Rules of Engagement template: scope, schedule, communication, halting criteria and the exclude list."
+  },
+  {
+    "kind": "guide",
+    "title": "Using RBAC Authorization",
+    "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/",
+    "publisher": "Kubernetes",
+    "supports": "The built-in view role cannot read Secrets or Roles and RoleBindings, and why reading Secrets is a form of privilege escalation."
+  },
+  {
+    "kind": "guide",
+    "title": "Organizing Cluster Access Using kubeconfig Files",
+    "url": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+    "publisher": "Kubernetes",
+    "supports": "--kubeconfig uses only that file, KUBECONFIG falls back to ~/.kube/config, and the warning that a crafted kubeconfig can run code."
+  },
+  {
+    "kind": "tool",
+    "title": "kubectl create token",
+    "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_token/",
+    "publisher": "Kubernetes",
+    "supports": "Requesting a ServiceAccount token with a set lifetime (--duration)."
+  },
+  {
+    "kind": "guide",
+    "title": "Service Accounts",
+    "url": "https://kubernetes.io/docs/concepts/security/service-accounts/",
+    "publisher": "Kubernetes",
+    "supports": "Bound tokens are invalidated when the ServiceAccount they belong to is deleted."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K02:2025 Overly Permissive Authorization Configurations",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K02-Overly-Permissive-Authorization-Configurations.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "Avoid cluster-admin and broad built-in roles; LIST and WATCH on Secrets reveal their contents."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K09:2025 Broken Authentication Mechanisms",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K09-Broken-Authentication-Mechanisms.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "Client certificates cannot be revoked by the Kubernetes API; prefer OIDC and short-lived credentials."
+  }
+]

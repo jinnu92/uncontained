@@ -1,0 +1,239 @@
+<Callout type="note" title="Phase 2 · Configuration review">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in the lab terminal.
+
+</Callout>
+
+## What you will do
+
+1. Find how the Docker daemon is started and what it listens on
+2. Read its configuration: the systemd unit, drop-ins and `daemon.json`
+3. Find out who can use the local socket (the `docker` group)
+4. Triage a docker-bench-security report instead of copying it
+5. Prove impact through the daemon's API on port 2375, as any host on the network could
+
+## The daemon is root, so its API is root
+
+Every `docker` command is a request to one process: **dockerd**. It runs as root (unless you chose
+rootless mode), and it does what its API asks: start a container, mount a host folder into it, give it
+every capability. Docker's own security page says it plainly: only trusted users should be allowed to
+control the daemon, because you can start a container whose `/host` is the host's `/` and change the
+host's files without restriction.
+
+So the question for a Docker host is not "are the containers safe?" but **"who can talk to the API?"**
+
+| Way in | Who can use it | What it means |
+|---|---|---|
+| Unix socket `/var/run/docker.sock` (`root:docker`, mode 660) | root and every member of the `docker` group | each member is root-equivalent on the host |
+| TCP **2375**, plain HTTP (the conventional unencrypted port) | anyone who can reach the port | **no authentication at all**: root for the whole network |
+| TCP **2376** with TLS and `tlsverify` | anyone holding a client certificate signed by the trusted CA | every client key is a root password; guard it like one |
+| TCP with `tls` but **no** `tlsverify` | anyone who can reach the port | encrypted, but clients are not authenticated: still open |
+| `ssh://user@host` | anyone who can SSH in and use the socket there | reuses SSH accounts and keys; no extra port |
+
+<Callout type="tip" title="The building manager on the phone">
+The daemon is a building manager with every master key who obeys anyone on the line. The socket is an
+internal phone that only staff (the `docker` group) can pick up. Port 2375 is the same manager with a
+public phone number and no caller ID.
+</Callout>
+
+## Where the settings live
+
+dockerd takes options from two places, and you must read both:
+
+- **The systemd unit** and its drop-ins: `systemctl cat docker` prints the packaged unit plus every file in
+  `/etc/systemd/system/docker.service.d/`. Remote access is usually added here, as extra `-H` options.
+- **`/etc/docker/daemon.json`**. On systemd hosts `-H` is already set in the unit, so the `hosts` key can't be
+  used in `daemon.json`: an option may not be set both as a flag and in the file.
+
+Then confirm what is actually running: `ps -ef | grep dockerd` (the real command line) and
+`ss -lnt` (what is listening). `docker info` adds the daemon's view: its **Security Options** list
+`userns` or `rootless` only when they are on, and it prints a warning when the API is on TCP without TLS.
+
+Docker itself is closing this door. Unauthenticated TCP was deprecated in Engine v26.0, and from v27.0 the
+daemon refuses to start if you explicitly set `--tls=false` or `--tlsverify=false` on a remote TCP
+listener. Build servers often run older engines, so always check the version you find.
+
+## CIS Docker Benchmark 1.9.1, sections 1 to 3
+
+The CIS Docker Benchmark is the checklist clients expect. Sections 1 to 3 are about the host and daemon:
+
+| Section | What it covers | Recommendations that matter most |
+|---|---|---|
+| §1 Host configuration | partition for `/var/lib/docker`, trusted users, auditing, hardened host, current Docker version | "Ensure only trusted users are allowed to control Docker daemon"; "Ensure auditing is configured for the Docker daemon" and for each Docker file and directory |
+| §2 Docker daemon configuration | daemon options | "Run the Docker daemon as a non-root user, if possible"; "Ensure TLS authentication for Docker daemon is configured"; "Enable user namespace support"; "Ensure containers are restricted from acquiring new privileges"; "Ensure live restore is enabled"; "Ensure insecure registries are not used" |
+| §3 Docker daemon configuration files | owners and permissions of unit files, `/etc/docker`, certificates, sockets, `daemon.json` | "Ensure that the Docker socket file permissions are set to 660 or more restrictively" |
+
+<Callout type="warn" title="Check numbers shift between editions">
+docker-bench-security, the usual scanner, still follows **CIS 1.6.0**, so its IDs are 1.6.0 IDs (TLS
+authentication is its check 2.7). Later editions inserted new recommendations, so the same control can
+carry a different number in 1.9.1. In a report, quote the recommendation **title** with "CIS Docker
+Benchmark 1.9.1", and take the number from the 1.9.1 PDF, not from the scanner.
+</Callout>
+
+## Rootless Docker and user namespaces
+
+Two settings decide what "root in a container" means on the host:
+
+- **userns-remap** (`"userns-remap": "default"`): the daemon still runs as root, but root inside each
+  container is mapped to an unprivileged range of host UIDs. A container escape lands as a nobody-user.
+  Some features need it switched off per container with `--userns=host`, for example privileged containers.
+- **Rootless mode**: the daemon *and* its containers run as an ordinary user inside a user namespace.
+  A daemon compromise is no longer a host-root compromise. It needs subordinate UID ranges
+  (`/etc/subuid`, `/etc/subgid`) and a per-user daemon, so it is a design decision for build servers, not
+  a quick fix.
+
+Neither one fixes an open port 2375: an attacker still controls every container and the data they mount.
+
+## Logging and auditing
+
+Without records you cannot tell who used the daemon. CIS §1 asks for **auditd** watch rules on the Docker
+binary, its directories, unit files and configuration:
+
+```bash title="/etc/audit/rules.d/docker.rules (paths vary by distribution)"
+-w /usr/bin/dockerd -k docker
+-w /run/containerd -k docker
+-w /var/lib/docker -k docker
+-w /etc/docker -k docker
+-w /lib/systemd/system/docker.service -k docker
+-w /lib/systemd/system/docker.socket -k docker
+-w /etc/docker/daemon.json -k docker
+-w /usr/bin/containerd -k docker
+-w /usr/bin/runc -k docker
+```
+
+CIS §2 also asks for centralised, remote logging (a log driver other than local `json-file`). If
+`json-file` stays, set `max-size` and `max-file` in `log-opts` so container logs rotate.
+
+<Callout type="incident" title="TeamTNT and the open Docker API">
+
+MITRE ATT&CK's profile of **TeamTNT** (G0139) records that the group used masscan to search for open
+Docker API ports, used exposed Docker APIs for initial access, deployed privileged containers that mount
+the victim machine's filesystem, mined cryptocurrency, and searched for unsecured AWS and Docker API
+credentials. No exploit was needed: an open port 2375 did what it was built to do.
+
+</Callout>
+
+## How an assessor tests it
+
+On the host (read-only, as any user):
+
+```bash title="Host review"
+ps -ef | grep dockerd                 # -H tcp://...? --tlsverify?
+ss -lnt                               # 2375 or 2376 listening, and on which address?
+systemctl cat docker                  # drop-ins under docker.service.d
+cat /etc/docker/daemon.json           # tls, userns-remap, no-new-privileges, live-restore, log-opts
+ls -l /var/run/docker.sock            # expect srw-rw---- root docker
+getent group docker                   # every name here is root-equivalent
+```
+
+From another host on the network (this is the proof of impact):
+
+```bash title="Is the API open?"
+curl -s http://10.20.4.15:2375/_ping                     # OK = no authentication
+docker -H tcp://10.20.4.15:2375 info                     # read-only evidence
+docker -H tcp://10.20.4.15:2375 run --rm -v /:/host alpine cat /host/root/flag.txt
+```
+
+Use the least invasive command that proves the point. `_ping`, `version` and `info` change nothing on the
+host; starting a container is a change, so agree it in the rules of engagement first.
+
+Then run docker-bench-security (with the client's admin, as root) and **triage** it: group the audit WARNs
+into one finding, decide the INFO lines a tool can't judge (1.1.2 lists the `docker` group but can't
+know whom you trust), and rate each finding by what an attacker gains, not by the count of WARNs.
+
+## Typical findings
+
+| Finding | Usual severity | Why |
+|---|---|---|
+| Docker API on TCP without TLS client verification, reachable from the network | Critical | unauthenticated root on the host for anyone who can reach the port |
+| Service accounts or non-admins in the `docker` group | High | compromise of that account (or a CI job) is root on the host |
+| No user namespace remapping and not rootless | Medium | any container escape becomes host root |
+| Insecure (plain HTTP) registry configured | Medium | images can be read or swapped in transit |
+| No auditd rules for Docker files and binaries | Low to Medium | daemon abuse and config changes go unrecorded |
+| `live-restore` off, no log rotation | Low | availability, not confidentiality |
+
+Map them to **CIS Docker Benchmark 1.9.1** §1 to §3. On a Kubernetes node, or a build server that makes a
+cluster's images, an exposed runtime API is the same class of failure as **OWASP K06:2025** Overly Exposed
+Kubernetes Components. In ATT&CK terms the attack is Deploy Container (T1610) followed by Escape to Host
+(T1611).
+
+## Vulnerable vs hardened
+
+<Compare>
+
+```ini title="/etc/systemd/system/docker.service.d/override.conf + daemon.json"
+[Service]
+ExecStart=
+ExecStart=/usr/bin/dockerd -H tcp://0.0.0.0:2375 -H unix:///var/run/docker.sock --containerd=/run/containerd/containerd.sock
+
+# /etc/docker/daemon.json
+# {
+#   "insecure-registries": ["registry.build.internal:5000"],
+#   "log-driver": "json-file"
+# }
+```
+
+```ini title="Socket only (delete the drop-in) or TLS with client certificates"
+# Best: no drop-in at all. The packaged unit listens on the Unix socket only.
+# If remote access is truly needed, prefer ssh://, or TLS on 2376 bound to one interface:
+[Service]
+ExecStart=
+ExecStart=/usr/bin/dockerd -H fd:// -H tcp://10.20.4.15:2376 --containerd=/run/containerd/containerd.sock
+
+# /etc/docker/daemon.json
+# {
+#   "tlsverify": true,
+#   "tlscacert": "/etc/docker/tls/ca.pem",
+#   "tlscert": "/etc/docker/tls/server-cert.pem",
+#   "tlskey": "/etc/docker/tls/server-key.pem",
+#   "userns-remap": "default",
+#   "no-new-privileges": true,
+#   "live-restore": true,
+#   "log-driver": "json-file",
+#   "log-opts": { "max-size": "10m", "max-file": "3" }
+# }
+```
+
+</Compare>
+
+And the people side: remove everyone from the `docker` group who does not administer the host
+(`sudo gpasswd -d <user> docker`), give CI jobs a rootless daemon or a daemonless builder, and add the
+auditd rules above.
+
+<Callout type="warn">
+TLS with client certificates moves the risk to the keys: anyone with a valid client key is root on the
+host. Use a CA only for this daemon, keep the keys out of CI variables where possible, and rotate them.
+</Callout>
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>The client says "port 2375 is fine, it's only open on the internal network". What do you answer?</summary>
+
+Internal is not trusted. Any compromised laptop, CI job or container on that network gets root on the build
+server with one command, and from there the images it builds and the credentials it holds. TeamTNT-style
+scanning works the same inside a network as on the internet. Keep the rating Critical, or at most High if a
+firewall rule limits the port to a single admin host and you have verified it.
+
+</details>
+
+<details>
+<summary>Turn the docker-bench log from the lab into findings. How many, and which?</summary>
+
+Four or five, not 25: (1) Docker API on TCP 2375 without TLS (2.7) — Critical; (2) root-equivalent
+accounts in the `docker` group (1.1.2 INFO, your judgement) — High; (3) no user namespaces or rootless
+(2.9, 2.1) — Medium; (4) insecure registry (2.5) — Medium; (5) no audit rules (1.1.3 to 1.1.18 together)
+plus the separate partition and weaker daemon defaults (1.1.1, 2.2, 2.12 to 2.16) — Low, grouped as hardening.
+
+</details>
+
+<details>
+<summary>Why is `srw-rw---- root docker` on the socket a PASS in CIS but still part of a finding?</summary>
+
+The permissions are correct: only root and the `docker` group can use it. The finding is who is in the
+group. Five accounts, including two CI service accounts that run other people's pipeline code, are root on
+this host.
+
+</details>

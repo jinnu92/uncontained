@@ -1,0 +1,58 @@
+[
+  {
+    "term": "Static pod",
+    "group": "Control plane",
+    "definition": "A pod the kubelet starts from a YAML file on the node's disk (usually `/etc/kubernetes/manifests/`) instead of from the API server.",
+    "example": "A shop that opens every morning from a note pinned inside the door, whether or not head office is reachable.",
+    "inPractice": "On kubeadm-style clusters the API server, etcd, scheduler and controller manager are static pods: their manifests are where you read their flags."
+  },
+  {
+    "term": "Anonymous authentication",
+    "group": "Control plane",
+    "definition": "With `--anonymous-auth` on (the default), a request with no credentials is treated as user `system:anonymous` in group `system:unauthenticated`, and RBAC decides what it may do.",
+    "example": "A visitor without a badge who is still let into the lobby, and only the lobby.",
+    "inPractice": "Not a finding by itself. Any RoleBinding or ClusterRoleBinding to those subjects beyond the defaults is."
+  },
+  {
+    "term": "system:public-info-viewer",
+    "group": "Control plane",
+    "definition": "The default ClusterRoleBinding that lets everyone, logged in or not, read non-sensitive endpoints such as `/version` and `/healthz`.",
+    "example": "The opening hours printed on the shop window.",
+    "inPractice": "Explains why `curl -k https://<api>/version` returns 200 with no token. Don't report it as a finding."
+  },
+  {
+    "term": "Kubelet API",
+    "group": "Node",
+    "definition": "The kubelet's own HTTPS API on port 10250, used by the API server for logs, exec and port-forward. It can list pods and run commands in any container on its node.",
+    "example": "The back door of every flat in the building, each with its own lock.",
+    "inPractice": "From a pod, `curl -sk https://<nodeIP>:10250/pods` should return 401 without a token and 403 with an ordinary pod token."
+  },
+  {
+    "term": "nodes/proxy",
+    "group": "Node",
+    "definition": "The RBAC permission the kubelet checks for most of its API. Even the `get` verb on it allows running commands in containers.",
+    "example": "A key labelled \"meter reading\" that also opens every flat.",
+    "inPractice": "Search Roles for `nodes/proxy`; outside monitoring agents that truly need it, treat it like `pods/exec` on the whole node."
+  },
+  {
+    "term": "Read-only port (10255)",
+    "group": "Node",
+    "definition": "An old kubelet port that serves pod and node information over plain HTTP with no authentication at all.",
+    "example": "A noticeboard outside the building listing every tenant and what they keep in their flat.",
+    "inPractice": "Should be `readOnlyPort: 0`. `curl http://<nodeIP>:10255/pods` from a pod: \"connection refused\" (exit 7) is the good answer."
+  },
+  {
+    "term": "etcd",
+    "group": "Data",
+    "definition": "The key-value database that stores every Kubernetes object. Secrets live under keys such as `/registry/secrets/<namespace>/<name>`.",
+    "example": "The bank's vault: the tellers (API server) check your ID, but someone inside the vault doesn't need to ask them.",
+    "inPractice": "Check `--client-cert-auth=true`, who can reach port 2379, and where the snapshots are stored."
+  },
+  {
+    "term": "Encryption at rest",
+    "group": "Data",
+    "definition": "An `EncryptionConfiguration` passed in `--encryption-provider-config` that makes the API server encrypt chosen resources (usually Secrets) before writing them to etcd.",
+    "example": "Locking documents in a safe inside the vault, so a stolen vault copy is useless without the safe key.",
+    "inPractice": "Encrypted values in etcd start with `k8s:enc:<provider>:v1:`. Prefer `kms` v2; `aescbc` is not recommended."
+  }
+]

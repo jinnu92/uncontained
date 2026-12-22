@@ -1,0 +1,64 @@
+# Gatekeeper ConstraintTemplates used only by this lab (names start with k8sadm so they never clash).
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8sadmprivileged
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sAdmPrivileged
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8sadmprivileged
+
+        violation[{"msg": msg}] {
+          c := input_containers[_]
+          c.securityContext.privileged
+          msg := sprintf("privileged container is not allowed: %v", [c.name])
+        }
+
+        input_containers[c] { c := input.review.object.spec.containers[_] }
+        input_containers[c] { c := input.review.object.spec.initContainers[_] }
+        input_containers[c] { c := input.review.object.spec.ephemeralContainers[_] }
+---
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8sadmhostpath
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sAdmHostPath
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8sadmhostpath
+
+        violation[{"msg": msg}] {
+          v := input.review.object.spec.volumes[_]
+          v.hostPath
+          msg := sprintf("hostPath volume is not allowed: %v", [v.name])
+        }
+---
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8sadmhostnamespaces
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sAdmHostNamespaces
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8sadmhostnamespaces
+
+        violation[{"msg": msg}] {
+          f := ["hostPID", "hostIPC", "hostNetwork"][_]
+          input.review.object.spec[f]
+          msg := sprintf("%v is not allowed", [f])
+        }

@@ -1,0 +1,116 @@
+[
+  {
+    "title": "Read the API server's flags",
+    "cmd": "docker exec seclab-control-plane grep -E -- '--(anonymous-auth|authorization-mode|enable-admission-plugins|audit-log-path|encryption-provider-config|profiling)' /etc/kubernetes/manifests/kube-apiserver.yaml",
+    "see": "Only `--authorization-mode=Node,RBAC`, `--enable-admission-plugins=NodeRestriction` and `--audit-log-path=...` match. There is **no** `--anonymous-auth`, `--encryption-provider-config` or `--profiling` line.",
+    "why": "A missing flag means its default: anonymous auth on, profiling on, Secrets unencrypted in etcd. On a client, ask for this file or `ps -ef | grep kube-apiserver` on a control-plane node."
+  },
+  {
+    "title": "Find the API server and call it with no credentials",
+    "cmd": "API=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')\necho $API\ncurl -sk $API/version | head -4",
+    "see": "`https://127.0.0.1:<port>` (the port differs per laptop), then `\"major\": \"1\"`, `\"minor\": \"37\"`: a 200 answer with no token.",
+    "why": "`curl -k` sends no certificate and no token. `/version` is open to everyone through the default `system:public-info-viewer` binding: not a finding by itself."
+  },
+  {
+    "title": "Check where anonymous access stops",
+    "cmd": "curl -sk $API/api/v1/namespaces/kube-system/secrets | grep -E '\"message\"|\"code\"'",
+    "see": "`\"message\": \"secrets is forbidden: User \\\"system:anonymous\\\" cannot list resource \\\"secrets\\\" ... in the namespace \\\"kube-system\\\"\"` and `\"code\": 403`.",
+    "why": "403 (not 401) proves anonymous authentication is on: you were accepted as `system:anonymous`, then RBAC said no. With `--anonymous-auth=false` you would get 401."
+  },
+  {
+    "title": "Find every binding to anonymous users",
+    "cmd": "kubectl get clusterrolebindings,rolebindings -A -o custom-columns='KIND:.kind,NAMESPACE:.metadata.namespace,NAME:.metadata.name,ROLE:.roleRef.name,SUBJECTS:.subjects[*].name' | grep -E '^KIND|system:(unauthenticated|anonymous)'",
+    "see": "`system:public-info-viewer` (default), `kubeadm:bootstrap-signer-clusterinfo` in kube-public for `system:anonymous` (default kubeadm), and `legacy-status-page-anonymous` in `cp-legacy` binding `cp-legacy-config-reader` to `system:unauthenticated`.",
+    "why": "The first two are standard. The third is the planted misconfiguration. On a client, explain every row that is not a default."
+  },
+  {
+    "title": "Read the legacy ConfigMap with no credentials",
+    "cmd": "curl -sk $API/api/v1/namespaces/cp-legacy/configmaps | grep -E '\"name\"|\"support_token\"'",
+    "see": "`\"name\": \"kube-root-ca.crt\"`, `\"name\": \"legacy-status-page\"` and `\"support_token\": \"CSL{...}\"`.",
+    "why": "A stranger who can reach the API server reads this namespace's ConfigMaps. Submit the support_token value."
+  },
+  {
+    "title": "Check the boundary",
+    "cmd": "curl -sk $API/api/v1/namespaces/cp-legacy/secrets | grep -E '\"message\"|\"code\"'",
+    "see": "`secrets is forbidden: User \"system:anonymous\" cannot list resource \"secrets\" ... in the namespace \"cp-legacy\"` and `\"code\": 403`.",
+    "why": "Prove both what works and where it stops: the binding covers ConfigMaps, not Secrets."
+  },
+  {
+    "title": "Read the kubelet's configuration",
+    "cmd": "docker exec seclab-control-plane grep -A11 '^authentication:' /var/lib/kubelet/config.yaml\ndocker exec seclab-control-plane grep -c readOnlyPort /var/lib/kubelet/config.yaml",
+    "see": "`anonymous: enabled: false`, `webhook: enabled: true`, `x509: clientCAFile: /etc/kubernetes/pki/ca.crt`, `authorization: mode: Webhook`, and `0` lines mentioning readOnlyPort.",
+    "why": "No anonymous access, and every call is checked with the API server. No readOnlyPort line means the config-file default, off."
+  },
+  {
+    "title": "Probe the kubelet from a pod, with no credentials",
+    "cmd": "NODE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type==\"InternalIP\")].address}')\nkubectl -n cp-legacy run kubelet-probe --image=curlimages/curl:8.17.0 --image-pull-policy=IfNotPresent --restart=Never --env NODE_IP=$NODE_IP -- sleep 3600\nkubectl -n cp-legacy wait --for=condition=Ready pod/kubelet-probe --timeout=60s\nkubectl -n cp-legacy exec kubelet-probe -- sh -c 'curl -sk -w \"\\nHTTP %{http_code}\\n\" https://$NODE_IP:10250/pods'",
+    "see": "`pod/kubelet-probe created`, `condition met`, then `Unauthorized` and `HTTP 401`.",
+    "why": "This is the assume-breach position: an attacker in any pod can reach the node's port 10250. 401 means anonymous is off."
+  },
+  {
+    "title": "Probe it with the pod's token",
+    "cmd": "kubectl -n cp-legacy exec kubelet-probe -- sh -c 'curl -sk -w \"\\nHTTP %{http_code}\\n\" -H \"Authorization: Bearer $(cat /var/run/secrets/kubernetes.io/serviceaccount/token)\" https://$NODE_IP:10250/pods'",
+    "see": "`Forbidden (user=system:serviceaccount:cp-legacy:default, verb=get, resource=nodes, subresource(s)=[pods proxy])` and `HTTP 403`.",
+    "why": "Authentication worked, authorization (Webhook) refused. The message shows the fine-grained check of Kubernetes 1.36+: `nodes/pods` first, then `nodes/proxy`. A 200 here would mean the ServiceAccount holds one of the two; only `nodes/proxy` also allows exec into containers, so check the ClusterRole before you rate it."
+  },
+  {
+    "title": "Check the kubelet's read-only port",
+    "cmd": "kubectl -n cp-legacy exec kubelet-probe -- sh -c 'curl -s --max-time 3 http://$NODE_IP:10255/pods; echo \"curl exit code $?\"'",
+    "see": "`curl exit code 7`: connection refused.",
+    "why": "Port 10255 would answer without any authentication. Closed is the good result."
+  },
+  {
+    "title": "Read etcd's flags",
+    "cmd": "docker exec seclab-control-plane grep -E -- '--(client-cert-auth|listen-client-urls|cert-file|trusted-ca-file)' /etc/kubernetes/manifests/etcd.yaml",
+    "see": "`--cert-file=...`, `--client-cert-auth=true`, `--listen-client-urls=https://127.0.0.1:2379,https://<nodeIP>:2379`, `--trusted-ca-file=...`.",
+    "why": "Only clients with a certificate from etcd's CA get in. Note that it also listens on the node IP: on a client, check which networks can reach 2379."
+  },
+  {
+    "title": "Read a Secret straight out of etcd",
+    "cmd": "kubectl -n kube-system exec etcd-seclab-control-plane -- etcdctl --cacert /etc/kubernetes/pki/etcd/ca.crt --cert /etc/kubernetes/pki/etcd/server.crt --key /etc/kubernetes/pki/etcd/server.key get /registry/secrets/cp-legacy/db-credentials --print-value-only > /tmp/cp-secret.bin\nhexdump -C /tmp/cp-secret.bin | head -3\ngrep -a -o 'Summer2019[a-z-]*' /tmp/cp-secret.bin | head -1",
+    "see": "The first line of the hexdump ends in `|k8s.....v1..Secr|`, the next ones show `db-cre`, `dentials` and `cp-l`; grep prints `Summer2019-legacy-db`.",
+    "why": "`k8s` followed by a zero byte is unencrypted protobuf. With the etcd client certificate, or a snapshot, no RBAC applies."
+  },
+  {
+    "title": "Confirm with kube-bench",
+    "cmd": "kubectl -n cp-legacy apply -f lab/tools/kube-bench-job.yaml\nkubectl -n cp-legacy wait --for=condition=complete job/kube-bench --timeout=180s\nkubectl -n cp-legacy logs job/kube-bench > /tmp/cp-kube-bench.txt\ngrep -E '^\\[(PASS|FAIL|WARN)\\] (1\\.2\\.(1|5|15|27)|2\\.2|4\\.2\\.(1|2|4)) ' /tmp/cp-kube-bench.txt\nkubectl -n cp-legacy delete job kube-bench",
+    "see": "`[WARN] 1.2.1 ... --anonymous-auth ... (Manual)`, `[FAIL] 1.2.5 ... --kubelet-certificate-authority`, `[FAIL] 1.2.15 ... --profiling`, `[WARN] 1.2.27 ... --encryption-provider-config ... (Manual)`, `[PASS] 2.2 ... --client-cert-auth`, `[PASS] 4.2.1`, `4.2.2`, `4.2.4`.",
+    "why": "kube-bench agrees with what you found by hand. These numbers are from its `cis-2.0` profile (v0.17.0 has no 2.1.0 profile); confirm them in CIS 2.1.0 before quoting."
+  },
+  {
+    "title": "Optional: create a throwaway cluster",
+    "cmd": "kind create cluster --name cpenc-test --image kindest/node:v1.37.0 --kubeconfig /tmp/cpenc-kubeconfig --wait 120s\nkubectl --kubeconfig /tmp/cpenc-kubeconfig create secret generic before --from-literal=password=written-before-encryption",
+    "see": "`Creating cluster \"cpenc-test\" ...`, `Ready after 16s`, then `secret/before created`.",
+    "why": "Optional, like steps 15 to 18. A separate cluster with its own kubeconfig, so seclab is never restarted. While seclab runs, kind usually fails with `Too many open files`: first run `colima ssh -- sysctl fs.inotify.max_user_instances` and note the value (128 by default), then `colima ssh -- sudo sysctl -w fs.inotify.max_user_instances=512`. Undo after step 18 with `colima ssh -- sudo sysctl -w fs.inotify.max_user_instances=128` (or your noted value); `colima restart` also resets it."
+  },
+  {
+    "title": "Optional: switch on secretbox encryption",
+    "cmd": "docker exec cpenc-test-control-plane mkdir -p /etc/kubernetes/enc\nprintf 'apiVersion: apiserver.config.k8s.io/v1\\nkind: EncryptionConfiguration\\nresources:\\n  - resources: [secrets]\\n    providers:\\n      - secretbox:\\n          keys:\\n            - name: key1\\n              secret: %s\\n      - identity: {}\\n' \"$(head -c 32 /dev/urandom | base64)\" | docker exec -i cpenc-test-control-plane sh -c 'umask 077; cat > /etc/kubernetes/enc/enc.yaml'\ndocker exec cpenc-test-control-plane sh -c 'cp /etc/kubernetes/manifests/kube-apiserver.yaml /root/kube-apiserver.yaml.orig && sed -i -e \"s#^    - kube-apiserver\\$#&\\n    - --encryption-provider-config=/etc/kubernetes/enc/enc.yaml#\" -e \"s#^    volumeMounts:\\$#&\\n    - mountPath: /etc/kubernetes/enc\\n      name: enc\\n      readOnly: true#\" -e \"s#^  volumes:\\$#&\\n  - hostPath:\\n      path: /etc/kubernetes/enc\\n      type: DirectoryOrCreate\\n    name: enc#\" /etc/kubernetes/manifests/kube-apiserver.yaml && grep -n /etc/kubernetes/enc /etc/kubernetes/manifests/kube-apiserver.yaml'",
+    "see": "Three lines: `15: - --encryption-provider-config=/etc/kubernetes/enc/enc.yaml`, `84: - mountPath: /etc/kubernetes/enc`, `110: path: /etc/kubernetes/enc`.",
+    "why": "Writes an EncryptionConfiguration with a random 32-byte key, backs up the manifest to `/root/kube-apiserver.yaml.orig`, then adds the flag and mounts the folder. The kubelet restarts the API server when the manifest changes."
+  },
+  {
+    "title": "Optional: compare old and new Secrets in etcd",
+    "cmd": "sleep 30; until kubectl --kubeconfig /tmp/cpenc-kubeconfig get --raw /readyz >/dev/null 2>&1; do sleep 3; done\nkubectl --kubeconfig /tmp/cpenc-kubeconfig create secret generic after --from-literal=password=written-after-encryption\nfor s in before after; do echo \"== $s\"; kubectl --kubeconfig /tmp/cpenc-kubeconfig -n kube-system exec etcd-cpenc-test-control-plane -- etcdctl --cacert /etc/kubernetes/pki/etcd/ca.crt --cert /etc/kubernetes/pki/etcd/server.crt --key /etc/kubernetes/pki/etcd/server.key get /registry/secrets/default/$s --print-value-only | hexdump -C | head -2; done",
+    "see": "`before` still starts with `k8s.....v1..Secr`; `after` starts with `k8s:enc:secretbox:v1:key1:` followed by random bytes.",
+    "why": "Encryption applies only to new writes. The Secret written before the change is still plain."
+  },
+  {
+    "title": "Optional: rewrite existing Secrets",
+    "cmd": "kubectl --kubeconfig /tmp/cpenc-kubeconfig get secrets -A -o json | kubectl --kubeconfig /tmp/cpenc-kubeconfig replace -f -\nkubectl --kubeconfig /tmp/cpenc-kubeconfig -n kube-system exec etcd-cpenc-test-control-plane -- etcdctl --cacert /etc/kubernetes/pki/etcd/ca.crt --cert /etc/kubernetes/pki/etcd/server.crt --key /etc/kubernetes/pki/etcd/server.key get /registry/secrets/default/before --print-value-only | hexdump -C | head -1\nkubectl --kubeconfig /tmp/cpenc-kubeconfig get secret before -o jsonpath='{.data.password}' | base64 -d; echo",
+    "see": "`secret/after replaced`, `secret/before replaced`, `secret/bootstrap-token-abcdef replaced`; `before` now starts with `k8s:enc:secretbo`, and kubectl still returns `written-before-encryption`.",
+    "why": "Rewriting every Secret encrypts the old ones. Reading through the API is unchanged: encryption at rest does not hide Secrets from users RBAC allows."
+  },
+  {
+    "title": "Optional: undo (delete the throwaway cluster)",
+    "cmd": "kind delete cluster --name cpenc-test\nrm -f /tmp/cpenc-kubeconfig",
+    "see": "`Deleting cluster \"cpenc-test\" ...` and `Deleted nodes: [\"cpenc-test-control-plane\"]`.",
+    "why": "On a real cluster you would undo in the documented order: `identity` first, restart, rewrite all Secrets, then remove the flag. Removing the key first makes encrypted Secrets unreadable. Then set `fs.inotify.max_user_instances` back if you raised it in step 14."
+  },
+  {
+    "title": "Clean up",
+    "cmd": "kubectl -n cp-legacy delete pod kubelet-probe --now\nrm -f /tmp/cp-secret.bin /tmp/cp-kube-bench.txt",
+    "see": "`pod \"kubelet-probe\" deleted from cp-legacy namespace`.",
+    "why": "Leave the scenario as you found it."
+  }
+]

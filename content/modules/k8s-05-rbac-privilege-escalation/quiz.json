@@ -1,0 +1,57 @@
+[
+  {
+    "question": "Your test token may only `create`, `get` and `list` pods in namespace payments. `kubectl get pods -n payments -o wide` shows a pod running as ServiceAccount `payments-admin`, which (the client confirms) can read every Secret in payments. What do you do next?",
+    "options": [
+      "Report a Low finding: your token cannot read Secrets, so the namespace boundary holds as designed",
+      "Create a pod with `serviceAccountName: payments-admin` that prints its token, read the logs, use it",
+      "Ask the client to add `pods/exec`, so you can open a shell in the payments-admin pod and read its token",
+      "Run `kubectl get secrets -n payments --as=system:serviceaccount:payments:payments-admin` and compare"
+    ],
+    "answer": 1,
+    "explanation": "Pod creation lets you run as any ServiceAccount in the namespace; nothing checks that you may use it. `--as` needs the `impersonate` verb, which your token does not have, and asking for exec skips the finding you already have."
+  },
+  {
+    "question": "ServiceAccount `deployer` (cluster-admin) has `automountServiceAccountToken: false`. Developers may create Deployments in its namespace. The client says this is safe because the token is never mounted. What do you report?",
+    "options": [
+      "No finding: with automount off on the ServiceAccount, no pod in that namespace can receive its token",
+      "Informational: automount off is a working defence here; document it and advise keeping it switched off",
+      "Low: switch automount back on so the token gets rotated, and rely on Pod Security to stop its misuse",
+      "Critical: any developer can deploy pods that name `deployer` with automount on, and act as cluster-admin"
+    ],
+    "answer": 3,
+    "explanation": "The ServiceAccount setting is only a default; the pod spec wins, and Pod Security does not look at ServiceAccounts. The real control is who can create workloads in that namespace: move the ServiceAccount, or block its use with admission policy on `serviceAccountName`."
+  },
+  {
+    "question": "A monitoring agent's ServiceAccount has `get` on `nodes/proxy` and nothing else. The client calls it read-only. The agent's pod is reachable from the internet through its web UI. How do you rate and explain it?",
+    "options": [
+      "High: `get` on nodes/proxy allows exec in any pod on a reachable node through the kubelet, unaudited",
+      "Low: `get` is a read-only verb, so the worst an attacker can do with this token is read the node's metrics",
+      "Medium: the token only becomes dangerous if the attacker can also create pods to run code on the node",
+      "Informational: any misuse goes through the API server first, so its audit log records every command run"
+    ],
+    "answer": 0,
+    "explanation": "The WebSocket handshake is an HTTP GET, so the kubelet authorises exec with `get`. Commands sent directly to the kubelet (port 10250) do not pass through the API server, so they are not audited. Fine-grained kubelet authorization is GA from v1.36: recommend `nodes/metrics` or `nodes/stats` instead."
+  },
+  {
+    "question": "A CI ServiceAccount may `create` RoleBindings in namespace team-a and has `bind` on `clusterroles` with no `resourceNames`. It cannot create ClusterRoleBindings. What can an attacker who steals its token do?",
+    "options": [
+      "Nothing beyond its own rules: Kubernetes refuses any binding that grants more than its creator holds",
+      "Become cluster-admin of the whole cluster, since `bind` with no resourceNames covers cluster-admin too",
+      "Bind `admin` or `cluster-admin` to itself with a RoleBinding in team-a, and so control all of team-a",
+      "Only bind ClusterRoles whose permissions it already holds, so its reach stays exactly as it is today"
+    ],
+    "answer": 2,
+    "explanation": "`bind` switches off the “permissions not currently held” check for the roles it covers. A RoleBinding limits the grant to its namespace, so it is full control of team-a, including its Secrets, not of the cluster."
+  },
+  {
+    "question": "During the test you read a ServiceAccount token from the logs of a pod you created, then deleted the pod. The client asks whether that token is still a risk. What is accurate?",
+    "options": [
+      "Yes: the API server extends pod tokens to a year, so the token stays valid long after the pod is gone",
+      "No: a pod-bound token is refused once its pod is deleted; tokens from `kubectl create token` are not",
+      "Yes: a ServiceAccount token stays valid until the ServiceAccount itself is deleted from the namespace",
+      "No: all ServiceAccount tokens expire ten minutes after they are first read, whichever way they were made"
+    ],
+    "answer": 1,
+    "explanation": "Bound tokens are tied to the pod object; you saw `Unauthorized` a few seconds after the delete. The extended lifetime only applies while that pod exists. Tokens from a TokenRequest without a pod, or legacy token Secrets, are not tied to a pod and last until they expire or are deleted, so list any you created in the report."
+  }
+]

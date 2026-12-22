@@ -1,0 +1,184 @@
+<Callout type="note" title="Phase 0 · Scoping">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. Check which cluster you are talking to (the context gate)
+2. Create an assessment namespace and an auditor identity
+3. Write a read-only ClusterRole and bind it
+4. Check the role before you use it
+5. See how long a token lives
+6. Build a separate kubeconfig for the auditor
+7. Check the new file before you use it
+8. Repeat some recon as the auditor
+9. Write down what the auditor cannot see
+10. Revoke the identity and delete the file
+
+## Why scoping matters more in Kubernetes
+
+In a web test, a mistake usually hits one application. In a cluster, `kubectl` acts on the live system as soon as you press Enter: one `delete` in the wrong context can take down another team's service. Many tenants share one cluster, and the identity you are given decides everything you can reach. So the first work in a cluster assessment is on paper: agree **what** you may test, **how**, **with which identity**, and **what you do if something goes wrong**. NIST SP 800-115 has a Rules of Engagement template (Appendix B) that covers scope, test schedule, communication, halting criteria and an "exclude list" of systems you must not touch. Use it as your checklist.
+
+## Black, grey and white box
+
+| Test type | What you get | What it finds | Typical use |
+|---|---|---|---|
+| **Black box** | Only what an outsider sees: IP ranges, DNS names | Exposed API servers, dashboards, kubelets, NodePorts | External exposure checks (OWASP K06) |
+| **Grey box** | A low-privilege identity, or a foothold in one pod ("assume breach") | What a compromised app or developer can reach | Most cluster penetration tests |
+| **White box** | Read-only access to the whole cluster, plus manifests, Helm charts and the GitOps repository | Configuration weaknesses everywhere, with evidence | Configuration reviews and audits |
+
+Most client engagements are **white box plus a grey-box exercise**: a read-only auditor identity for the configuration review, and an agreed foothold (for example a shell in one test pod) for the attack-path part. A pure black-box test of a cluster spends most of its time on discovery, so agree up front whether that is really what the client wants to pay for.
+
+## What access to ask for
+
+Ask for a **dedicated, named, read-only auditor identity**, never `cluster-admin` by default:
+
+- **Read** (`get`, `list`, `watch`) on workloads, Services, ConfigMaps, ServiceAccounts, NetworkPolicies, Ingresses, namespaces and nodes.
+- **Read on RBAC objects** (Roles, ClusterRoles and their bindings). The built-in `view` role cannot show these, and the Kubernetes docs say `view` "does not allow viewing roles or role bindings".
+- **Read on admission configuration** (webhooks, ValidatingAdmissionPolicies, Gatekeeper or Kyverno policies), so you can check what is enforced.
+- **No Secrets.** `list` or `watch` on Secrets returns their values, not just their names (OWASP K02 and K03), and the Kubernetes docs explain that reading Secrets can let you act as any ServiceAccount in that namespace.
+- **No `pods/exec`, no write verbs.** If the test needs them (for example running kube-bench on nodes, or an assume-breach exercise), agree them separately: limited in time, written down, and done with a different identity.
+
+Also ask for: the manifests or GitOps repository (read-only), the Kubernetes distribution and version (for example NKP and its Kubernetes release), how to reach the API server (VPN, jump host), a test namespace where you may create pods, and named contacts.
+
+<Compare>
+
+```yaml title="What the client offers: 'just use this'"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: pentest
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin          # every verb on everything, including Secrets
+subjects:
+  - kind: User
+    name: pentester            # shared name, client certificate valid for a year
+```
+
+```yaml title="What you ask for: a read-only auditor"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: auditor-read
+rules:                          # no secrets, no pods/exec, no write verbs
+  - apiGroups: [""]
+    resources: [pods, services, configmaps, serviceaccounts, namespaces, nodes]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, daemonsets, statefulsets]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies, ingresses]
+    verbs: [get, list, watch]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [roles, rolebindings, clusterroles, clusterrolebindings]
+    verbs: [get, list, watch]
+  - apiGroups: [admissionregistration.k8s.io]
+    resources: [validatingwebhookconfigurations, mutatingwebhookconfigurations, validatingadmissionpolicies, validatingadmissionpolicybindings]
+    verbs: [get, list, watch]
+  - apiGroups: [templates.gatekeeper.sh, constraints.gatekeeper.sh]   # Kyverno: kyverno.io
+    resources: ["*"]
+    verbs: [get, list, watch]
+```
+
+</Compare>
+
+Asking for less is not only polite: if you work as `cluster-admin`, every finding you report ("I could read X") is meaningless, because `cluster-admin` can read everything. A limited identity makes your evidence count.
+
+## Handling a client kubeconfig
+
+A kubeconfig is a key to the client's production cluster. Treat it like a password file.
+
+- **Separate file per engagement**, for example `~/engagements/acme/acme-auditor.kubeconfig`, with `chmod 600`. Never merge it into `~/.kube/config`, where a later `kubectl` command in another terminal can pick it up by accident.
+- **Name the file every time**: `kubectl --kubeconfig <file> ...`. The Kubernetes docs say that with `--kubeconfig`, kubectl uses only that file and does not merge. If you use `KUBECONFIG`, remember a new terminal does not have it and falls back to `~/.kube/config`.
+- **Context gate**: before each session, check `kubectl config current-context` and stop if it is not the context you expect. The lab's `setup.sh` does exactly this.
+- **Inspect before use.** The Kubernetes docs warn that a specially crafted kubeconfig can run code on your machine (for example through an `exec:` credential plugin). Read the file before your first command.
+- **Short-lived credentials.** Prefer a token from `kubectl create token --duration` or the client's SSO, not a client certificate. OWASP K09 notes that the Kubernetes API cannot revoke client certificates.
+- **No cloud-synced folders, no e-mail, no chat.** Ask the client to send it through their agreed secure channel.
+- **After the test**: delete the file, and ask the client to delete the auditor ServiceAccount or binding. Deleting the ServiceAccount invalidates the tokens issued for it (in the lab, within a few seconds). Get that confirmed in writing.
+
+## Evidence handling
+
+For every finding, keep the **command, the identity it ran as** (`kubectl auth whoami`), **the time, and the output**. Redact secret values in the report (show the name, the key and the first few characters at most). Keep raw output in the engagement folder, encrypted, and delete it when the contract says so.
+
+## What is out of scope unless written down
+
+- **Denial of service**: no resource-exhaustion pods, fork bombs or API flooding.
+- **Taking production data**: prove you *could* read it (name, size, redacted value), do not copy it.
+- **Destructive changes**: no deleting, scaling to zero or editing the client's objects. Create your test pods only in the agreed namespace, and remove them.
+- **Other tenants and the cloud account**: namespaces, clusters and cloud APIs not listed are excluded, even if you can reach them (OWASP K08 is a separate, agreed exercise).
+- **Persistence**: nothing you create may outlive the test.
+
+## Stop conditions and communication
+
+Agree in writing when you stop and call:
+
+- You find signs of a **real attacker**: an unknown privileged pod, a ClusterRoleBinding nobody recognises, a crypto miner.
+- Your activity **affects the service**: pods restarting, API errors, alerts paging the on-call team.
+- You reach **highly sensitive live data** (card numbers, health data) or credentials for systems outside scope.
+- **Scope is unclear**: who owns this namespace or cluster? Stop and ask.
+
+Agree how the client's security team will recognise you: the auditor identity's name, your source IPs and test times. Agree who gets called for a critical finding (do not wait for the report) and an out-of-hours number.
+
+<Callout type="incident" title="Two testers arrested for doing what they thought was in scope">
+
+In September 2019, Coalfire testers Gary DeMercurio and Justin Wynn were arrested at the Dallas County courthouse in Iowa during a physical test ordered by the state's court administration. The courthouse belonged to the county, not the state, local law enforcement had not been told, and the client said it had not expected testing outside business hours. They spent nearly a day in jail; charges were reduced to trespass and dropped in January 2020. Scope, ownership, timing and who must be told were all unclear on paper. In a shared cluster the same questions apply to namespaces and teams.
+
+</Callout>
+
+## How an assessor checks their own access
+
+Before the first real command, prove what your identity can and cannot do, and record it:
+
+```bash title="Check the identity before you start"
+kubectl --kubeconfig acme-auditor.kubeconfig config current-context
+kubectl --kubeconfig acme-auditor.kubeconfig auth whoami
+kubectl --kubeconfig acme-auditor.kubeconfig auth can-i --list -n payments
+kubectl --kubeconfig acme-auditor.kubeconfig auth can-i get secrets -A   # expect: no
+```
+
+Whatever you cannot see becomes a **limitation** in your report ("Secret values and in-container settings were not checked with the read-only identity"). Without that sentence, a client will read "no findings" as "no problems".
+
+## Typical findings from the scoping phase
+
+| What you see | Finding | Severity |
+|---|---|---|
+| The client offers a `cluster-admin` kubeconfig with a long-lived client certificate for the test | Long-lived, unrevocable admin credential issued and shared (OWASP K09, K02) | Medium (High if it was sent by e-mail or shared between people) |
+| Several people and pipelines use one shared admin account | Actions cannot be traced to a person; weak audit trail (OWASP K02, K10) | Medium |
+| No read-only role exists; every engineer has `cluster-admin` | Overly permissive authorization (OWASP K02) | High |
+
+Rate each with the matrix in the reporting module: how likely misuse is, and how bad it would be.
+
+## Fixes to recommend
+
+- Users log in through the company identity provider (OIDC) with short-lived tokens; no shared certificates.
+- A reusable `auditor` ClusterRole, like the one in the lab, for auditors and incident responders.
+- Elevated access only when needed: time-limited, approved and logged.
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>List six things your Rules of Engagement must state before a cluster test.</summary>
+
+Scope (clusters, namespaces, and what is excluded), test type (white, grey, black box), the identity and how it is delivered and revoked, test window and time zone, stop conditions with the contacts to call (including out of hours), and the activities that are not allowed (DoS, copying data, destructive changes, persistence). Also how test traffic can be recognised, and how evidence is stored and deleted.
+
+</details>
+
+<details>
+<summary>Why is `view` not enough for an auditor, and why is `cluster-admin` too much?</summary>
+
+`view` cannot show Roles, RoleBindings or cluster-scoped objects such as nodes, so you cannot review RBAC. `cluster-admin` can read Secrets and change anything: one mistake breaks production, and "I could read X" proves nothing. A custom read-only role with RBAC read and no Secrets sits in between.
+
+</details>
+
+<details>
+<summary>You open a new terminal, run `kubectl get ns`, and see namespaces you do not recognise. What happened?</summary>
+
+The new terminal has no `KUBECONFIG`, so kubectl used `~/.kube/config`, a different cluster. Stop, run nothing else, check `kubectl config current-context`, and from now on pass `--kubeconfig` explicitly or gate every session.
+
+</details>

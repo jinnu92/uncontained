@@ -1,0 +1,201 @@
+<Callout type="note" title="Phase 4 · Penetration test">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in the lab terminal.
+
+</Callout>
+
+<Callout type="warn" title="This lab is simulated">
+The practice cluster runs on your laptop, so there is no cloud metadata service or IAM to attack. The lab
+pane is a mock terminal: it accepts the commands an assessor would type in a pod on Amazon EKS and answers
+with the formats the real AWS CLI v2 and instance metadata service use. Account IDs and keys are AWS's
+documentation examples.
+</Callout>
+
+## What you will do
+
+1. Find the pod's own cloud identity (IRSA)
+2. Reach the instance metadata service from the pod with IMDSv1 and IMDSv2
+3. Take the node's role credentials and become the node in AWS
+4. Use the node role's over-broad S3 access to read a payroll bucket
+5. Apply the fix as the client (IMDSv2 required, hop limit 1) and re-test
+
+## What changes when the cluster is managed
+
+On EKS, GKE and AKS the cloud provider runs the control plane. You usually can't touch etcd or the API
+server's flags, so the test moves to what the client still controls:
+
+- **Nodes are cloud VMs with a cloud identity.** Every node has an IAM role (EKS), a service account
+  (GKE) or a managed identity (AKS). Anything that can act as the node can act as that identity.
+- **Pods can be given their own cloud identity**, so they don't need the node's.
+- **The control-plane endpoint** is a cloud resource with its own access settings.
+- **Node pools, quotas and the cloud bill** are part of isolation and availability.
+
+OWASP calls the main risk **K08:2025 Cluster to Cloud Lateral Movement**: from one compromised container
+to the cloud account behind the cluster.
+
+## The instance metadata service
+
+Every EC2 instance can ask `http://169.254.169.254` about itself, including the temporary credentials of
+its IAM role at `/latest/meta-data/iam/security-credentials/<role>`. A pod's traffic to that address
+leaves through the node, so unless something stops it, **every pod can ask for the node's credentials**.
+
+| | IMDSv1 | IMDSv2 |
+|---|---|---|
+| How to ask | A plain `GET` | First `PUT /latest/api/token`, then send the token in `X-aws-ec2-metadata-token` |
+| Stops SSRF through a simple GET | No | Yes |
+| Stops pods | No | Only with **hop limit 1** |
+
+The **hop limit** (`HttpPutResponseHopLimit`) is the IP TTL of the reply that carries the token. The hop
+from the node into a pod's network namespace counts, so with a limit of 1 a pod never receives a token,
+while the node's own processes still do. Pods with `hostNetwork: true` share the node's network and are
+not stopped by it.
+
+<Callout type="warn" title="IMDSv2 alone is not enough">
+Current eksctl turns IMDSv1 off by default (`disableIMDSv1` defaults to true, so `HttpTokens` is
+`required`) but still sets the hop limit to **2**, so pods can still get IMDSv2 tokens. Its
+`disablePodIMDS` option lowers the hop limit to 1. Older node groups and custom launch templates may
+still allow IMDSv1 as well: AWS's EKS best-practices guide describes eksctl and the official
+CloudFormation templates enabling **both** versions with hop limit 2, which was the earlier default.
+The lab's node group, `ng-legacy`, is one of those. "IMDSv2 is enabled" in a client's answer tells you
+nothing about pods: ask for `HttpTokens` **and** `HttpPutResponseHopLimit` on every node group.
+</Callout>
+
+## Giving pods their own identity
+
+| | IRSA (EKS) | EKS Pod Identity | Workload Identity Federation for GKE | Microsoft Entra Workload ID (AKS) |
+|---|---|---|---|---|
+| Set up by | Annotating the ServiceAccount with `eks.amazonaws.com/role-arn` | A Pod Identity association for the ServiceAccount | Granting IAM roles to a `principal://` identifier for the ServiceAccount | A federated identity credential, plus the pod label `azure.workload.identity/use: "true"` |
+| What appears in the pod | `AWS_ROLE_ARN`, `AWS_WEB_IDENTITY_TOKEN_FILE` (a token for `sts.amazonaws.com`) | `AWS_CONTAINER_CREDENTIALS_FULL_URI=http://169.254.170.23/v1/credentials` and `AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE` (audience `pods.eks.amazonaws.com`) | Nothing new: requests to `metadata.google.internal` are answered by the GKE metadata server on the node | `AZURE_FEDERATED_TOKEN_FILE` and Azure client and tenant variables |
+| How credentials are fetched | The SDK calls `sts:AssumeRoleWithWebIdentity` | The node agent at 169.254.170.23 calls `AssumeRoleForPodIdentity` | The GKE metadata server swaps a ServiceAccount token for a short-lived federated token | The SDK exchanges the token with Microsoft Entra ID |
+
+What an attacker in the pod steals is the **token file** (on EKS both the IRSA and the Pod Identity token
+last 24 hours by default) or the credentials it buys. That is far better than the node role, but only if the node role is also out of
+reach. AWS's best-practices guide is explicit: with IRSA or Pod Identity the pod *can still inherit the
+rights of the instance profile* unless you block the instance metadata service.
+
+**GKE.** Workload Identity Federation for GKE puts the GKE metadata server in front of the VM's metadata.
+The older **metadata concealment** only hid `kube-env` (which contains kubelet credentials) and the
+instance identity token; Google now marks it deprecated and says to use Workload Identity Federation in
+all situations. Pods with `hostNetwork: true` still reach the Compute Engine metadata server.
+
+**AKS.** Azure's instance metadata service is also at 169.254.169.254 (requests need the header
+`Metadata: true`). Microsoft documents that it is reachable from all pods by default and offers an **IMDS
+restriction** feature (`--enable-imds-restriction`, in preview) that blocks non-host-network pods and
+expects them to use Workload ID. Several add-ons, including Azure Policy and the Flux extension, can't be
+used with it, so many clusters won't have it on: test it.
+
+<Callout type="incident" title="Capital One, 2019: SSRF to the metadata service">
+
+Capital One says that on 22 and 23 March 2019 an outsider took data on about 100 million people in the
+United States and about 6 million in Canada. As Krebs on Security explained, a misconfigured web
+application firewall could be tricked into relaying requests (server-side request forgery) to the
+metadata service, which hands out the current credentials of the server's role, and that role had far too
+many permissions. No Kubernetes was involved, but the chain is the one in this lab: a request from inside,
+the metadata service, an over-permissive role, the data.
+
+</Callout>
+
+## The rest of a managed-cluster review
+
+- **Control-plane endpoint.** A new EKS cluster's API endpoint is public by default, protected by IAM and
+  RBAC. Check whether public access is on and, if so, whether *public access CIDRs* limit it (GKE:
+  authorized networks; AKS: authorized IP ranges). An endpoint open to `0.0.0.0/0` is a finding even
+  when authentication is strong: it is the target for stolen kubeconfigs.
+- **Node pools and taints.** The node identity and the metadata service are per node. Run sensitive
+  workloads (payments, CI runners, internet-facing apps) on separate node pools, kept apart with taints
+  and tolerations, so one compromised pod lands next to as little as possible.
+- **Noisy neighbours.** Without a `ResourceQuota` and `LimitRange` per namespace, one team's runaway
+  deployment can starve the node or, with an autoscaler, run up the bill. Ask for them on every tenant
+  namespace.
+
+## How an assessor tests it
+
+```bash title="From a pod (the attacker's view)"
+env | grep AWS_                                            # IRSA or Pod Identity?
+curl -s http://169.254.169.254/latest/meta-data/iam/security-credentials/   # IMDSv1 from a pod?
+curl -s -m 5 -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600"
+env -u AWS_ROLE_ARN -u AWS_WEB_IDENTITY_TOKEN_FILE aws sts get-caller-identity   # who is the node?
+```
+
+```bash title="From the cloud side (read-only access the client gives you)"
+kubectl get nodes -o jsonpath='{.items[*].spec.providerID}'                 # aws:///<zone>/<instance-id>
+aws ec2 describe-instances --instance-id <instance-id> --query 'Reservations[].Instances[].MetadataOptions'
+aws eks describe-cluster --name <cluster> --query 'cluster.resourcesVpcConfig'   # endpointPublicAccess, publicAccessCidrs
+aws iam list-attached-role-policies --role-name <node-role>
+kubectl get resourcequota,limitrange -A
+kubectl get nodes -o custom-columns=NAME:.metadata.name,TAINTS:.spec.taints
+```
+
+## Typical findings
+
+| Finding | Usual severity |
+|---|---|
+| Pods can read the node role's credentials (IMDSv1 or hop limit 2) and the node role has broad data access | Critical |
+| Pods can read the node role's credentials, node role limited to the EKS defaults | High |
+| Static cloud keys in Secrets or environment variables where IRSA or Pod Identity could be used | High |
+| Public API endpoint open to `0.0.0.0/0` | Medium |
+| No `ResourceQuota` / `LimitRange` on shared namespaces | Medium |
+| Sensitive and internet-facing workloads share a node pool | Medium |
+
+## The fix
+
+<Compare>
+
+```hcl title="Node group launch template (vulnerable)"
+resource "aws_launch_template" "ng_legacy" {
+  name = "ng-legacy"
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "optional"   # IMDSv1 allowed
+    http_put_response_hop_limit = 2            # pods get tokens too
+  }
+}
+```
+
+```hcl title="Node group launch template (hardened)"
+resource "aws_launch_template" "ng_legacy" {
+  name = "ng-legacy"
+  metadata_options {
+    http_endpoint               = "enabled"    # node components still need it
+    http_tokens                 = "required"   # IMDSv2 only
+    http_put_response_hop_limit = 1            # no tokens for pods
+  }
+}
+```
+
+</Compare>
+
+Then: give every pod that needs AWS its own role through IRSA or EKS Pod Identity, cut the node role back
+to what the node itself needs, and revoke the node role's active sessions, because credentials taken
+before the fix stay valid until they expire. AWS warns not to switch the metadata service off entirely:
+node components such as the termination handler rely on it.
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>The client says "all our pods use IRSA, so the node role is not reachable". How do you test it, and what do you answer?</summary>
+
+From a pod: `curl` the metadata service with IMDSv1, and try the IMDSv2 token `PUT`. IRSA only puts the
+pod's role first in the credential chain; it does not block the metadata service. The answer depends on
+`HttpTokens` and the hop limit, not on IRSA.
+
+</details>
+
+<details>
+<summary>Write the attack chain from the lab in five arrows.</summary>
+
+RCE in report generator → shell in pod → IMDSv1 GET returns the node role's credentials → node role can
+list and read every S3 bucket → payroll export read.
+
+</details>
+
+<details>
+<summary>Which OWASP Kubernetes Top 10 items does this touch, and what is the single most effective fix?</summary>
+
+K08:2025 Cluster to Cloud Lateral Movement (pod to cloud account) and, for the public endpoint, K06:2025
+Overly Exposed Kubernetes Components. The most effective single fix is IMDSv2 required with hop limit 1 on
+every node group; cutting the node role back to the minimum is the second layer.
+
+</details>

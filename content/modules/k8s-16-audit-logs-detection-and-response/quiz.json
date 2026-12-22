@@ -1,0 +1,57 @@
+[
+  {
+    "question": "A client's audit policy has a single rule: `level: RequestResponse` for everything. They are proud of it. What do you report?",
+    "options": [
+      "Nothing: more detail is always better for an investigation, and storage for the audit log is cheap these days",
+      "Low: it is only a cost issue, because full bodies for every request make the log volume very high",
+      "A finding: Secret values and new tokens land in the log; log secrets and tokens at Metadata instead",
+      "A finding: set Secrets and tokens to level None, so that their values can never reach the log store"
+    ],
+    "answer": 2,
+    "explanation": "RequestResponse copies request and response bodies, including Secret values and new tokens, so the log store becomes a credential store. Metadata keeps who, what and when without bodies (do the same for configmaps and serviceaccounts/token). Level None would hide who read Secrets, which is the opposite of what you want."
+  },
+  {
+    "question": "During a test you find a pod running a cryptominer. The client's admin wants to `kubectl delete pod` it right now. What do you advise first?",
+    "options": [
+      "Delete it now: the kubelet keeps a deleted pod's logs and filesystem for a full day, so nothing is lost",
+      "Save audit logs, pod YAML, logs and events, isolate it with a deny-all NetworkPolicy, then delete it",
+      "Restart the Deployment, so that the miner process is killed in every replica, then review the diff",
+      "Exec into the pod and install forensic tools first, so you can see the miner's processes and files"
+    ],
+    "answer": 1,
+    "explanation": "Deleting the pod destroys its logs, writable filesystem and processes, and events expire after an hour by default. Contain (a deny-all NetworkPolicy, or change its labels) and preserve (copy and hash the audit logs) first. Installing tools in the pod changes the evidence; an ephemeral container with `kubectl debug` is the cleaner way to look, and you record that you used it."
+  },
+  {
+    "question": "The client runs AKS and sends only the `kube-audit-admin` category to Log Analytics. You need to know who read the payroll Secret yesterday. What do you tell them?",
+    "options": [
+      "Search `kube-audit-admin` in Log Analytics for verb `get` on secrets in the payroll namespace",
+      "Run `kubectl get events -n payroll`, because the API server records each Secret read there as an event",
+      "Restore yesterday's etcd backup and compare the Secret's versions to see which identity read it",
+      "It wasn't recorded: `kube-audit-admin` drops get and list. Report the gap; recommend `kube-audit`"
+    ],
+    "answer": 3,
+    "explanation": "Microsoft's documentation says `kube-audit-admin` excludes get and list events to save cost. Recommend `kube-audit` at least for Secrets, or another read trail. Events are not an audit trail, and etcd stores the current object, not who read it."
+  },
+  {
+    "question": "In the audit log you see a ServiceAccount, calling from a pod IP with user agent `curl/8.17.0`, get a 403 on Secrets and then delete a ConfigMap. Which detection do you recommend?",
+    "options": [
+      "Alert when a ServiceAccount uses a tool user agent or gets Forbidden, and on deletes of business data",
+      "Alert on every 403 in the cluster, since any Forbidden answer means that someone is probing permissions",
+      "Remove curl from every image, so that a stolen token can never again be used from inside a pod",
+      "Alert whenever a Job is created, since this intruder's activity ran from inside a short-lived Job"
+    ],
+    "answer": 0,
+    "explanation": "Workloads normally use a client library; a ServiceAccount speaking curl (or Wget, python-requests) usually means someone is using a stolen token by hand. Every-403 alerts drown in noise, removing curl is easily bypassed, and Jobs are created all the time."
+  },
+  {
+    "question": "The client asks whether they would have seen your test. You find your `pods/exec` and Secret reads in their audit log with exact commands and timestamps, but no alert fired and nobody asked about them. What do you report?",
+    "options": [
+      "A K10 finding: logged but not detected. Give your timestamped actions; recommend exec and Secret alerts",
+      "Nothing to report: the events were logged with exact commands, which shows that monitoring works fine",
+      "Critical: audit logging is missing, because no alert fired for exec into pods or for the Secret reads",
+      "Ask the client to delete those events from the audit log, so that the next test starts from a clean baseline"
+    ],
+    "answer": 0,
+    "explanation": "Logging without alerting only helps after the fact. Your timestamped activity log lets the client match their records and tune alerts. The log exists, so logging is not missing; deleting audit events would destroy evidence."
+  }
+]

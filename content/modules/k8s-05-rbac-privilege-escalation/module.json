@@ -1,0 +1,21 @@
+{
+  "title": "RBAC privilege escalation",
+  "track": "kubernetes",
+  "order": 6,
+  "summary": "Turn a harmless-looking permission (“may run pods over there”) into another identity's power, and learn the other RBAC verbs that escalate: bind, escalate, impersonate, token requests, nodes/proxy and CSR approval.",
+  "difficulty": "Intermediate",
+  "minutes": 75,
+  "tags": [
+    "Penetration test",
+    "OWASP K02:2025",
+    "CIS K8s 2.1.0"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "You are given a developer's access: ServiceAccount dev in esc-dev, which may only run pods in esc-ops. Use that to borrow the ops-admin ServiceAccount and read the payments signing key in esc-vault. Submit the decoded api-key. Honest path: you are cluster-admin in kind and could read the Secret directly, so do every attack step with the dev kubeconfig and the borrowed token only. Use your admin kubeconfig only where a step says “assessor view”.",
+    "verify": "flag",
+    "flagSha256": "709b166a3b8f1097f5b8e11e5ea611ee2c0cba4d5fb0bde2fb5a494b227f1214",
+    "flagHint": "the decoded api-key in Secret payments-signing-key (namespace esc-vault), read with the borrowed ops-admin token",
+    "isolation": "standard"
+  }
+}

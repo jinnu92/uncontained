@@ -1,0 +1,92 @@
+# Identities and permissions for the RBAC privilege-escalation lab. Every grant is deliberate:
+#   dev        may run pods in esc-ops (looks harmless; it is the escalation path)
+#   ops-admin  may read Secrets in esc-vault (the prize); its own pods have token automount switched off
+#   ci-bot     may bind ClusterRoles inside esc-dev (the `bind` verb demo)
+#   helpdesk   may impersonate ops-admin (a second path, left as homework)
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: dev, namespace: esc-dev }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: ci-bot, namespace: esc-dev }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: helpdesk, namespace: esc-dev }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: ops-admin, namespace: esc-ops }
+automountServiceAccountToken: false
+---
+# dev: "you can start debug pods in ops and read their logs"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: pod-runner, namespace: esc-ops }
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["create", "get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: dev-pod-runner, namespace: esc-ops }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: pod-runner }
+subjects:
+  - { kind: ServiceAccount, name: dev, namespace: esc-dev }
+---
+# ops-admin: reads Secrets. A ClusterRole, but bound with a RoleBinding, so only in esc-vault.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: esc-secret-reader, labels: { owner: training } }
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: ops-admin-secret-reader, namespace: esc-vault }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: esc-secret-reader }
+subjects:
+  - { kind: ServiceAccount, name: ops-admin, namespace: esc-ops }
+---
+# ci-bot: "the pipeline needs to grant view/edit to new team members"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: esc-role-grantor, labels: { owner: training } }
+rules:
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["rolebindings"]
+    verbs: ["create", "get", "list", "delete"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["clusterroles"]
+    verbs: ["bind"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: ci-bot-role-grantor, namespace: esc-dev }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: esc-role-grantor }
+subjects:
+  - { kind: ServiceAccount, name: ci-bot, namespace: esc-dev }
+---
+# helpdesk: "support staff can act as the ops account to debug"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: act-as-ops, namespace: esc-ops }
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts"]
+    resourceNames: ["ops-admin"]
+    verbs: ["impersonate"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: helpdesk-act-as-ops, namespace: esc-ops }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: act-as-ops }
+subjects:
+  - { kind: ServiceAccount, name: helpdesk, namespace: esc-dev }

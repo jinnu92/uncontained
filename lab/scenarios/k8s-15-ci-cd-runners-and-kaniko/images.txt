@@ -1,0 +1,2 @@
+docker.io/curlimages/curl:8.17.0
+gcr.io/kaniko-project/executor:v1.24.0-debug

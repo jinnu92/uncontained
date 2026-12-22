@@ -1,0 +1,25 @@
+{
+  "title": "From lab to finding",
+  "track": "container",
+  "order": 7,
+  "summary": "A lab result is not a finding until a client can read it, re-run it and fix it. Turn each container lab into a report finding with a clear title, re-runnable evidence, a fair severity, a concrete fix and an OWASP 2025 and CIS Docker 1.9.1 mapping.",
+  "difficulty": "Intermediate",
+  "minutes": 50,
+  "tags": [
+    "Triage and report",
+    "OWASP K01:2025",
+    "OWASP K03:2025",
+    "OWASP K05:2025",
+    "OWASP K06:2025",
+    "CIS Docker §1",
+    "CIS Docker §2",
+    "CIS Docker §4",
+    "CIS Docker §5"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "The six earlier container labs are still in their vulnerable state. Collect one piece of re-runnable evidence for each (c1 to c6): prefer read-only commands, and mask any secret before it reaches your notes. Then read the weak draft in `drafts/` and rewrite it with the finding builder in the lesson. There is no flag: the result is your finding.",
+    "verify": "none",
+    "isolation": "standard"
+  }
+}

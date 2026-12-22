@@ -1,0 +1,226 @@
+[
+  {
+    "term": "Cluster",
+    "group": "The building",
+    "definition": "A group of servers that Kubernetes manages as one system.",
+    "example": "An office building: many floors, one management office, one address.",
+    "inPractice": "Our lab cluster is called `seclab`. A client's might be called `prod-workload01`."
+  },
+  {
+    "term": "Node",
+    "group": "The building",
+    "definition": "One server (physical or virtual) in the cluster.",
+    "example": "One floor of the building.",
+    "inPractice": "`kubectl get nodes` lists them. A small production app often runs on 3 worker nodes."
+  },
+  {
+    "term": "Control plane",
+    "group": "The building",
+    "definition": "The servers that manage the cluster: API server, etcd, scheduler, controllers.",
+    "example": "The management office: it decides, records and assigns; it does not do the floor work.",
+    "inPractice": "In our lab one server is both control plane and worker. In production they are separate machines, and clients often put the control plane out of scope."
+  },
+  {
+    "term": "Worker node",
+    "group": "The building",
+    "definition": "A node that runs the application pods.",
+    "example": "A floor where the staff actually work.",
+    "inPractice": "Nessus scans of “the nodes” usually mean the worker nodes."
+  },
+  {
+    "term": "API server",
+    "group": "The building",
+    "definition": "The front door of the cluster. Every request from people, tools and pods goes through it, and it checks who you are and what you may do.",
+    "example": "Reception: nothing in the building happens without passing the front desk.",
+    "inPractice": "Every `kubectl` command is an HTTPS call to the API server."
+  },
+  {
+    "term": "etcd",
+    "group": "The building",
+    "definition": "The cluster's database. It stores every object, including all Secrets.",
+    "example": "The filing room that also holds every key in the building.",
+    "inPractice": "Whoever can read etcd can read every Secret. It must never be reachable from pods."
+  },
+  {
+    "term": "Scheduler",
+    "group": "The building",
+    "definition": "Decides which node each new pod runs on.",
+    "example": "The office manager who assigns new staff to a floor.",
+    "inPractice": "Labels and taints steer it, for example “prod pods only on prod nodes”."
+  },
+  {
+    "term": "Kubelet",
+    "group": "The building",
+    "definition": "The agent on every node that starts pods and reports back. It listens on port 10250.",
+    "example": "The floor supervisor who takes instructions from the management office.",
+    "inPractice": "An open kubelet (no authentication) lets anyone run commands in pods."
+  },
+  {
+    "term": "Container runtime",
+    "group": "The building",
+    "definition": "The software on each node that actually starts containers, usually containerd.",
+    "example": "The facilities team that sets up each room.",
+    "inPractice": "Its control socket (`containerd.sock`) gives full control of every container on that node."
+  },
+  {
+    "term": "Image",
+    "group": "What runs",
+    "definition": "A packaged application: code plus the operating-system files it needs, frozen into layers.",
+    "example": "A sealed, labelled box with everything needed to run the app.",
+    "inPractice": "`madhuakula/k8s-goat-home:latest` is an image name: registry/repository:tag."
+  },
+  {
+    "term": "Registry",
+    "group": "What runs",
+    "definition": "A server that stores images; nodes download (pull) images from it.",
+    "example": "A warehouse of sealed boxes.",
+    "inPractice": "Docker Hub is public; companies run private ones such as Harbor."
+  },
+  {
+    "term": "Container",
+    "group": "What runs",
+    "definition": "A running copy of an image, isolated from other processes on the node.",
+    "example": "The box opened and the app working inside it.",
+    "inPractice": "Isolation is not as strong as a virtual machine; the container-escape module shows how it breaks."
+  },
+  {
+    "term": "Pod",
+    "group": "What runs",
+    "definition": "The smallest unit Kubernetes runs: one or more containers that share one network address and can share storage.",
+    "example": "A small office room; everyone inside shares one phone line.",
+    "inPractice": "`internal-proxy` is one pod with two containers."
+  },
+  {
+    "term": "Sidecar",
+    "group": "What runs",
+    "definition": "An extra helper container in the same pod, such as a proxy or log shipper.",
+    "example": "An assistant sitting in the same room.",
+    "inPractice": "Sidecars can reach the main container on `localhost` and often hold their own credentials."
+  },
+  {
+    "term": "Deployment",
+    "group": "What runs",
+    "definition": "Keeps a set number of identical pods running and replaces any that die.",
+    "example": "A manager who always keeps the room staffed.",
+    "inPractice": "`build-code-deployment` keeps 1 copy of the build-code pod alive."
+  },
+  {
+    "term": "Job",
+    "group": "What runs",
+    "definition": "Runs a pod until a task is finished, then stops.",
+    "example": "A contractor hired for one task.",
+    "inPractice": "Backups and data copies run as Jobs, often with powerful credentials."
+  },
+  {
+    "term": "CronJob",
+    "group": "What runs",
+    "definition": "A Job that runs on a schedule.",
+    "example": "A contractor who comes every night at 2 am.",
+    "inPractice": "Attackers create CronJobs to keep coming back (persistence)."
+  },
+  {
+    "term": "Namespace",
+    "group": "Organising",
+    "definition": "A named section of the cluster that separates apps or teams. Permissions, quotas and network rules are usually set per namespace.",
+    "example": "A department with its own rooms and its own door badges.",
+    "inPractice": "Assessment scope is often one namespace, for example `app-prod`."
+  },
+  {
+    "term": "Label",
+    "group": "Organising",
+    "definition": "A `key=value` tag on any object.",
+    "example": "A name badge: “team=payments”.",
+    "inPractice": "`app=health-check` is a label. Security rules often depend on labels."
+  },
+  {
+    "term": "Selector",
+    "group": "Organising",
+    "definition": "A query that picks objects by label, written with `-l`.",
+    "example": "“Everyone wearing a blue badge, please stand up.”",
+    "inPractice": "`kubectl get pod -l app=system-monitor`"
+  },
+  {
+    "term": "Service",
+    "group": "Networking",
+    "definition": "A stable name and address in front of a group of pods. Pods come and go; the Service stays.",
+    "example": "A department's main phone number that rings whoever is on duty.",
+    "inPractice": "Inside the cluster it has a DNS name like `metadata-db.default`."
+  },
+  {
+    "term": "ClusterIP",
+    "group": "Networking",
+    "definition": "A Service type reachable only from inside the cluster.",
+    "example": "An internal phone extension.",
+    "inPractice": "The normal, safe default for internal services."
+  },
+  {
+    "term": "NodePort",
+    "group": "Networking",
+    "definition": "A Service type that opens the same high port (30000–32767) on every node's IP.",
+    "example": "A side door to the street on every floor.",
+    "inPractice": "Bypasses the ingress, so it skips TLS, authentication and access logs. Usually a finding in production."
+  },
+  {
+    "term": "LoadBalancer",
+    "group": "Networking",
+    "definition": "A Service type that gets its own external IP address.",
+    "example": "A dedicated public entrance with its own street number.",
+    "inPractice": "Check that anything with an external IP is meant to be public."
+  },
+  {
+    "term": "Ingress",
+    "group": "Networking",
+    "definition": "Rules that route outside HTTP(S) traffic to Services by host name and path.",
+    "example": "The building's main entrance with a directory board.",
+    "inPractice": "An Ingress without TLS sends passwords in clear text."
+  },
+  {
+    "term": "Ingress controller",
+    "group": "Networking",
+    "definition": "The software that enforces the Ingress rules, such as Traefik or NGINX.",
+    "example": "The security guard at the main entrance.",
+    "inPractice": "TLS, authentication and logging normally happen here."
+  },
+  {
+    "term": "Port-forward",
+    "group": "Networking",
+    "definition": "A temporary tunnel from your laptop to a pod or Service inside the cluster.",
+    "example": "A private phone line from your desk straight into one room.",
+    "inPractice": "`kubectl port-forward --address 127.0.0.1 svc/x 1234:80`"
+  },
+  {
+    "term": "127.0.0.1 vs 0.0.0.0",
+    "group": "Networking",
+    "definition": "`127.0.0.1` means “this computer only”; `0.0.0.0` means “every network this computer is on”.",
+    "example": "A phone line only your desk can use, versus one anyone in the office can pick up.",
+    "inPractice": "Never expose deliberately vulnerable apps on `0.0.0.0`."
+  },
+  {
+    "term": "kubectl",
+    "group": "Access",
+    "definition": "The command-line tool that talks to the API server.",
+    "example": "The phone you use to call reception.",
+    "inPractice": "Everything in this course is done with kubectl."
+  },
+  {
+    "term": "kubeconfig",
+    "group": "Access",
+    "definition": "A file with the cluster's address and your credentials.",
+    "example": "Your building access card plus the building's address.",
+    "inPractice": "Treat a client's kubeconfig like a password; never store it in shared folders."
+  },
+  {
+    "term": "Context",
+    "group": "Access",
+    "definition": "One named “cluster + user” entry inside a kubeconfig. `current-context` shows which one kubectl will use.",
+    "example": "Which building your access card is currently set to.",
+    "inPractice": "Check it before every session; acting on the wrong cluster is the classic mistake."
+  },
+  {
+    "term": "kind",
+    "group": "Access",
+    "definition": "“Kubernetes in Docker”: runs a full practice cluster inside containers on your laptop.",
+    "example": "A scale model of the building on your desk.",
+    "inPractice": "Our practice cluster is a kind cluster."
+  }
+]

@@ -1,0 +1,65 @@
+[
+  {
+    "term": "CIS Kubernetes Benchmark",
+    "group": "Standards",
+    "definition": "The most used checklist of secure settings for the control plane, nodes and policies.",
+    "example": "The official building safety code.",
+    "inPractice": "kube-bench checks a cluster against it."
+  },
+  {
+    "term": "NSA/CISA Hardening Guide",
+    "group": "Standards",
+    "definition": "US government guidance on hardening Kubernetes; easier to read than CIS.",
+    "example": "A practical safety handbook.",
+    "inPractice": "kubescape's `nsa` framework follows it."
+  },
+  {
+    "term": "OWASP Kubernetes Top 10",
+    "group": "Standards",
+    "definition": "OWASP's list of the ten most important Kubernetes risks, K01–K10. Use the current 2025 edition; the 2022 edition numbered several items differently (RBAC was K03, now K02).",
+    "example": "The OWASP Top 10 you know from web, for clusters.",
+    "inPractice": "Good for grouping findings in a report."
+  },
+  {
+    "term": "kube-bench",
+    "group": "Tools",
+    "definition": "Runs the CIS benchmark checks on nodes, as a Job inside the cluster.",
+    "example": "An inspector walking each floor with the safety code.",
+    "inPractice": "Needs privileged access to the node; often blocked by policy."
+  },
+  {
+    "term": "kubescape",
+    "group": "Tools",
+    "definition": "Scans workloads, RBAC and configuration against NSA, MITRE and CIS frameworks.",
+    "example": "A checklist auditor reading every room's rules.",
+    "inPractice": "`kubescape scan framework nsa --include-namespaces ...`"
+  },
+  {
+    "term": "trivy k8s",
+    "group": "Tools",
+    "definition": "Scans a cluster's workloads for misconfigurations, image CVEs and secrets.",
+    "example": "The food inspector visiting every kitchen.",
+    "inPractice": "`trivy k8s --include-namespaces ... --report summary`"
+  },
+  {
+    "term": "False positive",
+    "group": "Triage",
+    "definition": "A tool reports a problem that is not real.",
+    "example": "A smoke alarm going off for toast.",
+    "inPractice": "Example: a ConfigMap key named `TOKEN_URL` flagged as a secret."
+  },
+  {
+    "term": "False negative",
+    "group": "Triage",
+    "definition": "A real problem the tool did not report.",
+    "example": "A smoke alarm that stays silent in a real fire.",
+    "inPractice": "SSRF, exposed `.git` and unauthenticated Redis are invisible to config scanners."
+  },
+  {
+    "term": "Triage",
+    "group": "Triage",
+    "definition": "Checking each tool result by hand, removing noise, merging duplicates and rating what remains.",
+    "example": "A doctor reviewing machine-flagged test results.",
+    "inPractice": "Most of an assessment's value is in this step."
+  }
+]

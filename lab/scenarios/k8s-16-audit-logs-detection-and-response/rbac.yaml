@@ -1,0 +1,36 @@
+# A sync job's identity that was given more than it needed: it may read and delete ConfigMaps.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: payroll-sync
+  namespace: ir-ledger
+  labels:
+    owner: training
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: payroll-sync
+  namespace: ir-ledger
+  labels:
+    owner: training
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: payroll-sync
+  namespace: ir-ledger
+  labels:
+    owner: training
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: payroll-sync
+subjects:
+  - kind: ServiceAccount
+    name: payroll-sync
+    namespace: ir-ledger

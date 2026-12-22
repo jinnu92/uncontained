@@ -1,0 +1,39 @@
+[
+  {
+    "kind": "incident",
+    "title": "Over 380,000 open Kubernetes API servers",
+    "url": "https://www.shadowserver.org/news/over-380-000-open-kubernetes-api-servers/",
+    "publisher": "Shadowserver Foundation",
+    "supports": "The 2022 internet-wide count.",
+    "year": 2022
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K06:2025 Overly Exposed Kubernetes Components",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K06-Overly-Exposed-Kubernetes-Components.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Exposed API servers and components; the 2025 text cites well over a million exposed API servers.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "MITRE ATT&CK T1613: Container and Resource Discovery",
+    "url": "https://attack.mitre.org/techniques/T1613/",
+    "publisher": "MITRE",
+    "supports": "Enumerating pods, services and nodes."
+  },
+  {
+    "kind": "guide",
+    "title": "Configure access to multiple clusters",
+    "url": "https://kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/",
+    "publisher": "Kubernetes",
+    "supports": "Contexts decide which cluster kubectl talks to."
+  },
+  {
+    "kind": "guide",
+    "title": "Service (NodePort)",
+    "url": "https://kubernetes.io/docs/concepts/services-networking/service/",
+    "publisher": "Kubernetes",
+    "supports": "A NodePort opens the same port on every node."
+  }
+]

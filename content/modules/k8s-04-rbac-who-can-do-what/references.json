@@ -1,0 +1,39 @@
+[
+  {
+    "kind": "incident",
+    "title": "Siloscape: first known malware targeting Windows containers to compromise cloud environments",
+    "url": "https://unit42.paloaltonetworks.com/siloscape/",
+    "publisher": "Palo Alto Networks Unit 42",
+    "supports": "Escaped containers, then used node credentials to probe the cluster.",
+    "year": 2021
+  },
+  {
+    "kind": "guide",
+    "title": "Role Based Access Control good practices",
+    "url": "https://kubernetes.io/docs/concepts/security/rbac-good-practices/",
+    "publisher": "Kubernetes",
+    "supports": "Wildcards, escalate, bind, impersonate and other risky permissions."
+  },
+  {
+    "kind": "guide",
+    "title": "Using RBAC authorization",
+    "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/",
+    "publisher": "Kubernetes",
+    "supports": "Role vs ClusterRole, RoleBinding vs ClusterRoleBinding."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K02:2025 Overly Permissive Authorization Configurations",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K02-Overly-Permissive-Authorization-Configurations.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Overly permissive authorization (formerly K03 in the 2022 list).",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "Kubernetes Security Cheat Sheet",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Kubernetes_Security_Cheat_Sheet.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Assessor-friendly checklist across the cluster."
+  }
+]

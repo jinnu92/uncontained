@@ -1,0 +1,2 @@
+# Images used by this scenario and its lab steps.
+curlimages/curl:8.17.0

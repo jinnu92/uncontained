@@ -1,0 +1,124 @@
+{
+  "hostname": "lab",
+  "prompt": "learner@lab:~$ ",
+  "boot": [
+    "[lab] starting container web from shop/web:2.0",
+    "[lab] host shell ready (mock mode)"
+  ],
+  "hints": [
+    "Measure first: what was `web` started with? `docker inspect` shows CapAdd and SecurityOpt under HostConfig.",
+    "Inside the container, /proc/1/status shows the effective capabilities (CapEff) and the seccomp mode (0 = off, 2 = filtering).",
+    "You can't change a running container's capabilities. Remove it (`docker rm -f web`) and start a new one with --cap-drop ALL and no-new-privileges. Keep the default seccomp and AppArmor (don't pass 'unconfined').",
+    "Start with only NET_BIND_SERVICE and see what happens. If the container stops, `docker logs web` tells you which permission nginx was missing.",
+    "Exact command: docker run -d --name web --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --cap-add NET_BIND_SERVICE --security-opt no-new-privileges:true shop/web:2.0  (then re-test and press Verify fix)"
+  ],
+  "fixMessage": "Fix verified: only the four capabilities nginx needs, default seccomp and AppArmor, no-new-privileges set.",
+  "commands": [
+    {
+      "cmd": [
+        "docker ps"
+      ],
+      "out": "CONTAINER ID   IMAGE          COMMAND          STATUS         NAMES\n4f2c91ab7e10   shop/web:2.0   \"nginx -g ...\"   Up 3 minutes   web",
+      "outFixed": "CONTAINER ID   IMAGE          COMMAND          STATUS          NAMES\n9be07d3c55a1   shop/web:2.0   \"nginx -g ...\"   Up 12 seconds   web"
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{.HostConfig.CapAdd}} {{.HostConfig.SecurityOpt}}' web",
+        "docker inspect web --format '{{.HostConfig.CapAdd}} {{.HostConfig.SecurityOpt}}'"
+      ],
+      "out": "[SYS_ADMIN NET_RAW] [seccomp=unconfined apparmor=unconfined]",
+      "outFixed": "[CHOWN SETUID SETGID NET_BIND_SERVICE] [no-new-privileges:true]\n\nCapDrop is [ALL]; seccomp and AppArmor are back to their defaults."
+    },
+    {
+      "cmd": [
+        "docker exec web grep -E 'CapEff|Seccomp' /proc/1/status",
+        "docker exec web grep CapEff /proc/1/status",
+        "docker exec web grep Cap /proc/1/status"
+      ],
+      "out": "CapEff:\t00000000a82425fb\nSeccomp:\t0\n\nDocker's default capabilities plus SYS_ADMIN; seccomp is off (0).",
+      "outFixed": "CapEff:\t00000000000004c1\nSeccomp:\t2\n\nFour capabilities left (CHOWN, SETGID, SETUID, NET_BIND_SERVICE) instead of Docker's 14 plus SYS_ADMIN; seccomp is filtering (2)."
+    },
+    {
+      "cmd": [
+        "docker exec web grep Seccomp /proc/1/status"
+      ],
+      "out": "Seccomp:\t0\nSeccomp_filters:\t0",
+      "outFixed": "Seccomp:\t2\nSeccomp_filters:\t1"
+    },
+    {
+      "cmd": [
+        "capsh --decode=00000000a82425fb"
+      ],
+      "out": "0x00000000a82425fb=cap_chown,cap_dac_override,cap_fowner,cap_fsetid,cap_kill,cap_setgid,cap_setuid,cap_setpcap,cap_net_bind_service,cap_net_raw,cap_sys_chroot,cap_sys_admin,cap_mknod,cap_audit_write,cap_setfcap"
+    },
+    {
+      "cmd": [
+        "capsh --decode=0000000000000400"
+      ],
+      "out": "0x0000000000000400=cap_net_bind_service"
+    },
+    {
+      "cmd": [
+        "docker exec web cat /proc/1/attr/current"
+      ],
+      "out": "unconfined",
+      "outFixed": "docker-default (enforce)"
+    },
+    {
+      "cmd": [
+        "docker exec web mount -t tmpfs none /mnt",
+        "docker exec web mount -t tmpfs tmpfs /mnt"
+      ],
+      "out": "\nNo error: with SYS_ADMIN and no AppArmor, the container can mount filesystems, a first step in many escapes.",
+      "outFixed": "mount: permission denied (are you root?)\n\nBlocked: no SYS_ADMIN, and AppArmor forbids mounts."
+    },
+    {
+      "cmd": [
+        "docker exec web ping -c1 10.0.0.1",
+        "docker exec web ping -c 1 10.0.0.1"
+      ],
+      "out": "PING 10.0.0.1 (10.0.0.1): 56 data bytes\n64 bytes from 10.0.0.1: seq=0 ttl=63 time=0.211 ms\n\nRaw sockets work (NET_RAW).",
+      "outFixed": "ping: permission denied (are you root?)\n\nNo NET_RAW: raw packets are blocked."
+    },
+    {
+      "cmd": [
+        "docker exec web unshare --user --map-root-user id",
+        "docker exec web unshare -Ur id"
+      ],
+      "out": "uid=0(root) gid=0(root) groups=0(root)\n\nunshare works: with seccomp off, kernel bugs like CVE-2022-0185 are reachable.",
+      "outFixed": "unshare: unshare failed: Operation not permitted\n\nThe default seccomp profile blocks it."
+    },
+    {
+      "cmd": [
+        "docker rm -f web"
+      ],
+      "out": "web"
+    },
+    {
+      "cmd": [
+        "docker run -d --name web --cap-drop ALL --cap-add NET_BIND_SERVICE --security-opt no-new-privileges:true shop/web:2.0",
+        "docker run -d --name web --cap-drop=ALL --cap-add=NET_BIND_SERVICE --security-opt=no-new-privileges:true shop/web:2.0",
+        "docker run -d --name web --cap-drop ALL --cap-add NET_BIND_SERVICE --security-opt no-new-privileges shop/web:2.0"
+      ],
+      "out": "3a7d0c19e2b4f6a8c0d2e4f6a8b0c2d4e6f8a0b2c4d6e8f0a2b4c6d8e0f2a4b6\n\nThe container started, then stopped after a second. Check why with: docker logs web"
+    },
+    {
+      "cmd": [
+        "docker logs web"
+      ],
+      "out": "nginx: [emerg] chown(\"/var/cache/nginx/client_temp\", 101) failed (1: Operation not permitted)\n\n(This is the log of a web container started with only NET_BIND_SERVICE.) nginx's master process runs as root, hands its cache folders to the nginx user and then switches to it: that needs CHOWN, SETUID and SETGID as well. Remove the stopped container and try again.",
+      "outFixed": "/docker-entrypoint.sh: Configuration complete; ready for start up\n\nnginx started cleanly with four capabilities."
+    },
+    {
+      "cmd": [
+        "docker run -d --name web --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --cap-add NET_BIND_SERVICE --security-opt no-new-privileges:true shop/web:2.0",
+        "docker run -d --name web --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --cap-add NET_BIND_SERVICE --security-opt no-new-privileges shop/web:2.0",
+        "docker run -d --name web --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID --cap-add=NET_BIND_SERVICE --security-opt=no-new-privileges:true shop/web:2.0",
+        "docker run -d --name web --cap-drop ALL --cap-add NET_BIND_SERVICE --cap-add CHOWN --cap-add SETUID --cap-add SETGID --security-opt no-new-privileges:true shop/web:2.0",
+        "docker run -d --name web --cap-drop ALL --cap-add CHOWN,SETUID,SETGID,NET_BIND_SERVICE --security-opt no-new-privileges:true shop/web:2.0"
+      ],
+      "out": "9be07d3c55a1e0f4c2d8b7a6915e3f00c4b2a1d9e8f7c6b5a4938271605f4e3d\n\nHardened container started. Re-run your checks, then press Verify fix.",
+      "fix": true
+    }
+  ]
+}

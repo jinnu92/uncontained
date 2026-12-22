@@ -1,0 +1,26 @@
+{
+  "title": "Docker host & daemon review",
+  "track": "container",
+  "order": 6,
+  "summary": "The Docker daemon runs as root, so whoever can talk to its API owns the host. Review a build server's daemon, socket, docker group and benchmark output like an assessor, then prove that an unauthenticated API on port 2375 gives root to anyone on the network.",
+  "difficulty": "Intermediate",
+  "minutes": 55,
+  "tags": [
+    "Docker host review",
+    "docker group",
+    "Docker API 2375",
+    "docker-bench-security",
+    "OWASP K06:2025",
+    "CIS Docker §1",
+    "CIS Docker §2",
+    "CIS Docker §3"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "You have an unprivileged SSH login (`assessor`, no sudo, not in the docker group) on the build server `build-01` (10.20.4.15). Review how the Docker daemon is started and configured, who can use it, and what the client's docker-bench-security run says. Then prove impact the way any host on the network could: use the daemon's API over TCP to read `/root/flag.txt` on the host, and submit the flag.",
+    "verify": "flag",
+    "flagSha256": "337005767cbaf923d39674b2d4f48ea2ae858a9b9fd6b98895afcecd70b313c9",
+    "flagHint": "CSL{...}",
+    "isolation": "sandboxed"
+  }
+}

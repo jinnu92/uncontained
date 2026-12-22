@@ -1,0 +1,7 @@
+# Module k8s-15: CI/CD runners and kaniko. A shared GitLab-style runner namespace whose job pods all get the
+# release registry's robot credential. kaniko-build.yaml (a normal kaniko build) is applied by the learner,
+# so it is not listed here. seed.sh creates the Gitea users, orgs and the private release image.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - runner.yaml

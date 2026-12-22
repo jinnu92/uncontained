@@ -1,0 +1,60 @@
+[
+  {
+    "kind": "incident",
+    "title": "Hackers hijacked Tesla's cloud to mine cryptocurrency",
+    "url": "https://www.wired.com/story/cryptojacking-tesla-amazon-cloud/",
+    "publisher": "WIRED",
+    "supports": "RedLock found a Tesla Kubernetes console with no password and AWS credentials inside one of its pods, used to mine cryptocurrency: two problems that combined into a cloud compromise.",
+    "year": 2018
+  },
+  {
+    "kind": "guide",
+    "title": "OWASP Risk Rating Methodology",
+    "url": "https://owasp.org/www-community/OWASP_Risk_Rating_Methodology",
+    "publisher": "OWASP Foundation",
+    "supports": "Severity from likelihood and impact (the matrix in this lesson is adapted from it), and business context changing the final rating."
+  },
+  {
+    "kind": "standard",
+    "title": "CVSS v4.0 specification",
+    "url": "https://www.first.org/cvss/v4-0/specification-document",
+    "publisher": "FIRST",
+    "supports": "A common scoring language to add when a client asks for CVSS."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 (2025)",
+    "url": "https://kubernetes-top10.owasp.org/",
+    "publisher": "OWASP Foundation",
+    "supports": "The 2025 IDs used in the mapping table: K01, K03, K05 and K06.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "CIS Docker Benchmark v1.9.1",
+    "url": "https://www.cisecurity.org/benchmark/docker",
+    "publisher": "Center for Internet Security",
+    "supports": "The current edition to cite; the recommendation titles in sections 1, 2, 4 and 5 used in the mapping table."
+  },
+  {
+    "kind": "standard",
+    "title": "CIS Kubernetes Benchmark v2.1.0",
+    "url": "https://www.cisecurity.org/benchmark/kubernetes",
+    "publisher": "Center for Internet Security",
+    "supports": "The network policy recommendation for the c5 finding, which is a Kubernetes rather than a Docker control."
+  },
+  {
+    "kind": "standard",
+    "title": "MITRE ATT&CK Containers matrix",
+    "url": "https://attack.mitre.org/matrices/enterprise/containers/",
+    "publisher": "MITRE",
+    "supports": "Technique IDs for the mapping line, such as T1610 Deploy Container and T1611 Escape to Host."
+  },
+  {
+    "kind": "tool",
+    "title": "docker-bench-security",
+    "url": "https://github.com/docker/docker-bench-security",
+    "publisher": "Docker",
+    "supports": "The scanner prints CIS Docker 1.6.0 check IDs, which is why reports should quote the 1.9.1 recommendation title instead; the CIS titles in the mapping table match its check wording."
+  }
+]

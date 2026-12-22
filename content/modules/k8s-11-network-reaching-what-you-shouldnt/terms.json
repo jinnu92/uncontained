@@ -1,0 +1,65 @@
+[
+  {
+    "term": "Flat pod network",
+    "group": "How traffic flows",
+    "definition": "By default every pod can reach every other pod in every namespace.",
+    "example": "An office where every door is unlocked by default.",
+    "inPractice": "Namespaces do not isolate traffic on their own."
+  },
+  {
+    "term": "Cluster DNS",
+    "group": "How traffic flows",
+    "definition": "Every Service gets a name: `<service>.<namespace>.svc.cluster.local` (short form `<service>.<namespace>`).",
+    "example": "The internal phone directory.",
+    "inPractice": "`cache-store-service.secure-middleware` works from any pod."
+  },
+  {
+    "term": "CNI",
+    "group": "How traffic flows",
+    "definition": "The network plug-in that connects pods (Calico, Cilium, kindnet). It is what enforces NetworkPolicies.",
+    "example": "The building's wiring and door-lock system.",
+    "inPractice": "If the CNI doesn't enforce policies (for example Flannel on its own, or kindnet in older kind releases), NetworkPolicies are accepted but do nothing. Always retest; never trust the YAML alone."
+  },
+  {
+    "term": "NetworkPolicy",
+    "group": "Controls",
+    "definition": "Rules that allow or block traffic to (ingress) and from (egress) pods.",
+    "example": "Locks and access lists on individual doors.",
+    "inPractice": "The moment any policy selects a pod, everything not allowed is blocked."
+  },
+  {
+    "term": "Default deny",
+    "group": "Controls",
+    "definition": "A policy that blocks all traffic so only explicitly allowed flows work.",
+    "example": "Lock every door, then hand out specific keys.",
+    "inPractice": "Best practice for every application namespace, for ingress and egress."
+  },
+  {
+    "term": "Egress",
+    "group": "Controls",
+    "definition": "Traffic leaving a pod, to other pods, internal networks or the internet.",
+    "example": "Who may leave the building and where they may go.",
+    "inPractice": "Open egress lets an attacker download tools and send data out."
+  },
+  {
+    "term": "SSRF",
+    "group": "Attacks",
+    "definition": "Server-Side Request Forgery: tricking an app into making requests for you.",
+    "example": "Asking the receptionist to fetch a file from a room you cannot enter.",
+    "inPractice": "From the pod, the app can reach internal Services and cloud metadata."
+  },
+  {
+    "term": "Cloud metadata service",
+    "group": "Attacks",
+    "definition": "A special address (`169.254.169.254`) that hands cloud VMs their configuration and often credentials.",
+    "example": "The building's key cabinet, which trusts anyone standing next to it.",
+    "inPractice": "Goat's `metadata-db` imitates one."
+  },
+  {
+    "term": "Unauthenticated service",
+    "group": "Attacks",
+    "definition": "An internal service (Redis, Mongo, admin panels) with no login, trusting the network instead.",
+    "example": "A storeroom with no lock because “only staff are inside”.",
+    "inPractice": "Combined with a flat network, any pod can read it."
+  }
+]

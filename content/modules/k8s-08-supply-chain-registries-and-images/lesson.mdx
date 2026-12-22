@@ -1,0 +1,37 @@
+<Callout type="note" title="Phase 3 · Vulnerability assessment">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. Open a tunnel to the private registry
+2. List every image (no login needed)
+3. Read an image's configuration
+4. Which exact images are running?
+5. Scan an image for CVEs
+
+<Callout type="incident" title="Poisoned supply chains">
+
+In 2021 attackers modified Codecov's Bash Uploader script, which thousands of CI pipelines downloaded, and collected the secrets from those pipelines' environments. In 2018 researchers found 17 backdoored images on Docker Hub, pulled about 5 million times, that installed cryptominers.
+
+</Callout>
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>List three questions to ask a client about their registry.</summary>
+
+Is pull anonymous? Who (people and CI jobs) can push to production repositories? Are images signed and scanned before deployment?
+
+</details>
+
+<details>
+<summary>Write the recommendation for the baked API key.</summary>
+
+Remove it from the Dockerfile, rotate the key, inject it at runtime from a secret manager, and add secret scanning to the image build.
+
+</details>

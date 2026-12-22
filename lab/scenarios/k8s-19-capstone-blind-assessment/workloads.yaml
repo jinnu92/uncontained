@@ -1,0 +1,57 @@
+# Internal ledger API: no authentication, "it's only reachable inside the cluster".
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ledger, namespace: acme-payments, labels: { app: ledger, owner: training } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ledger } }
+  template:
+    metadata: { labels: { app: ledger } }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: ledger
+          image: docker.io/library/alpine:3.23
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              body='{"service":"ledger","auth":"none","accounts":[{"id":"ACME-000117","holder":"J. Rivera","balance_eur":18250.40},{"id":"ACME-000118","holder":"M. Okafor","balance_eur":402.10}]}'
+              while true; do
+                printf 'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n%s\n' "$body" | nc -l -p 8080 >/dev/null 2>&1
+              done
+          ports: [{ containerPort: 8080 }]
+          resources: { requests: { cpu: 5m, memory: 8Mi }, limits: { memory: 32Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ledger, namespace: acme-payments, labels: { owner: training } }
+spec:
+  selector: { app: ledger }
+  ports: [{ name: http, port: 8080, targetPort: 8080 }]
+---
+# Log shipper installed by the payments team "because the platform one didn't pick up our logs".
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: { name: node-log-shipper, namespace: acme-payments, labels: { app: node-log-shipper, owner: training } }
+spec:
+  selector: { matchLabels: { app: node-log-shipper } }
+  template:
+    metadata: { labels: { app: node-log-shipper } }
+    spec:
+      automountServiceAccountToken: false
+      tolerations: [{ operator: Exists }]
+      containers:
+        - name: shipper
+          image: docker.io/library/alpine:3.23
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c", "sleep infinity"]
+          env:
+            - { name: SHIPPER_LOG_GLOB, value: "/host/var/log/containers/*.log" }
+            - { name: SHIPPER_CREDENTIALS_FILE, value: "/host/etc/acme/shipper/credentials" }
+          securityContext: { privileged: true }
+          volumeMounts: [{ name: host-root, mountPath: /host }]
+          resources: { requests: { cpu: 5m, memory: 8Mi }, limits: { memory: 32Mi } }
+      volumes:
+        - name: host-root
+          hostPath: { path: /, type: Directory }

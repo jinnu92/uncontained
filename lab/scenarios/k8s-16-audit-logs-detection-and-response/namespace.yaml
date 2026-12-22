@@ -1,0 +1,8 @@
+# The lab cluster's audit policy (lab/kind/audit/audit-policy.yaml) logs ConfigMaps at RequestResponse
+# level only in this namespace, so the bodies of reads and deletes end up in the audit log.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ir-ledger
+  labels:
+    owner: training

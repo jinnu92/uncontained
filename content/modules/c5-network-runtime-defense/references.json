@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "incident",
+    "title": "Information on the Capital One cyber incident",
+    "url": "https://www.capitalone.com/digital/facts2019/",
+    "publisher": "Capital One",
+    "supports": "About 100 million people in the US and 6 million in Canada affected.",
+    "year": 2019
+  },
+  {
+    "kind": "guide",
+    "title": "Network policies",
+    "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+    "publisher": "Kubernetes",
+    "supports": "Default deny, and how from/to selectors combine (AND within an item, OR between items)."
+  },
+  {
+    "kind": "guide",
+    "title": "Use IMDSv2",
+    "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html",
+    "publisher": "AWS",
+    "supports": "The session-token metadata service and hop limit that blunt SSRF."
+  },
+  {
+    "kind": "tool",
+    "title": "Falco rules",
+    "url": "https://falco.org/docs/concepts/rules/",
+    "publisher": "Falco (CNCF)",
+    "supports": "Rule conditions, fields and outputs used in the lab."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K05:2025 Missing Network Segmentation Controls",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K05-Missing-Network-Segmentation-Controls.html",
+    "publisher": "OWASP Foundation",
+    "supports": "A flat pod network is K05.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K08:2025 Cluster to Cloud Lateral Movement",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K08-Cluster-To-Cloud-Lateral-Movement.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Reaching cloud metadata from a pod is K08.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K10:2025 Inadequate Logging and Monitoring",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K10-Inadequate-Logging-And-Monitoring.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Detection and alerting are K10.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "MITRE ATT&CK T1552.005: Cloud Instance Metadata API",
+    "url": "https://attack.mitre.org/techniques/T1552/005/",
+    "publisher": "MITRE",
+    "supports": "Stealing credentials from the metadata service."
+  }
+]

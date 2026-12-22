@@ -1,0 +1,125 @@
+<Callout type="note" title="Phases 1–6 · Capstone">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. Read the scope and rules of engagement
+2. Check the client environment is up
+3. Build your auditor kubeconfig (identity 1)
+4. Check the auditor identity before you start
+5. Open the assume-breach foothold (identity 2)
+6. Run the assessment on your own, then write the report
+7. Clean up
+
+## How the capstone works
+
+This is a client engagement in miniature. Acme Payments runs its payments API in a shared cluster and has asked for an assessment of its tenant. The lab pane gives you only what a real client would: a **scope statement**, a **read-only identity** and an **agreed foothold**. There is no walkthrough. Everything you need was taught in the earlier modules.
+
+- **Identity 1, the auditor** (`acme-auditor`): read-only across the cluster, no Secrets, no exec. Use it for the configuration review: workloads, RBAC, network rules, namespace labels, admission policies.
+- **Identity 2, assume breach**: a shell in the `payments-api` pod, standing in for a remote code execution bug in Acme's public API. From there you may use only what the pod has. If you copy something out of the pod and use it from your Mac, you are still acting as that pod.
+- **Your lab `cluster-admin`** is for the setup steps only. In kind you could read everything with it, but a client would never give you that, and it would teach you nothing.
+
+The planted issues come from every phase of the course, and several of them chain. The chain ends at one value, `CSL{...}`, which is not stored in any Kubernetes object. Submitting it proves you followed the chain. The **debrief** (the full answer key, with every issue, its evidence, severity and fix) unlocks once you submit it. Write your own findings first, then compare.
+
+<Callout type="incident" title="Small misconfigurations, chained">
+
+In April 2023 Aqua Nautilus reported "RBAC Buster", a campaign that got in through misconfigured Kubernetes API servers. The attackers created a ClusterRole with near-admin rights, a ServiceAccount called `kube-controller` in `kube-system` and a ClusterRoleBinding between them, as an inconspicuous way to keep their access. Then they created a DaemonSet that put a crypto-miner image, typosquatted as `kuberntesio/kube-controller:1.0.1`, on every node. Aqua found 60 clusters exploited by this campaign. None of the steps was exotic: each one used a permission or a missing control that a configuration review would have flagged.
+
+</Callout>
+
+## A method you can repeat
+
+Work through the phases in order, and write evidence as you go, not at the end.
+
+| Phase | Ask | Where you learned it |
+|---|---|---|
+| 0 · Scope | What may I touch, as whom, and when do I stop? | Scoping and rules of engagement |
+| 1 · Understand | What runs here, what is exposed, who are the identities? | Reconnaissance |
+| 2 · Configuration review | Pod security settings, RBAC, Secrets handling, network rules, images and registries, admission control | Pod settings, RBAC, Secrets, supply chain, network |
+| 3 · Assume breach | From the foothold: what can this pod's identity do, and what can it reach? | Assume breach, network |
+| 4 · Chain | Which findings combine into something worse than each alone? | Escape to the node, RBAC |
+| 5 · Triage | How likely, how bad? | Writing findings |
+| 6 · Report | Can the client reproduce it and fix it? | Writing findings |
+
+Useful questions for each object you look at:
+
+- **Workloads**: who does it run as? Privileged, host namespaces, `hostPath`? Is a token mounted, and does the app need it? Where do its credentials come from? Which image, from where, pinned how?
+- **Identities**: what does each ServiceAccount's Role allow? Any `*`? Can it read Secrets, create pods, exec?
+- **Namespace**: which Pod Security Admission labels? Any admission policy that covers it? Any NetworkPolicy?
+- **From the foothold**: `auth can-i --list` with the pod's token; which Services and registries answer; what the network lets you reach.
+
+## Time-boxing
+
+Real engagements have a budget. Suggested split for the 2-hour box:
+
+| Minutes | Activity |
+|---|---|
+| 10 | Read the scope, build the identities, check them |
+| 40 | Configuration review as the auditor |
+| 30 | Assume breach from the foothold |
+| 10 | Chain the findings and prove the chain |
+| 30 | Triage and write the report |
+
+If a line of attack gives you nothing after 10 minutes, write down what you tried and move on. An honest "tested, not exploitable" note is part of the report too.
+
+## Chains in the report
+
+Report every weakness as its **own finding**, with its own fix, because the client fixes them one by one. Then add an **attack chain** section that tells the story in order: "from a bug in the public API, an attacker can … then … and finally …". Rate the chain by its end result. Recommend the **cheapest link to break first**: often one line of YAML stops the whole chain while the bigger fixes are planned.
+
+## Evidence discipline
+
+For every finding keep: the command, which of your two identities ran it, the time, and the trimmed output. Redact credential values (name, key and the first few characters at most). Note what you **could not** test (the auditor's limits) in a limitations section. Anything you created (test pods, registry tags) is listed and removed.
+
+## Typical findings and their usual severity
+
+These are the patterns the course has covered. Your ratings must still follow the evidence in this tenant.
+
+| Pattern | Usual severity | OWASP K:2025 |
+|---|---|---|
+| A ServiceAccount with wildcard rights, whose token is in an exposed pod | High to Critical | K02, K01 |
+| Privileged pod or `hostPath: /` | High (Critical if reachable from a foothold) | K01 |
+| No Pod Security Admission labels or admission policy on an application namespace | Medium to High | K04 |
+| Credentials written into a Deployment's env, a ConfigMap or an image | Medium to High | K03 |
+| No NetworkPolicy; internal APIs without authentication | Medium to High | K05 |
+| Mutable `:latest` image from a registry that accepts anonymous pushes | High | K04 (image sources), supply chain |
+| Containers running as root without a hardened `securityContext` | Low to Medium | K01 |
+
+## Fixes: what a good recommendation looks like
+
+A fix is concrete enough to paste: the field to set, the Role rule to remove, the label to add, the NetworkPolicy to apply. Say how the client can check it worked (the command that should now fail). Put an order on them: what breaks the chain today, what hardens the platform this quarter.
+
+## Rate and write
+
+Rate each finding with the matrix, then write it with the builder. Start with the chain's first link.
+
+<SeverityMatrix />
+
+<FindingBuilder />
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>What goes in the report's scope and limitations section for this exercise?</summary>
+
+Namespace `acme-payments` and the `acme/` images; the two identities used (read-only auditor, assume breach from `payments-api`); the test window; what the auditor could not see (Secret values, inside containers, logs); what was out of scope (other namespaces, platform services except the registry API, denial of service); anything you created and removed.
+
+</details>
+
+<details>
+<summary>You found five issues and one chain. How do you order the findings?</summary>
+
+By severity, highest first, with the attack chain section right after the executive summary, so a reader sees the worst outcome first. Inside the chain, point to the individual findings by number, and name the cheapest link to break first.
+
+</details>
+
+<details>
+<summary>Why must the chain be proven with the foothold's identity, not with cluster-admin?</summary>
+
+Because the finding is "an attacker who compromises the API can do X". Only the pod's own identity proves that. Anything shown as cluster-admin proves only that an admin can do it, which the client already knows.
+
+</details>

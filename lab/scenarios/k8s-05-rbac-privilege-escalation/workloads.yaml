@@ -1,0 +1,21 @@
+# The ops team's nightly backup runs as ops-admin. Its pods do not mount the token, which looks safe.
+# Anyone who can list pods in esc-ops learns the ServiceAccount's name from this Deployment's pods.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: nightly-backup, namespace: esc-ops, labels: { app: nightly-backup } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: nightly-backup } }
+  template:
+    metadata: { labels: { app: nightly-backup } }
+    spec:
+      serviceAccountName: ops-admin
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 65534, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: backup
+          image: docker.io/library/alpine:3.23
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "trap 'exit 0' TERM; echo 'backup agent idle, next run 02:00'; while true; do sleep 3600 & wait $!; done"]
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+          resources: { requests: { cpu: 5m, memory: 8Mi }, limits: { memory: 32Mi } }

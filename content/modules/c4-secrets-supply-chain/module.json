@@ -1,0 +1,24 @@
+{
+  "title": "Secrets management & supply chain",
+  "track": "container",
+  "order": 4,
+  "summary": "Environment variables are not a vault, tags can change under you, and a public image is someone else's code. Find a key baked into an image's configuration, then learn how digests, signatures and SBOMs close the gaps.",
+  "difficulty": "Intermediate",
+  "minutes": 50,
+  "tags": [
+    "ENV secrets",
+    "digests",
+    "signing",
+    "SBOM",
+    "OWASP K03:2025",
+    "CIS Docker §4"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "The `payments/worker:latest` image is about to be deployed. Review it like an assessor: check its configuration and history for secrets, pin it by digest and check whether it is signed. Submit the payment API key you find.",
+    "verify": "flag",
+    "flagSha256": "377975a9cd697d33900399b66c960cabe38c684de964735b8207b949273faa61",
+    "flagHint": "the PAYMENT_API_KEY value, CSL{...}",
+    "isolation": "standard"
+  }
+}

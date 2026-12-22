@@ -1,0 +1,35 @@
+[
+  {
+    "question": "A scanner flags `COMPACTION_CHARS_PER_TOKEN` in a ConfigMap as a secret. What is it?",
+    "options": [
+      "A critical finding, as anything named TOKEN must be rotated now",
+      "A false negative, because the scanner missed the real secret",
+      "Probably a false positive: open the ConfigMap and check the value",
+      "A real finding: ConfigMaps are not encrypted, so move it to a Secret"
+    ],
+    "answer": 2,
+    "explanation": "The scanner matched the word TOKEN; open it and look. A false negative is a real issue the tool missed, and moving a harmless number to a Secret fixes nothing."
+  },
+  {
+    "question": "Which issue will a configuration scanner usually miss?",
+    "options": [
+      "A privileged container, as the flag is set at runtime, not in YAML",
+      "A container running as root, as the user is set inside the image",
+      "Missing CPU limits, as a LimitRange may add them at admission",
+      "SSRF in a web app, as it lives in app behaviour, not in the YAML"
+    ],
+    "answer": 3,
+    "explanation": "SSRF lives in application behaviour, not in YAML. In the lab both kubescape and trivy flagged privileged pods, root containers and missing limits from the manifests."
+  },
+  {
+    "question": "kube-bench reports 40 FAILs. What is your next step?",
+    "options": [
+      "Paste all 40 into the report, since each CIS control is a finding",
+      "Triage: confirm each one, group related ones and rate the risk",
+      "Fix them all first, then re-run kube-bench until every check passes",
+      "Drop them, since kube-bench 0.17 bundles CIS 2.0 and not 2.1.0"
+    ],
+    "answer": 1,
+    "explanation": "A report full of raw tool output is not an assessment. Fixing comes after the report, and an older bundled profile is a version to note, not a reason to discard results."
+  }
+]

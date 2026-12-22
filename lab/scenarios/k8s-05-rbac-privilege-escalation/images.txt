@@ -1,0 +1,3 @@
+# Images used by the lab steps (the learner's borrowed pod) and the scenario.
+docker.io/curlimages/curl:8.17.0
+docker.io/library/alpine:3.23

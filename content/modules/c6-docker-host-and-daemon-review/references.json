@@ -1,0 +1,58 @@
+[
+  {
+    "kind": "incident",
+    "title": "TeamTNT (threat group profile)",
+    "url": "https://attack.mitre.org/groups/G0139/",
+    "publisher": "MITRE ATT&CK",
+    "supports": "TeamTNT scanned for open Docker API ports with masscan, used exposed Docker APIs for initial access, deployed privileged containers that mount the host filesystem, mined cryptocurrency and searched for AWS and Docker API credentials."
+  },
+  {
+    "kind": "guide",
+    "title": "Docker Engine security: Docker daemon attack surface",
+    "url": "https://docs.docker.com/engine/security/",
+    "publisher": "Docker",
+    "supports": "The daemon needs root unless you opt in to rootless mode; only trusted users should control it; a container can mount the host's / as /host and change the host's files."
+  },
+  {
+    "kind": "guide",
+    "title": "Protect the Docker daemon socket",
+    "url": "https://docs.docker.com/engine/security/protect-access/",
+    "publisher": "Docker",
+    "supports": "SSH or TLS for remote access; Docker over TLS runs on port 2376; tlsverify with a CA authenticates clients while tls alone does not; anyone with the client keys is root on the host."
+  },
+  {
+    "kind": "guide",
+    "title": "dockerd command-line reference",
+    "url": "https://docs.docker.com/reference/cli/dockerd/",
+    "publisher": "Docker",
+    "supports": "2375 is the conventional unencrypted port and 2376 the encrypted one; binding to a TCP port or using the docker group may let non-root users gain root; on systemd hosts -H is already set so daemon.json can't add hosts; the userns-remap option."
+  },
+  {
+    "kind": "guide",
+    "title": "Deprecated Engine features: unauthenticated TCP connections",
+    "url": "https://docs.docker.com/engine/deprecated/",
+    "publisher": "Docker",
+    "supports": "Unauthenticated TCP was deprecated in v26.0; from v27.0 the daemon will not start with --tls=false or --tlsverify=false on a remote TCP listener; Docker recommends the Unix socket, TLS verification or SSH."
+  },
+  {
+    "kind": "guide",
+    "title": "Rootless mode",
+    "url": "https://docs.docker.com/engine/security/rootless/",
+    "publisher": "Docker",
+    "supports": "Rootless mode runs the daemon and containers as a non-root user inside a user namespace and needs subordinate UID and GID ranges."
+  },
+  {
+    "kind": "standard",
+    "title": "CIS Docker Benchmark v1.9.1",
+    "url": "https://www.cisecurity.org/benchmark/docker",
+    "publisher": "Center for Internet Security",
+    "supports": "Section 1 (host configuration), section 2 (daemon configuration) and section 3 (daemon configuration files); 1.9.1 is the current edition."
+  },
+  {
+    "kind": "tool",
+    "title": "docker-bench-security",
+    "url": "https://github.com/docker/docker-bench-security",
+    "publisher": "Docker",
+    "supports": "The check IDs, wording and PASS/WARN/INFO/NOTE output in the lab; the script is based on CIS Docker Benchmark 1.6.0."
+  }
+]

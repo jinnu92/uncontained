@@ -1,0 +1,86 @@
+[
+  {
+    "term": "Secret",
+    "group": "Storage",
+    "definition": "A Kubernetes object for sensitive values (passwords, API keys, certificates).",
+    "example": "A locked drawer in the filing room.",
+    "inPractice": "Values are base64-encoded, not encrypted."
+  },
+  {
+    "term": "base64",
+    "group": "Storage",
+    "definition": "An encoding that turns any bytes into printable text. Anyone can reverse it.",
+    "example": "Writing a note in capital letters: different-looking, not hidden.",
+    "inPractice": "`echo <value> | base64 -d` reveals any Secret value."
+  },
+  {
+    "term": "Encryption at rest",
+    "group": "Storage",
+    "definition": "Encrypting Secrets inside etcd, so a stolen etcd backup is useless.",
+    "example": "Locking the drawer, not just closing it.",
+    "inPractice": "A control-plane setting; ask the platform team whether it is on."
+  },
+  {
+    "term": "ConfigMap",
+    "group": "Storage",
+    "definition": "Like a Secret but for non-sensitive settings. Not protected the same way.",
+    "example": "A notice board in the corridor.",
+    "inPractice": "Passwords in ConfigMaps are a classic finding."
+  },
+  {
+    "term": "External secret manager",
+    "group": "Storage",
+    "definition": "A dedicated vault (HashiCorp Vault, Azure Key Vault, AWS Secrets Manager) the cluster fetches from.",
+    "example": "A bank safe-deposit box instead of a desk drawer.",
+    "inPractice": "Better rotation, auditing and access control than plain Secrets."
+  },
+  {
+    "term": "Environment variable",
+    "group": "Delivery",
+    "definition": "A name=value setting given to a process when it starts.",
+    "example": "A sticky note on the worker's monitor.",
+    "inPractice": "Visible to child processes, crash dumps and `kubectl exec ... env`. Files are safer."
+  },
+  {
+    "term": "Volume mount",
+    "group": "Delivery",
+    "definition": "Delivering a Secret as a file inside the container.",
+    "example": "A sealed envelope placed in the worker's drawer.",
+    "inPractice": "Preferred over environment variables."
+  },
+  {
+    "term": "Service links",
+    "group": "Delivery",
+    "definition": "Environment variables Kubernetes adds automatically, describing other Services (`*_SERVICE_HOST`).",
+    "example": "A printed staff directory taped inside every room.",
+    "inPractice": "Free reconnaissance for an attacker inside a pod."
+  },
+  {
+    "term": "last-applied-configuration",
+    "group": "Leaks",
+    "definition": "An annotation `kubectl apply` adds, holding a full copy of what was applied.",
+    "example": "A photocopy of the key left in the visitor log.",
+    "inPractice": "Secrets created with `kubectl apply` keep a second copy of their values here."
+  },
+  {
+    "term": "Image layer",
+    "group": "Leaks",
+    "definition": "Each Dockerfile step adds a layer. Deleting a file later hides it but the earlier layer still contains it.",
+    "example": "Writing a password on a page, then gluing a blank page over it.",
+    "inPractice": "`docker history` and unpacking layers recover “deleted” secrets."
+  },
+  {
+    "term": "Exposed .git folder",
+    "group": "Leaks",
+    "definition": "A web server that serves the `.git` directory lets anyone download the source and its history.",
+    "example": "Leaving the office's whole archive on the reception desk.",
+    "inPractice": "Old commits often hold keys that were “removed”."
+  },
+  {
+    "term": "Secret scanning",
+    "group": "Leaks",
+    "definition": "Tools that search code, history and images for credential patterns (gitleaks, trufflehog, trivy).",
+    "example": "A sniffer dog for keys.",
+    "inPractice": "Run on repositories and on images, including all git history."
+  }
+]

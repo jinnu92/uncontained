@@ -1,0 +1,52 @@
+<Callout type="note" title="Phase 2 · Secrets review">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. List Secrets (names and types only)
+2. base64 is not encryption (lab only)
+3. The hidden second copy
+4. Secrets in environment variables
+5. Source code exposed through the web app
+6. A “deleted” file in an image layer
+
+<Callout type="incident" title="Credentials in a code repository">
+
+In 2016 attackers found cloud credentials in a private code repository used by Uber engineers and used them to download data on about 57 million riders and drivers (Uber's own count). Secrets in code and history are found by scanning, not by hoping.
+
+</Callout>
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>List every place you found a secret in this lesson.</summary>
+
+Kubernetes Secrets (base64), the last-applied annotation, environment variables, an exposed `.git` repository, and a deleted file in an image layer.
+
+</details>
+
+<details>
+<summary>Which of those would a read-only auditor without Secret access still see?</summary>
+
+Environment variable names and values in pod specs only if set inline (not via secretRef), image layers (if they can pull the image), exposed `.git` (from the network). Annotations need read access to the Secret object.
+
+</details>
+
+<details>
+<summary>Write one recommendation for each leak.</summary>
+
+Secrets: external secret manager or encryption at rest plus tight RBAC. Annotation: create with `kubectl create ... | kubectl replace` or server-side apply. Env vars: mount as files. `.git`: block it in the web server and rotate keys. Layers: multi-stage builds or build secrets, and scan images.
+
+</details>
+
+<details>
+<summary>Why must you never decode a real client's secrets, even if you can?</summary>
+
+Seeing the value proves nothing extra (proving access is enough), creates handling risk, and may break the rules of engagement. Record name, location and who can read it.
+
+</details>

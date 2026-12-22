@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Open a tunnel to the private registry",
+    "cmd": "kubectl port-forward --address 127.0.0.1 svc/poor-registry-service 1235:5000",
+    "see": "Leave it running; use a second terminal for the next steps.",
+    "why": "On a real test you'd check whether the registry answers without credentials."
+  },
+  {
+    "title": "List every image (no login needed)",
+    "cmd": "curl -s http://127.0.0.1:1235/v2/_catalog; echo",
+    "see": "`madhuakula/k8s-goat-alpine` and `madhuakula/k8s-goat-users-repo`.",
+    "why": "An open catalogue tells an attacker what you run."
+  },
+  {
+    "title": "Read an image's configuration",
+    "cmd": "curl -s http://127.0.0.1:1235/v2/madhuakula/k8s-goat-users-repo/manifests/latest | grep -o 'API_KEY=[^\"\\\\]*' | sort -u",
+    "see": "`API_KEY=k8s-goat-...` baked in with `ENV`.",
+    "why": "Anyone who can pull the image reads the key; it cannot be rotated without rebuilding."
+  },
+  {
+    "title": "Which exact images are running?",
+    "cmd": "kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}{\"/\"}{.metadata.name}{\"\\t\"}{.status.containerStatuses[*].imageID}{\"\\n\"}{end}'",
+    "see": "Each pod with the `sha256` digest it actually runs.",
+    "why": "Ask clients for these: they prove what was deployed, not what the tag points to today."
+  },
+  {
+    "title": "Scan an image for CVEs",
+    "cmd": "trivy image --severity CRITICAL,HIGH madhuakula/k8s-goat-build-code:latest",
+    "see": "A table of packages, CVE IDs, severity and fixed versions.",
+    "why": "Note the fixed version: that becomes your recommendation."
+  }
+]

@@ -1,0 +1,71 @@
+# Container Security Lab
+#   docker compose up -d --build              the training app on http://127.0.0.1:3000 (mock labs)
+#   docker compose --profile labs up -d        also start the isolated lab engine (step 2 preview)
+#
+# Security model
+#   * The app listens on 127.0.0.1 only, runs as a non-root user on a read-only filesystem with no
+#     Linux capabilities, and has NO access to your Docker socket.
+#   * Real labs (step 2) run in "lab-engine": a separate Docker daemon (Docker-in-Docker) reached only
+#     over TLS on an internal network. This keeps the app away from your own Docker.
+#   * Docker-in-Docker is itself privileged. A lab container that escapes lands in it and can reach the
+#     Docker VM underneath as root. It is NOT a boundary for escape labs: modules marked
+#     lab.isolation "sandboxed" must use gVisor/Sysbox or a dedicated VM. Use personal laptops only.
+
+name: container-security-lab
+
+services:
+  web:
+    build: .
+    image: container-security-lab/web:local
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      LAB_MODE: ${LAB_MODE:-mock}
+      CONTENT_DIR: /app/content
+      # Used only when LAB_MODE=real (step 2):
+      DOCKER_HOST: tcp://lab-engine:2376
+      DOCKER_TLS_VERIFY: "1"
+      DOCKER_CERT_PATH: /certs/client
+    volumes:
+      - ./content:/app/content:ro
+      - lab-certs-client:/certs/client:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    cpus: 1.5
+    pids_limit: 256
+    networks: [frontend, labnet]
+    restart: unless-stopped
+
+  lab-engine:
+    profiles: [labs]
+    image: docker:29-dind
+    privileged: true # required by Docker-in-Docker; see the security model above
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+    volumes:
+      - lab-certs-client:/certs/client
+      - lab-docker-data:/var/lib/docker
+    healthcheck:
+      test: ["CMD", "docker", "-H", "unix:///var/run/docker.sock", "info"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    # No published ports: only the app can reach it.
+    networks: [labnet, lab-egress]
+    restart: unless-stopped
+
+networks:
+  frontend: {}
+  labnet:
+    internal: true
+  lab-egress: {} # image pulls for the lab engine only
+
+volumes:
+  lab-certs-client: {}
+  lab-docker-data: {}

@@ -1,0 +1,35 @@
+[
+  {
+    "question": "Why are containers weaker isolation than virtual machines?",
+    "options": [
+      "They have no network isolation, so any container can sniff others",
+      "They share the node's kernel, so one kernel bug can reach them all",
+      "They cannot use seccomp, so every syscall goes straight to the host",
+      "They share one filesystem, so containers can read each other's files"
+    ],
+    "answer": 1,
+    "explanation": "One kernel serves all containers on a node. Containers do get their own network namespace and root filesystem, and seccomp works on them."
+  },
+  {
+    "question": "Which combination gives the easiest escape?",
+    "options": [
+      "runAsUser 0 + readOnlyRootFilesystem, as root can remount it",
+      "hostNetwork + NET_RAW, which lets you sniff the node's traffic",
+      "allowPrivilegeEscalation + setuid binaries left in the image",
+      "privileged + hostPath /, putting the node's disk in the pod"
+    ],
+    "answer": 3,
+    "explanation": "Privileges plus the node's disk means you simply step onto the node (chroot into it). The others are real weaknesses, but they raise privileges or expose traffic without handing you the node."
+  },
+  {
+    "question": "You escape to a control-plane node. What is the impact?",
+    "options": [
+      "Only that node's workloads, as each node has its own kubelet identity",
+      "Limited, since control-plane nodes are tainted and run few pods",
+      "Usually the whole cluster: admin and etcd credentials are on disk",
+      "Read-only etcd access, because only the API server holds write keys"
+    ],
+    "answer": 2,
+    "explanation": "Control-plane nodes hold cluster-admin credentials (admin.conf) and the etcd client certificates. The kubelet-identity limit applies to worker nodes, not to the control plane."
+  }
+]

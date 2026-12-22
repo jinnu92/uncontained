@@ -1,0 +1,46 @@
+[
+  {
+    "kind": "tool",
+    "title": "kube-bench",
+    "url": "https://github.com/aquasecurity/kube-bench",
+    "publisher": "Aqua Security",
+    "supports": "v0.17.0 bundles CIS profiles up to cis-2.0."
+  },
+  {
+    "kind": "standard",
+    "title": "CIS Kubernetes Benchmark v2.1.0",
+    "url": "https://www.cisecurity.org/benchmark/kubernetes",
+    "publisher": "Center for Internet Security",
+    "supports": "Control-plane, worker-node and policy checks that kube-bench automates."
+  },
+  {
+    "kind": "tool",
+    "title": "Trivy",
+    "url": "https://trivy.dev/",
+    "publisher": "Aqua Security",
+    "supports": "Misconfiguration and secret scanning; expect false positives."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K04:2025 Lack of Cluster Level Policy Enforcement",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K04-Lack-Of-Cluster-Level-Policy-Enforcement.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Policy enforcement, which scanners check for.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K07:2025 Misconfigured and Vulnerable Cluster Components",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K07-Misconfigured-And-Vulnerable-Cluster-Components.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Component misconfigurations that kube-bench finds.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "Kubernetes Security Cheat Sheet",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Kubernetes_Security_Cheat_Sheet.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Assessor-friendly checklist across the cluster."
+  }
+]

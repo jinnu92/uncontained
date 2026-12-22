@@ -1,0 +1,202 @@
+<Callout type="note" title="Phase 5–6 · Triage and report">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in the lab terminal.
+
+</Callout>
+
+## What you will do
+
+1. Learn the parts of a finding and what makes evidence good
+2. Rate severity with likelihood and impact, and write down why
+3. Turn each container lab (c1 to c6) into a finding with an OWASP 2025 and CIS Docker 1.9.1 mapping
+4. Read a worked example, then write your own with the finding builder
+5. In the lab: collect re-runnable evidence for each lab and fix a weak draft
+
+## A lab result is not a finding yet
+
+In the labs you captured flags. A client cannot act on a flag. They need to know **what** is wrong,
+**where**, **how you know**, **how bad** it is and **what to change**, written so that an engineer who was
+not there can re-run your check and then confirm the fix.
+
+| Part | Write | Avoid |
+|---|---|---|
+| Title | the problem + where: "Unauthenticated Docker API on TCP 2375 gives root on build-01" | "Docker misconfiguration", "CIS 2.7 failed" |
+| Severity | a rating **and one sentence of reasoning** (likelihood, impact, preconditions) | a rating with no reason, or the scanner's rating copied |
+| Affected | the exact asset: host and IP, container name, image **digest**, namespace/kind/name | "the Docker environment" |
+| Description | what the setting is and why it is a weakness, in plain words | jargon without a "so what" |
+| Evidence | the command, trimmed output, when and from where; secrets masked | screenshots of a full scan, live secrets |
+| Impact | what an attacker gains, in the client's terms (host root, payment key, customer data) | "could lead to compromise" |
+| Recommendation | the specific change, then a guardrail that stops it coming back | "follow best practices" |
+| Mapping | OWASP Kubernetes Top 10 **2025** ID, CIS Docker **1.9.1** recommendation title, ATT&CK technique where useful | old 2022 numbering, scanner IDs from an older CIS edition |
+
+## Evidence a client can trust
+
+Good evidence is **re-runnable, minimal and safe**: one read-only command that proves the point, its
+trimmed output with the key line kept, and enough context (time, host, your account) to repeat it.
+
+<Compare>
+
+```text title="Weak evidence"
+Screenshot: trivy-full-report.png (412 vulnerabilities)
+
+$ docker inspect payments/worker:latest
+[ ... 180 lines ...
+  "PAYMENT_API_KEY=<the full live key>",
+  "DB_PASSWORD=<the full password>" ... ]
+```
+
+```text title="Strong evidence"
+# 2026-12-22 10:14 UTC, from the assessor VM, user learner
+$ docker inspect --format '{{index .RepoDigests 0}}' payments/worker:latest
+registry.local/payments/worker@sha256:9f86d081...0f00a08
+$ docker inspect --format '{{json .Config.Env}}' payments/worker:latest \
+    | sed -E 's/(KEY|PASSWORD)=[^"]*/\1=****/g'
+[..., "DB_PASSWORD=****", "PAYMENT_API_KEY=****"]
+# Real values sent to the client's security lead separately for rotation.
+```
+
+</Compare>
+
+Three habits make the difference:
+
+- **Least impact first.** `curl /_ping` proves an open Docker API without changing the host. Keep the
+  container that read `/root/flag.txt` for the impact section, and only if the rules of engagement allow it.
+- **Mask secrets** before they reach your notes, terminal history or screenshots. Prove the secret exists
+  (its name, and at most its first few characters), then pass the real value to the client through an agreed,
+  secure channel so they can rotate it.
+- **Pin what you tested.** Tags move. An image digest, a container ID and a timestamp let the client
+  find exactly what you saw, and let you show later that a retest used the fixed version.
+
+## Severity: likelihood × impact, with a reason
+
+Click the cell that matches a finding. The matrix is adapted from the OWASP Risk Rating Methodology
+(which calls the lowest cell "Note"), and that method also reminds you that business context can move a rating.
+
+<SeverityMatrix />
+
+- **Likelihood** asks how hard it is to use: reachable from where (internet, internal network, only from
+  inside a pod)? Any authentication needed? Does it need another bug first?
+- **Impact** asks what the attacker gets: one container, the host, the cluster, the cloud account, payment
+  data.
+
+The same setting can earn different ratings. A privileged container is **Critical** on an internet-facing
+app with a known code-execution bug, and **High** on an internal agent with no exposed ports. Write the
+preconditions down, so the reader sees your reasoning and can challenge it. If the client asks for CVSS,
+use CVSS v4.0 alongside your rating, not instead of the explanation.
+
+<Callout type="incident" title="Two medium findings, one cloud compromise">
+
+In 2018 RedLock found that attackers had used a Tesla Kubernetes console with no password, found AWS
+credentials inside one of its pods, and used Tesla's cloud to mine cryptocurrency (reported by WIRED).
+Either problem alone might have been rated as a single misconfiguration. Together they were a path to the
+cloud account. Rate each finding on its own, then add an **attack-chain** note that shows how they combine.
+
+</Callout>
+
+## Each container lab as a finding
+
+| Lab | Finding title | Key evidence | Typical severity | OWASP 2025 | CIS Docker 1.9.1 (recommendation title) |
+|---|---|---|---|---|---|
+| c1 | Privileged container can mount the host's disk (`monitor`) | `docker inspect` shows `privileged=true`; CapEff all bits set | High; Critical if it runs exposed or untrusted code | K01 | §5 "Ensure that privileged containers are not used" |
+| c2 | API token recoverable from an image layer (`shop/api:1.4`) | `docker history` shows `COPY .env` then `rm`; token found in the layer (masked) | High: anyone who can pull the image gets the token | K03 | §4 "Ensure secrets are not stored in Dockerfiles" |
+| c3 | Container runs with `SYS_ADMIN` and seccomp and AppArmor disabled (`web`) | `CapAdd [SYS_ADMIN NET_RAW]`, `seccomp=unconfined apparmor=unconfined` | Medium to High, depending on exposure | K01 | §5 "Ensure that Linux kernel capabilities are restricted within containers"; "Ensure the default seccomp profile is not Disabled" |
+| c4 | Payment API key and DB password in image configuration (`payments/worker`) | masked `.Config.Env`; `ENV` lines in `docker history` | High; Critical for a live production payment key | K03 | §4 "Ensure secrets are not stored in Dockerfiles" |
+| c5 | Front-end pods can reach the Redis database (no NetworkPolicy) | `nc -zv` from frontend shows 6379 open; no NetworkPolicy exists | High: Redis has no password and holds card tokens | K05 | n/a (CIS Kubernetes 2.1.0: "Ensure that all Namespaces have NetworkPolicies defined") |
+| c6 | Unauthenticated Docker API on TCP 2375 gives root on `build-01` | `curl /_ping` returns `OK`; `docker info` warning | Critical | K06 (closest class) | §2 "Ensure TLS authentication for Docker daemon is configured"; §1 "Ensure only trusted users are allowed to control Docker daemon" |
+
+Second findings hide in the same evidence: c2's image also runs as root (§4 "Ensure that a user for the
+container has been created"), c4's image is unsigned and pulled by a moving tag, and c6's `docker` group
+holds CI service accounts. Report them separately, each with its own rating.
+
+<Callout type="warn" title="Map to the current editions">
+Use OWASP Kubernetes Top 10 **2025** numbering (K01 Insecure Workload Configurations, K03 Secrets Management
+Failures, K05 Missing Network Segmentation Controls, K06 Overly Exposed Kubernetes Components). Scanners
+such as docker-bench-security print CIS 1.6.0 IDs; quote the 1.9.1 recommendation title and take its number
+from the 1.9.1 document.
+</Callout>
+
+## Worked example (c6)
+
+```markdown title="Finding F-06"
+### Unauthenticated Docker API on TCP 2375 gives root on build-01
+
+**Severity:** Critical. Likelihood high: any host on the build VLAN can reach the port and no
+credentials are needed. Impact high: full root on the server that builds production images.
+**Affected:** build-01 (10.20.4.15), Docker Engine 24.0.7, dockerd listener tcp://0.0.0.0:2375
+
+**Description**
+A systemd drop-in (/etc/systemd/system/docker.service.d/override.conf) starts dockerd with
+-H tcp://0.0.0.0:2375 and no TLS client verification. The Docker API controls the root-owned
+daemon, so anyone who can reach the port can run containers with host folders mounted.
+
+**Evidence** (2026-12-22 10:14 UTC, from the assessor VM, no credentials)
+$ curl -s http://10.20.4.15:2375/_ping
+OK
+$ docker -H tcp://10.20.4.15:2375 info 2>&1 | grep -A1 WARNING
+WARNING: API is accessible on http://0.0.0.0:2375 without encryption.
+         Access to the remote API is equivalent to root access on the host. Refer
+Impact proof (agreed in the rules of engagement): a container with -v /:/host read the
+root-only file /root/flag.txt.
+
+**Impact**
+An attacker on the network gets root on build-01: they can read CI credentials, change images
+before they are pushed, and use the server to reach other systems.
+
+**Recommendation**
+1. Remove the drop-in so dockerd listens on the Unix socket only; restart Docker.
+2. If remote access is required, use ssh:// or TLS on 2376 with tlsverify and client certificates
+   from a CA used only for this daemon; restrict the port to the CI hosts.
+3. Guardrail: alert on any host listening on 2375; move CI builds to rootless or daemonless builders.
+
+**Mapping:** OWASP K06:2025 (closest class); CIS Docker Benchmark 1.9.1 §2 "Ensure TLS
+authentication for Docker daemon is configured"; MITRE ATT&CK T1610 Deploy Container, T1611
+Escape to Host.
+```
+
+## Finding builder
+
+The builder opens with a Kubernetes example. Press **Start blank** and write one of the container findings
+above (c2 or c4 are good practice for masking). The preview is Markdown you can paste into a report.
+
+<FindingBuilder />
+
+## Wording that survives a client review
+
+- State facts and what you did: "a container started through the API read `/root/flag.txt`", not "we
+  hacked the server".
+- Separate **confirmed** from **possible**: "confirmed: the API is open; not tested: lateral movement".
+- One problem per finding. "Docker issues" with three problems gets three owners and no fix.
+- Make the fix testable: the client should be able to re-run your evidence command and see it fail.
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>Rewrite the lab's weak draft ("Docker issues", Critical) as proper findings. How many, and what titles?</summary>
+
+At least three: "Privileged container can mount the host's disk (monitor)" (High, Critical if exposed);
+"Payment API key and DB password in image configuration (payments/worker@sha256:9f86…)" (High);
+"Unauthenticated Docker API on TCP 2375 gives root on build-01" (Critical). Each gets its own evidence,
+impact and fix. "The CIS benchmark failed" is not a finding: triage it into the findings it supports.
+
+</details>
+
+<details>
+<summary>c3's web container has SYS_ADMIN and no seccomp, but you found no way to run code in it. What severity, and how do you say it?</summary>
+
+Medium, or High if the site is internet-facing with a history of bugs. Impact is high (escape paths to the
+host need only code execution), likelihood depends on that precondition. Say so: "If an attacker gains code
+execution in web, these settings make an escape to the host much easier; we did not find a code-execution
+path during the test."
+
+</details>
+
+<details>
+<summary>Your evidence for c4 contains the full payment key. What do you do?</summary>
+
+Mask it in the report and your notes (`PAYMENT_API_KEY=****`, or at most the first few characters), tell the
+client's security contact the real value through the agreed secure channel so they can rotate it, and
+remove it from your terminal history and screenshots.
+
+</details>

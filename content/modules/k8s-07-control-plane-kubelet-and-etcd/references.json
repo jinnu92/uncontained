@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "incident",
+    "title": "First-Ever Attack Leveraging Kubernetes RBAC to Backdoor Clusters (RBAC Buster)",
+    "url": "https://www.aquasec.com/blog/leveraging-kubernetes-rbac-to-backdoor-clusters/",
+    "publisher": "Aqua Security (Aqua Nautilus)",
+    "year": 2023,
+    "supports": "The RBAC Buster callout: anonymous access with extra privileges, Secrets listed, a ClusterRole and a kube-controller ServiceAccount in kube-system as a persistent backdoor, Monero mining."
+  },
+  {
+    "kind": "incident",
+    "title": "Hildegard: New TeamTNT Cryptojacking Malware Targeting Kubernetes",
+    "url": "https://unit42.paloaltonetworks.com/hildegard-malware-teamtnt/",
+    "publisher": "Palo Alto Networks Unit 42",
+    "year": 2021,
+    "supports": "The kubelet callout: initial access through a kubelet that allowed anonymous access, command execution in containers, and scanning for other open kubelets."
+  },
+  {
+    "kind": "guide",
+    "title": "Kubelet authentication/authorization",
+    "url": "https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/",
+    "publisher": "Kubernetes",
+    "supports": "Anonymous kubelet requests, the Webhook authorization mode, the mapping of kubelet paths to nodes subresources, fine-grained authorization (nodes/pods, nodes/healthz, nodes/configz before the nodes/proxy fallback) stable since v1.36, and the warning that get on nodes/proxy allows exec."
+  },
+  {
+    "kind": "guide",
+    "title": "Encrypting Confidential Data at Rest",
+    "url": "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
+    "publisher": "Kubernetes",
+    "supports": "The provider table (identity, aescbc not recommended, aesgcm, secretbox, kms v2 strongest), rewriting existing Secrets, and the order for decrypting all data."
+  },
+  {
+    "kind": "standard",
+    "title": "CIS Kubernetes Benchmark v2.1.0",
+    "url": "https://www.cisecurity.org/benchmark/kubernetes",
+    "publisher": "Center for Internet Security",
+    "supports": "Current benchmark version; section 1 (control plane), 2 (etcd) and 4 (worker nodes) checks."
+  },
+  {
+    "kind": "tool",
+    "title": "kube-bench",
+    "url": "https://github.com/aquasecurity/kube-bench",
+    "publisher": "Aqua Security",
+    "supports": "Running the CIS checks on a node; the lab's v0.17.0 maps Kubernetes 1.37 to its cis-2.0 profile."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K06:2025 Overly Exposed Kubernetes Components",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K06-Overly-Exposed-Kubernetes-Components.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "Anonymous access to the API server and an exposed kubelet API."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K07:2025 Misconfigured and Vulnerable Cluster Components",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K07-Misconfigured-And-Vulnerable-Cluster-Components.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "API server, kubelet and etcd configuration flags reviewed in this module."
+  }
+]

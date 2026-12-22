@@ -1,0 +1,22 @@
+{
+  "title": "Writing findings for the report",
+  "track": "kubernetes",
+  "order": 19,
+  "summary": "Turn what you found into findings a client can act on: clear title, fair severity, evidence, impact and a concrete fix.",
+  "difficulty": "Intermediate",
+  "minutes": 60,
+  "tags": [
+    "Triage and report",
+    "OWASP K01:2025",
+    "OWASP K02:2025",
+    "OWASP K03:2025",
+    "OWASP K05:2025",
+    "OWASP K07:2025"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Work through the steps below in your own practice cluster. Copy each command, run it, and compare what you see with the expected result.",
+    "verify": "none",
+    "isolation": "standard"
+  }
+}

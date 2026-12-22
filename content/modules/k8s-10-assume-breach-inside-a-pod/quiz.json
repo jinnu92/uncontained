@@ -1,0 +1,46 @@
+[
+  {
+    "question": "Where is a pod's ServiceAccount token?",
+    "options": [
+      "/etc/kubernetes/pki/sa.key, copied in by the kubelet at pod start",
+      "~/.kube/config inside the container, written when the pod starts",
+      "/var/run/secrets/kubernetes.io/serviceaccount/token (projected)",
+      "A KUBERNETES_SERVICE_TOKEN env var, next to KUBERNETES_SERVICE_HOST"
+    ],
+    "answer": 2,
+    "explanation": "The kubelet mounts it as a projected volume at /var/run/secrets/kubernetes.io/serviceaccount/ unless automounting is disabled. sa.key is the signing key and stays on the control plane; Kubernetes sets KUBERNETES_SERVICE_HOST but no token variable."
+  },
+  {
+    "question": "Best fix for an app that never calls the Kubernetes API?",
+    "options": [
+      "Set automountServiceAccountToken: false so no token is mounted",
+      "Bind its ServiceAccount to an empty Role so the token can do nothing",
+      "Set the token's expirationSeconds to 10 minutes so copies die fast",
+      "Give the app its own ServiceAccount instead of the default one"
+    ],
+    "answer": 0,
+    "explanation": "No token in the pod means nothing to steal. An empty Role or a dedicated ServiceAccount still leaves a valid credential in the pod, and a short expiry does not help because the kubelet keeps writing a fresh token for an attacker inside the pod to read."
+  },
+  {
+    "question": "You get 403 Forbidden on another namespace's Secrets. What do you record?",
+    "options": [
+      "A failed test: retry with another tool before writing anything",
+      "An invalid token, since a valid one would get 200 or 404 back",
+      "Nothing yet, as the report only lists attacks that succeeded",
+      "A boundary that held: the token's reach stops at big-monolith"
+    ],
+    "answer": 3,
+    "explanation": "403 means the API server knew the token but refused the action (an invalid token gives 401). Negative results are evidence too; they show the limit of the impact."
+  },
+  {
+    "question": "A pod token should expire after about an hour, yet a copy you took last week still works. What is the likely reason?",
+    "options": [
+      "Tokens never expire unless their ServiceAccount is deleted",
+      "API servers accept pod tokens for up to a year by default",
+      "Your kubectl cached the token and refreshes it on each call",
+      "The pod restarted and the kubelet re-issued the same token"
+    ],
+    "answer": 1,
+    "explanation": "Projected tokens are bound and time-limited, but for compatibility the API server extends pod tokens to a year by default (--service-account-extend-token-expiration). Only the old Secret-based tokens never expired. Report a leaked token as a long-lived credential."
+  }
+]

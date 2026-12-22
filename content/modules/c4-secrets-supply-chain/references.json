@@ -1,0 +1,53 @@
+[
+  {
+    "kind": "incident",
+    "title": "Backdoored images downloaded 5 million times finally removed from Docker Hub",
+    "url": "https://arstechnica.com/information-technology/2018/06/backdoored-images-downloaded-5-million-times-finally-removed-from-docker-hub/",
+    "publisher": "Ars Technica",
+    "supports": "17 images from one account, about 5 million pulls.",
+    "year": 2018
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K03:2025 Secrets Management Failures",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K03-Secrets-Management-Failures.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Secrets in images and environment variables are K03 failures.",
+    "year": 2025
+  },
+  {
+    "kind": "guide",
+    "title": "Encrypting confidential data at rest",
+    "url": "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/",
+    "publisher": "Kubernetes",
+    "supports": "Upstream Kubernetes stores Secrets unencrypted unless this is configured."
+  },
+  {
+    "kind": "guide",
+    "title": "Amazon EKS default envelope encryption for Kubernetes API data",
+    "url": "https://docs.aws.amazon.com/eks/latest/userguide/envelope-encryption.html",
+    "publisher": "AWS",
+    "supports": "Managed services may encrypt by default; check, don't assume."
+  },
+  {
+    "kind": "tool",
+    "title": "Sigstore cosign",
+    "url": "https://docs.sigstore.dev/cosign/signing/overview/",
+    "publisher": "Sigstore",
+    "supports": "Signing and verifying images."
+  },
+  {
+    "kind": "guide",
+    "title": "SLSA: supply-chain levels for software artifacts",
+    "url": "https://slsa.dev/",
+    "publisher": "OpenSSF",
+    "supports": "Build provenance, the context for signing and SBOMs."
+  },
+  {
+    "kind": "standard",
+    "title": "CIS Docker Benchmark v1.9.1",
+    "url": "https://www.cisecurity.org/benchmark/docker",
+    "publisher": "Center for Internet Security",
+    "supports": "Section 4 (images) and section 5 (container runtime) checks."
+  }
+]

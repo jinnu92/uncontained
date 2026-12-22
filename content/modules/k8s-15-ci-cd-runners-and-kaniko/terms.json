@@ -1,0 +1,58 @@
+[
+  {
+    "term": "Kubernetes executor",
+    "group": "CI on Kubernetes",
+    "definition": "The GitLab Runner mode that runs each CI job in a new pod in the cluster, created by a long-running runner manager pod.",
+    "example": "A temp agency that sends a new worker (pod) for every task, all from the same office (namespace).",
+    "inPractice": "Job pods carry the label `job.runner.gitlab.com/pod`; list them to find the runner namespaces."
+  },
+  {
+    "term": "Shared runner",
+    "group": "CI on Kubernetes",
+    "definition": "A runner that takes jobs from many projects, so their jobs share a namespace, its mounted secrets and its caches.",
+    "example": "One set of office keys passed between every contractor in the building.",
+    "inPractice": "Ask which projects use each runner and whether any secret is mounted runner-wide."
+  },
+  {
+    "term": "Runner authentication token",
+    "group": "CI on Kubernetes",
+    "definition": "The token a runner uses to ask GitLab for jobs. It sits in the runner's `config.toml`.",
+    "example": "A courier's pickup slip: whoever holds it collects the parcels.",
+    "inPractice": "A copy lets someone run a rogue runner that receives the same jobs and their variables. Check where `config.toml` is stored and who can read it."
+  },
+  {
+    "term": "kaniko",
+    "group": "Building images",
+    "definition": "A tool that builds container images from a Dockerfile inside an ordinary container, without a Docker daemon or privileged mode. It runs as root in its container.",
+    "example": "Assembling furniture in the shop instead of borrowing the factory: no factory keys, but you still use a full toolkit.",
+    "inPractice": "Google archived the project on 3 June 2025; v1.24.0 is the last Google release. Look for a maintained fork or BuildKit rootless."
+  },
+  {
+    "term": "Docker-in-Docker (DinD)",
+    "group": "Building images",
+    "definition": "Running a Docker daemon inside a CI job (the `docker:dind` service) so the job can call `docker build`. It needs privileged mode.",
+    "example": "Letting a visitor run their own power station inside your building.",
+    "inPractice": "A privileged job pod can take over its node. Report it, especially on shared runners."
+  },
+  {
+    "term": "Robot account",
+    "group": "Credentials",
+    "definition": "A non-human registry account for automation. A Harbor project robot account is limited to one project, can be pull-only or push and pull, and can expire.",
+    "example": "A delivery van's gate pass: valid for one depot and one job, not the whole estate.",
+    "inPractice": "A push robot shared by every CI job lets any project overwrite release images."
+  },
+  {
+    "term": "Protected variable",
+    "group": "Credentials",
+    "definition": "A GitLab CI/CD variable passed only to pipelines on protected branches or protected tags.",
+    "example": "A safe that opens only on the main office floor, not in the visitor lounge.",
+    "inPractice": "Release and cloud credentials must be protected; check which ones a feature-branch job can see with `env`."
+  },
+  {
+    "term": "OIDC ID token",
+    "group": "Credentials",
+    "definition": "A short-lived signed JWT that GitLab issues to a job (`id_tokens:`), which a cloud or Vault exchanges for temporary credentials when its claims match.",
+    "example": "A one-day visitor badge printed for a named person and a named room.",
+    "inPractice": "The trust policy should check `project_path` and `ref_protected`, not only the issuer."
+  }
+]

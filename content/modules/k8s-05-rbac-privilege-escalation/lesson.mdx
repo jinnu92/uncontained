@@ -1,0 +1,196 @@
+<Callout type="note" title="Phase 4 · Penetration test">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. Build a kubeconfig for a low-privileged developer, with a short-lived token
+2. Ask the API server what that identity may do
+3. Spot the harmless-looking permission (“create pods in esc-ops”)
+4. Run a pod as a more powerful ServiceAccount and read its token through the pod's logs
+5. Use the borrowed token to read a Secret the developer could never see
+6. Hunt for the other escalation verbs and try one of them (`bind`)
+
+The previous RBAC module asked “who can do what?”. This one asks the tester's question: **what can I turn this permission into?** In web testing terms, it is the difference between listing a user's roles and finding the IDOR that lets that user act as an admin.
+
+## Why “can create pods” means “can be any ServiceAccount in that namespace”
+
+A pod runs as the ServiceAccount named in `spec.serviceAccountName`. When the pod is created, Kubernetes checks that **you** may create pods. It does not check that you may use the ServiceAccount you named. So anyone who can create a pod (or a Deployment, Job, CronJob, DaemonSet or StatefulSet) in a namespace can run code as **any** ServiceAccount in that namespace. The Kubernetes RBAC good-practices page says this explicitly.
+
+Once the pod runs, its token is mounted at `/var/run/secrets/kubernetes.io/serviceaccount/token`. You do not even need `pods/exec`: the pod's command can print the token, and `pods/log` reads it.
+
+Two details make this worse than it looks:
+
+- `automountServiceAccountToken: false` on a **ServiceAccount** is only a default. A pod that sets `automountServiceAccountToken: true` gets the token anyway, because the pod setting takes precedence.
+- Pod Security Admission (even `restricted`) checks privileges such as root, host namespaces and capabilities. It does not look at which ServiceAccount a pod uses.
+
+<Callout type="incident" title="RBAC as a backdoor (RBAC Buster, 2023)">
+
+In April 2023 Aqua Nautilus reported a campaign that got into Kubernetes clusters through API servers that accepted anonymous requests with privileges. The attackers created a ClusterRole with near-admin rights, a ServiceAccount called `kube-controller` in kube-system, and a ClusterRoleBinding named `system:controller:kube-controller` so it looked like a built-in. They then ran Monero miners from a DaemonSet using the typosquatted image `kuberntesio/kube-controller:1.0.1`, which had been pulled 14,399 times. Aqua found the campaign actively targeting at least 60 clusters. The binding kept the attackers in even after the anonymous access was closed: **RBAC changes are persistence**, so review bindings, not just roles.
+
+</Callout>
+
+## The escalation verbs and permissions
+
+Kubernetes stops most RBAC escalation by itself: you cannot create or update a Role with permissions you do not hold, and you cannot bind a Role whose permissions you do not hold. In the lab cluster the refusal looks like this:
+
+```text title="kubectl create rolebinding ... (without bind)"
+error: failed to create rolebinding: ... user "system:serviceaccount:esc-dev:ci-bot" ...
+is attempting to grant RBAC permissions not currently held:
+{APIGroups:[""], Resources:["secrets"], Verbs:["get" "list"]}
+```
+
+The permissions below get around that check, or give power without it. Each one should be a question in your report.
+
+| Permission | What it gives an attacker | How to check one identity |
+|---|---|---|
+| `create` on `pods` (or any workload) | Run as any ServiceAccount in that namespace; mount its Secrets, ConfigMaps and volumes | `kubectl auth can-i create pods -n NS --as=ID` |
+| `create` on `pods/exec`, `pods/attach` | A shell inside other people's pods, with their tokens and files | `kubectl auth can-i create pods/exec -n NS --as=ID` |
+| `escalate` on `roles` / `clusterroles` | Edit a role to add permissions you do not hold | `kubectl auth can-i escalate clusterroles --as=ID` |
+| `bind` on `roles` / `clusterroles` | Bind a role you do not hold (for example `admin`) to yourself | `kubectl auth can-i bind clusterroles/admin -n NS --as=ID` |
+| `impersonate` on `users`, `groups`, `serviceaccounts` | Act as that identity with `--as` | `kubectl auth can-i impersonate serviceaccounts -n NS --as=ID` |
+| `create` on `serviceaccounts/token` | Mint a fresh token for any ServiceAccount in the namespace (`kubectl create token`) | `kubectl auth can-i create serviceaccounts/token -n NS --as=ID` |
+| `get` on `nodes/proxy` | The kubelet API: run commands in **every pod on the node**, outside the API server's audit log and admission control | `kubectl auth can-i get nodes/proxy --as=ID` |
+| `create` on `certificatesigningrequests` plus `update` on `certificatesigningrequests/approval` | Issue client certificates with any name, including names of system components | `kubectl auth can-i update certificatesigningrequests/approval --as=ID` |
+| `patch` on `namespaces` | Relabel a namespace to a weaker Pod Security level or into another NetworkPolicy group | `kubectl auth can-i patch namespaces/NS --as=ID` |
+| write on `validatingwebhookconfigurations` / `mutatingwebhookconfigurations` | Read or change every object sent to the API server | `kubectl auth can-i update mutatingwebhookconfigurations --as=ID` |
+| `create` on `persistentvolumes` | A `hostPath` volume: the node's filesystem | `kubectl auth can-i create persistentvolumes --as=ID` |
+| `list` or `watch` on `secrets` | The values, not just the names (`get secrets -o yaml` lists everything) | `kubectl auth can-i list secrets -n NS --as=ID` |
+
+`ID` is a user name or `system:serviceaccount:<namespace>:<name>`.
+
+<Callout type="warn" title="nodes/proxy GET is not read-only">
+
+Monitoring agents are often given `get` on `nodes/proxy` “to read metrics”. The Kubernetes RBAC good-practices page now warns that the kubelet's exec and attach APIs can be reached with a WebSocket request, which is an HTTP GET, so `get` is enough. In January 2026 Graham Helton showed this executes commands in any pod on a reachable node (port 10250); the Kubernetes security team closed his report as intended behaviour, and he counted 69 Helm charts that mention the permission. Kubernetes v1.36 made fine-grained kubelet authorization (for example `nodes/metrics`, `nodes/stats`, `nodes/pods`) generally available, so the fix is to grant those instead. Treat `nodes/proxy` held by an app-reachable ServiceAccount as High or Critical.
+
+</Callout>
+
+### `create` cannot be limited by name
+
+RBAC rules can name individual objects with `resourceNames`, but not for `create`: the new object's name is not known when the request is authorised. So “may create pods, but only the debug pod” cannot be written in RBAC. The real controls are where powerful ServiceAccounts live (keep them out of namespaces where others create pods) and admission policy.
+
+## How an assessor tests this
+
+1. **Start from each identity you were given** (and from each pod's token you reach): `kubectl auth can-i --list -n <ns>` in every namespace that matters. Look for the verbs in the table above, not only for Secrets.
+2. **Map who holds what**: `kubectl get clusterrolebindings,rolebindings -A -o wide` shows subjects next to roles. Then read the interesting roles with `kubectl get clusterrole <name> -o yaml`.
+3. **Turn each permission into a target**: for `create pods` in a namespace, list the ServiceAccounts used there (`kubectl get pods -o custom-columns=...` or `kubectl get sa` if allowed) and check what they can do with `kubectl auth can-i --list --as=system:serviceaccount:<ns>:<name>` from an admin or read-only auditor account.
+4. **Prove one chain end to end** with harmless evidence (a `whoami`, a Secret's name and a hash rather than its value), then clean up what you created.
+5. **Write down where it stops**: forbidden namespaces and verbs keep the finding honest.
+
+Tools such as `kubectl-who-can` and `rbac-tool` (krew plugins) answer “who can do X?” across the whole cluster. They are handy, but a client's jump host often will not let you install plugins, so learn the built-in approach first: `kubectl auth can-i --list --as=...` per identity plus `kubectl get rolebindings,clusterrolebindings -A -o wide`. Every answer can also be cross-checked by hand from the YAML.
+
+## Mapping for the report
+
+- **OWASP Kubernetes Top 10 (2025)**: K02 Overly Permissive Authorization Configurations.
+- **CIS Kubernetes Benchmark 2.1.0**, section 5.1 (RBAC and service accounts) has manual checks for exactly these: access to create pods, use of bind/impersonate/escalate, the proxy sub-resource of nodes, CSR approval, and service account token creation. (Check the control numbers against the benchmark edition you report on.)
+- **MITRE ATT&CK (Containers)**: running a pod as a stolen identity is T1610 Deploy Container; using the stolen token is T1550.001 Use Alternate Authentication Material: Application Access Token; the `bind` demo (adding a RoleBinding to yourself) is T1098.006 Account Manipulation: Additional Container Cluster Roles. T1078.001 Default Accounts fits only when the identity abused is a `default` ServiceAccount.
+
+## Typical findings and severity
+
+| Finding | Typical severity | Why |
+|---|---|---|
+| A user or CI identity can create pods in a namespace that hosts a ServiceAccount with Secret read or admin rights | High (Critical if that ServiceAccount is cluster-admin) | Any holder becomes the powerful identity in one step |
+| `bind` or `escalate` on ClusterRoles without `resourceNames` | High | Self-service admin in the namespace (or cluster-wide with ClusterRoleBinding rights) |
+| `impersonate` on users, groups or ServiceAccounts with no `resourceNames` | High (Critical if it reaches `system:masters` or cluster-admin) | Full identity takeover |
+| `get nodes/proxy` held by an application ServiceAccount | High | Commands in every pod on the node, not in the audit log |
+| `create serviceaccounts/token` in a namespace with powerful ServiceAccounts | High | Mint tokens without running a pod |
+| `automountServiceAccountToken: false` set only on the ServiceAccount, relied on as the control | Informational on its own; part of the chain above | Any pod spec can switch it back on |
+
+Use the severity matrix from the reporting module: likelihood goes up when the starting identity is held by many people or by a CI system, impact depends on what the borrowed identity can reach.
+
+## Fixes
+
+1. **Separate powerful ServiceAccounts from namespaces where others create pods.** If ops-admin had its own namespace that only the ops team's pipeline deploys to, `create pods` in esc-ops would borrow nothing.
+2. **Grant the narrowest verb.** Prefer workload-level rights through GitOps over direct `create pods`; do not grant `pods/exec` for debugging by default.
+3. **Never grant `bind`, `escalate` or `impersonate` without `resourceNames`**, and review who holds them at every release.
+4. **Replace `nodes/proxy`** with the fine-grained kubelet sub-resources the tool actually needs.
+5. **Add admission policy** that limits which identities may run pods as a given ServiceAccount. A ValidatingAdmissionPolicy (built in) or a Gatekeeper constraint can do it:
+
+<Compare>
+
+```yaml title="Vulnerable: dev may run pods next to ops-admin"
+kind: Role
+metadata: { name: pod-runner, namespace: esc-ops }
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["create", "get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+# ...and ops-admin (reads Secrets in esc-vault) lives in esc-ops
+```
+
+```yaml title="Hardened: only the ReplicaSet controller may run pods as ops-admin"
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata: { name: esc-protect-ops-admin }
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: >-
+        object.spec.serviceAccountName != 'ops-admin' ||
+        request.userInfo.username == 'system:serviceaccount:kube-system:replicaset-controller'
+      message: "only the ops team's controllers may run pods as ops-admin"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata: { name: esc-protect-ops-admin }
+spec:
+  policyName: esc-protect-ops-admin
+  validationActions: ["Deny"]
+  matchResources:
+    namespaceSelector:
+      matchLabels: { kubernetes.io/metadata.name: esc-ops }
+```
+
+</Compare>
+
+This policy was tested on the lab cluster: the developer's `borrow-sa` pod was denied, and the nightly-backup Deployment still rolled out. The Deployment itself can still be created by whoever may create Deployments in esc-ops, so pair the policy with RBAC that keeps Deployment rights in that namespace to the ops pipeline.
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>helpdesk may impersonate ops-admin. Write the commands that read the flag as helpdesk.</summary>
+
+Make a token for helpdesk, then impersonate: `HD=$(kubectl -n esc-dev create token helpdesk --duration=10m)` and `kdev --token="$HD" --as=system:serviceaccount:esc-ops:ops-admin -n esc-vault get secrets`. Without `--as`, the same token gets `Forbidden`. Impersonation is a full identity switch: the API server treats the request as ops-admin.
+
+</details>
+
+<details>
+<summary>The client says “ops-admin is safe: its pods have automountServiceAccountToken: false”. Reply in two sentences.</summary>
+
+That setting only changes the default for pods that do not set it; any pod spec can set `automountServiceAccountToken: true` and receive the token. The question is who may create pods (or workloads) in esc-ops, and the developer can.
+
+</details>
+
+<details>
+<summary>Rate the dev → ops-admin chain and write the evidence list.</summary>
+
+High: a developer identity (many holders) reaches a Secret-reading identity in two steps; Critical if the Secret is a production signing key, as the name suggests. Evidence: `kdev auth can-i --list -n esc-ops`, the pod list showing ops-admin, the `borrow-sa` pod spec, `kdev --token=... auth whoami` showing ops-admin, `get secrets -n esc-vault` (names only, value hashed), and the `Forbidden` in default to show the boundary.
+
+</details>
+
+<details>
+<summary>A monitoring ServiceAccount has get on nodes/proxy. What do you check before you rate it?</summary>
+
+Which pods use the ServiceAccount and whether any of them is reachable by an attacker; whether those pods can reach the kubelet on port 10250 (NetworkPolicy, node firewall); the Kubernetes version (fine-grained kubelet authorization is GA from v1.36) and whether the tool can use `nodes/metrics` or `nodes/stats` instead. Then note that commands sent straight to the kubelet do not appear in the API server's audit log.
+
+</details>
+
+<details>
+<summary>Why did the borrowed token stop working after the pod was deleted, and when would it not?</summary>
+
+Pod tokens are bound to the pod object; the API server rejects them once the pod is gone (once its short token cache expires, up to about 10 seconds). A token made with `kubectl create token` (TokenRequest without a pod) or a legacy token Secret is not bound to a pod and stays valid until it expires or the Secret is deleted, so `create serviceaccounts/token` is a more durable foothold.
+
+</details>

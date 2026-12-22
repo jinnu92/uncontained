@@ -1,0 +1,44 @@
+[
+  {
+    "title": "Point kubectl at the lab, and only the lab",
+    "cmd": "cd <this project folder>\nexport KUBECONFIG=\"$PWD/.lab/kubeconfig-local\"\nkubectl config current-context",
+    "see": "It must print `kind-seclab`. Anything else: stop.",
+    "why": "kubectl acts on whatever cluster its config points to. On a real engagement you use the client's kubeconfig file and check its context name the same way."
+  },
+  {
+    "title": "Nodes: the servers",
+    "cmd": "kubectl get nodes -o wide",
+    "see": "One node with role `control-plane`. Note `INTERNAL-IP`, `OS-IMAGE`, `KERNEL-VERSION`, `CONTAINER-RUNTIME`.",
+    "why": "These are what you compare with patch levels later (the vulnerability-assessment part)."
+  },
+  {
+    "title": "Namespaces: the departments",
+    "cmd": "kubectl get namespaces --show-labels",
+    "see": "System namespaces (`kube-system`, `kube-public`, `kube-node-lease`, `default`) and Goat's (`big-monolith`, `secure-middleware`, plus `default`).",
+    "why": "Group what you see: system, application, and anything unexpected."
+  },
+  {
+    "title": "Everything that is running",
+    "cmd": "kubectl get pods -A -o wide",
+    "see": "`READY 2/2` means two containers in one pod. `NODE` shows where each pod runs.",
+    "why": "`-A` means all namespaces. On a scoped test use `-n <namespace>` instead."
+  },
+  {
+    "title": "Workloads and one-off tasks",
+    "cmd": "kubectl get deployments,jobs,cronjobs -A",
+    "see": "Deployments keep pods alive; Jobs (`batch-check-job`, `hidden-in-layers`) run a task.",
+    "why": "Jobs often carry powerful credentials and are rarely reviewed."
+  },
+  {
+    "title": "What is exposed: the attack surface",
+    "cmd": "kubectl get services -A",
+    "see": "Look at `TYPE`. `5000:30003/TCP` means port 5000 inside the cluster and 30003 on every node.",
+    "why": "NodePort and LoadBalancer are the doors to the outside."
+  },
+  {
+    "title": "Open the Goat home page (local only)",
+    "cmd": "kubectl port-forward --address 127.0.0.1 svc/kubernetes-goat-home-service 1234:80",
+    "see": "Open http://127.0.0.1:1234 in your browser. Press Ctrl+C in the terminal to stop.",
+    "why": "Online Goat guides use `0.0.0.0`; always change it to `127.0.0.1`."
+  }
+]

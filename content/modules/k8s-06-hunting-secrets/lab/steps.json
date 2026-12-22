@@ -1,0 +1,38 @@
+[
+  {
+    "title": "List Secrets (names and types only)",
+    "cmd": "kubectl get secrets -A",
+    "see": "Goat's `vaultapikey`, `webhookapikey` in big-monolith and `goatvault` in default.",
+    "why": "On a real test you'd often only get names; values stay with the client."
+  },
+  {
+    "title": "base64 is not encryption (lab only)",
+    "cmd": "kubectl -n big-monolith get secret vaultapikey -o jsonpath='{.data.k8svaultapikey}' | base64 -d; echo",
+    "see": "A readable `k8s-goat-...` value.",
+    "why": "Anyone allowed to read the Secret object reads the value. Never decode real client secrets."
+  },
+  {
+    "title": "The hidden second copy",
+    "cmd": "kubectl -n big-monolith get secret vaultapikey -o yaml | grep -A1 last-applied",
+    "see": "The same value again, inside the annotation.",
+    "why": "Tools and people that read only metadata still see it."
+  },
+  {
+    "title": "Secrets in environment variables",
+    "cmd": "kubectl exec deploy/system-monitor-deployment -- env | grep -iE 'key|vault|pass|token'",
+    "see": "`K8S_GOAT_VAULT_KEY=...`, plus many `*_SERVICE_HOST` service links.",
+    "why": "Anyone with exec, and any crash dump, sees these."
+  },
+  {
+    "title": "Source code exposed through the web app",
+    "cmd": "kubectl port-forward --address 127.0.0.1 svc/build-code-service 1230:3000\n# in a second terminal:\ncurl -s http://127.0.0.1:1230/.git/config",
+    "see": "A git config file: the whole repository is downloadable.",
+    "why": "Like a web test: forced browsing to `/.git/`. Next you'd dump it and scan history with gitleaks."
+  },
+  {
+    "title": "A “deleted” file in an image layer",
+    "cmd": "docker history --no-trunc madhuakula/k8s-goat-hidden-in-layers:latest\nmkdir -p /tmp/hil && docker save madhuakula/k8s-goat-hidden-in-layers:latest | tar -x -C /tmp/hil\nfor l in /tmp/hil/blobs/sha256/*; do tar -tf \"$l\" 2>/dev/null | grep -q '^root/secret.txt$' && tar -xOf \"$l\" root/secret.txt; done; echo\nrm -rf /tmp/hil",
+    "see": "History shows `ADD secret.txt` then `rm -rf /root/secret.txt`; the loop prints the file's content from the old layer.",
+    "why": "Deleting in a later step does not remove data from earlier layers."
+  }
+]

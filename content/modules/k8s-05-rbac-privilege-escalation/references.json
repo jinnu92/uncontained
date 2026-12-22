@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "incident",
+    "title": "First-Ever Attack Leveraging Kubernetes RBAC to Backdoor Clusters",
+    "url": "https://www.aquasec.com/blog/leveraging-kubernetes-rbac-to-backdoor-clusters/",
+    "publisher": "Aqua Security (Nautilus)",
+    "year": 2023,
+    "supports": "RBAC Buster: anonymous API access, the kube-controller ServiceAccount and system:controller:kube-controller ClusterRoleBinding, the kuberntesio/kube-controller:1.0.1 image (14,399 pulls), at least 60 clusters targeted, persistence after anonymous access is disabled."
+  },
+  {
+    "kind": "guide",
+    "title": "Role Based Access Control Good Practices",
+    "url": "https://kubernetes.io/docs/concepts/security/rbac-good-practices/",
+    "publisher": "Kubernetes",
+    "supports": "Workload creation grants any ServiceAccount in the namespace; the pod's automountServiceAccountToken overrides the ServiceAccount's; list/watch reveal Secret values; the risks of nodes/proxy (including GET via WebSocket), escalate, bind, impersonate, CSR approval, serviceaccounts/token, webhook configurations, namespace patching and PersistentVolumes."
+  },
+  {
+    "kind": "guide",
+    "title": "Kubernetes Remote Code Execution Via Nodes/Proxy GET Permission",
+    "url": "https://grahamhelton.com/blog/nodes-proxy-rce",
+    "publisher": "Graham Helton",
+    "year": 2026,
+    "supports": "nodes/proxy GET executes commands in any pod on a reachable node (port 10250), closed as intended behaviour, not in the audit log, 69 Helm charts mention the permission."
+  },
+  {
+    "kind": "guide",
+    "title": "Kubernetes v1.36: Fine-Grained Kubelet API Authorization Graduates to GA",
+    "url": "https://kubernetes.io/blog/2026/04/24/kubernetes-v1-36-fine-grained-kubelet-authorization-ga/",
+    "publisher": "Kubernetes",
+    "year": 2026,
+    "supports": "Fine-grained kubelet sub-resources (nodes/metrics, nodes/stats, nodes/pods and others) are GA in v1.36 and replace nodes/proxy for monitoring."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K02:2025 Overly Permissive Authorization Configurations",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K02-Overly-Permissive-Authorization-Configurations.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "escalate, bind and impersonate bypass privilege-escalation protections; nodes/proxy reaches the kubelet directly; least privilege and just-in-time access."
+  },
+  {
+    "kind": "standard",
+    "title": "MITRE ATT&CK T1610: Deploy Container",
+    "url": "https://attack.mitre.org/techniques/T1610/",
+    "publisher": "MITRE",
+    "supports": "Running a pod to execute code as another identity."
+  },
+  {
+    "kind": "standard",
+    "title": "MITRE ATT&CK T1550.001: Use Alternate Authentication Material: Application Access Token",
+    "url": "https://attack.mitre.org/techniques/T1550/001/",
+    "publisher": "MITRE",
+    "supports": "Using the stolen ServiceAccount token against the API server."
+  },
+  {
+    "kind": "standard",
+    "title": "MITRE ATT&CK T1098.006: Account Manipulation: Additional Container Cluster Roles",
+    "url": "https://attack.mitre.org/techniques/T1098/006/",
+    "publisher": "MITRE",
+    "supports": "Creating a RoleBinding or ClusterRoleBinding to give an attacker-controlled account more rights (the bind demo, RBAC Buster)."
+  }
+]

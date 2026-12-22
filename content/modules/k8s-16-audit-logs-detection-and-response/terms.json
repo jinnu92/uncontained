@@ -1,0 +1,58 @@
+[
+  {
+    "term": "Audit log",
+    "group": "Logging",
+    "definition": "The API server's record of requests: who asked, for what, from where, and what the answer was. One JSON event per line.",
+    "example": "The visitor book at reception: name, time in, which room, who let them in.",
+    "inPractice": "On kind and kubeadm it is a file on the control-plane node; on EKS, GKE and AKS it is a cloud log you have to ask for."
+  },
+  {
+    "term": "Audit policy",
+    "group": "Logging",
+    "definition": "The list of rules that decides which requests are logged and at what level. The first matching rule wins.",
+    "example": "A shop's CCTV plan: film the till closely, the car park roughly, the staff toilet never.",
+    "inPractice": "Set with `--audit-policy-file`. Read it top to bottom: a broad rule placed first hides every specific rule below it."
+  },
+  {
+    "term": "Audit level",
+    "group": "Logging",
+    "definition": "How much of a request is written: `None`, `Metadata` (who, what, when, result), `Request` (plus the request body) or `RequestResponse` (plus the response body).",
+    "example": "Noting that a letter was sent, versus photocopying the letter, versus photocopying the letter and the reply.",
+    "inPractice": "Secrets and tokens belong at `Metadata`: higher levels copy their values into the log."
+  },
+  {
+    "term": "Audit stage",
+    "group": "Logging",
+    "definition": "The moment in a request's life when an event is written: `RequestReceived`, `ResponseStarted` (long-running requests only), `ResponseComplete` or `Panic`.",
+    "example": "A parcel scanned at pickup, when it leaves the depot, and on delivery.",
+    "inPractice": "Most policies drop `RequestReceived`. An exec shows up twice: `ResponseStarted` and `ResponseComplete`."
+  },
+  {
+    "term": "Webhook backend",
+    "group": "Collection",
+    "definition": "An API server setting that sends audit events to an HTTP endpoint instead of (or as well as) a local file.",
+    "example": "A shop's alarm that rings at the security company, not only inside the shop.",
+    "inPractice": "Gets events off the control-plane node before an attacker there can edit them. Falco's k8saudit plugin listens this way."
+  },
+  {
+    "term": "Log retention",
+    "group": "Collection",
+    "definition": "How long events are kept before rotation or expiry deletes them.",
+    "example": "A CCTV recorder that overwrites itself every 48 hours: a theft found on day three has no footage.",
+    "inPractice": "Work it out: file size times number of files, divided by how fast the log grows. Then compare with how long incidents take to notice."
+  },
+  {
+    "term": "Chain of custody",
+    "group": "Response",
+    "definition": "A record of who collected each piece of evidence, when and where, its hash, where it is stored and every hand-over.",
+    "example": "The signed evidence bag in a police investigation.",
+    "inPractice": "Hash the audit-log copy as you take it, and note the hash in your report."
+  },
+  {
+    "term": "Ephemeral container",
+    "group": "Response",
+    "definition": "A temporary container added to a running pod with `kubectl debug`, used to look inside without restarting it.",
+    "example": "A doctor examining a patient in their bed instead of moving them to another ward.",
+    "inPractice": "`--target` shares the suspect container's processes. It changes the pod and is audited, so record that you used it."
+  }
+]

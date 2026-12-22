@@ -1,0 +1,58 @@
+[
+  {
+    "term": "Privilege escalation (RBAC)",
+    "group": "Basics",
+    "definition": "Using the permissions you have to gain permissions you were not given, for example by acting as a more powerful identity.",
+    "example": "A visitor badge that lets you into the room where the master keys hang.",
+    "inPractice": "In Kubernetes the usual paths are pod creation, bind, escalate, impersonate and token requests."
+  },
+  {
+    "term": "ServiceAccount token",
+    "group": "Basics",
+    "definition": "The credential a pod uses to call the API server, mounted at `/var/run/secrets/kubernetes.io/serviceaccount/token`.",
+    "example": "A staff ID card left in the desk drawer of every office that staff member uses.",
+    "inPractice": "Whoever reads the token is that ServiceAccount until the token expires or its pod is deleted."
+  },
+  {
+    "term": "Bound token",
+    "group": "Basics",
+    "definition": "A short-lived token tied to one object (a pod, Secret or node). The API server rejects it once that object is deleted.",
+    "example": "A hotel key card that stops working when you check out.",
+    "inPractice": "Deleting `borrow-sa` made its token `Unauthorized` at once. `kubectl create token` tokens are not tied to a pod."
+  },
+  {
+    "term": "automountServiceAccountToken",
+    "group": "Objects",
+    "definition": "Whether a pod gets its ServiceAccount's token as a file. Can be set on the ServiceAccount (a default) and on the pod (wins).",
+    "example": "A “no keys handed out” sign at reception that any visitor can overrule by asking.",
+    "inPractice": "A pod spec with `automountServiceAccountToken: true` gets the token even if the ServiceAccount says `false`."
+  },
+  {
+    "term": "bind (verb)",
+    "group": "Escalation verbs",
+    "definition": "Permission to create bindings to a role even if you do not hold that role's permissions yourself.",
+    "example": "Being allowed to sign access forms for doors you cannot open.",
+    "inPractice": "`kubectl auth can-i bind clusterroles/admin -n NS --as=ID`. Without `resourceNames` it covers `cluster-admin` too."
+  },
+  {
+    "term": "escalate (verb)",
+    "group": "Escalation verbs",
+    "definition": "Permission to create or edit a Role or ClusterRole with permissions you do not hold.",
+    "example": "Being allowed to rewrite the job description of your own job title.",
+    "inPractice": "`kubectl auth can-i escalate clusterroles --as=ID`. Treat as admin-equivalent."
+  },
+  {
+    "term": "impersonate (verb)",
+    "group": "Escalation verbs",
+    "definition": "Permission to send requests as another user, group or ServiceAccount (`kubectl --as`).",
+    "example": "A colleague who can sign any letter with your name.",
+    "inPractice": "helpdesk can impersonate ops-admin, so helpdesk effectively is ops-admin."
+  },
+  {
+    "term": "nodes/proxy",
+    "group": "Escalation verbs",
+    "definition": "A sub-resource that passes requests through to a node's kubelet API, including exec into pods.",
+    "example": "A “read the meters” key that also opens every flat in the building.",
+    "inPractice": "`get` is enough for exec over WebSocket, and those commands are not in the API audit log. Grant `nodes/metrics` or `nodes/stats` instead."
+  }
+]

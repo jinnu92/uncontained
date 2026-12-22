@@ -1,0 +1,38 @@
+[
+  {
+    "title": "Who has cluster-admin?",
+    "cmd": "kubectl get clusterrolebindings -o wide | grep -E 'NAME|cluster-admin'",
+    "see": "System bindings plus `superadmin`, bound to a ServiceAccount.",
+    "why": "cluster-admin = owns the cluster. Every non-system holder is a question for the client."
+  },
+  {
+    "title": "Read the suspicious binding",
+    "cmd": "kubectl get clusterrolebinding superadmin -o yaml",
+    "see": "`roleRef: cluster-admin`, subject ServiceAccount `superadmin` in `kube-system`.",
+    "why": "A ServiceAccount with cluster-admin: any pod that uses it owns the cluster."
+  },
+  {
+    "title": "Look inside one namespace",
+    "cmd": "kubectl -n big-monolith get role,rolebinding\nkubectl -n big-monolith get role secret-reader -o yaml",
+    "see": "Rules: `resources: [\"*\"]`, `verbs: [get, watch, list]`.",
+    "why": "The role is called “secret-reader”, but `*` means every resource, Secrets included."
+  },
+  {
+    "title": "Everything one identity can do",
+    "cmd": "kubectl auth can-i --list -n big-monolith --as=system:serviceaccount:big-monolith:big-monolith-sa",
+    "see": "A `*` row with `get watch list`.",
+    "why": "The service-account name format is `system:serviceaccount:<namespace>:<name>`."
+  },
+  {
+    "title": "Ask precise questions",
+    "cmd": "kubectl auth can-i get secrets -n big-monolith --as=system:serviceaccount:big-monolith:big-monolith-sa\nkubectl auth can-i get secrets -n default --as=system:serviceaccount:big-monolith:big-monolith-sa\nkubectl auth can-i '*' '*' --as=system:serviceaccount:kube-system:superadmin",
+    "see": "`yes`, `no`, `yes`.",
+    "why": "This is how you prove scope: allowed here, not there."
+  },
+  {
+    "title": "Which pods use these identities?",
+    "cmd": "kubectl get pods -A -o custom-columns='NAMESPACE:.metadata.namespace,POD:.metadata.name,SA:.spec.serviceAccountName'",
+    "see": "`hunger-check` runs as `big-monolith-sa`.",
+    "why": "A powerful ServiceAccount only matters if a pod (that could be hacked) uses it."
+  }
+]

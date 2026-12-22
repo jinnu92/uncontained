@@ -1,0 +1,21 @@
+{
+  "title": "Cloud and managed clusters",
+  "track": "kubernetes",
+  "order": 13,
+  "summary": "On EKS, GKE and AKS a pod sits on a cloud VM with its own cloud identity. Learn how a shell in a pod turns into cloud credentials through the instance metadata service, how IRSA, EKS Pod Identity and Workload Identity are meant to prevent it, and what else a managed cluster adds to the test.",
+  "difficulty": "Intermediate",
+  "minutes": 55,
+  "tags": [
+    "Penetration test",
+    "OWASP K08:2025",
+    "OWASP K06:2025"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "There is no cloud account in the practice lab, so this one is simulated: every answer comes from a script that copies the real AWS CLI v2 and instance metadata formats. You have a shell in a pod on an EKS node (an RCE in a PDF report generator). The pod has its own, well-scoped IAM role through IRSA. Find out whether it can also act as the node, and submit the flag in the payroll bucket's ACCESS-CHECK.txt. Then apply the fix as the client (IMDSv2 required, hop limit 1) and re-test.",
+    "verify": "flag",
+    "flagSha256": "37d20d65dd28a2c7d08cb5666494b5ca18fe4a2dd87732491345f7310601b063",
+    "flagHint": "the line starting CSL{ in s3://examplecorp-prod-payroll/exports/ACCESS-CHECK.txt",
+    "isolation": "standard"
+  }
+}

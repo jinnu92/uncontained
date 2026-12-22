@@ -1,0 +1,7 @@
+# k8s-16 audit logs, detection and response: the stage for the "intruder".
+# job.yaml is applied by seed.sh after the evidence ConfigMap exists, so it is not listed here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - rbac.yaml

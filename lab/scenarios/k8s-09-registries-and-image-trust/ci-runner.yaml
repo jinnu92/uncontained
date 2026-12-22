@@ -1,0 +1,19 @@
+# A build runner in reg-ci with crane (debug variant: it has a busybox shell). In the lab it stands for the
+# foothold an attacker has: anything that can reach the registry, such as a CI job or a developer laptop.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ci-runner, namespace: reg-ci, labels: { app: ci-runner } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ci-runner } }
+  template:
+    metadata: { labels: { app: ci-runner } }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: runner
+          image: gcr.io/go-containerregistry/crane/debug:v0.22.1
+          imagePullPolicy: IfNotPresent
+          command: ["/busybox/sh", "-c", "trap 'exit 0' TERM; echo 'runner idle'; while true; do sleep 3600 & wait $!; done"]
+          env: [{ name: REG, value: "registry.platform.svc.cluster.local:5000" }]
+          resources: { requests: { cpu: 5m, memory: 16Mi }, limits: { memory: 128Mi } }

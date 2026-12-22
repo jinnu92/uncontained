@@ -1,0 +1,22 @@
+{
+  "title": "CI/CD runners and kaniko",
+  "track": "kubernetes",
+  "order": 16,
+  "summary": "Build pipelines run as pods in the cluster and carry the keys to the registry. Start from a shell in a CI job pod, take the registry robot credential every job receives, and use it to read and overwrite release images.",
+  "difficulty": "Intermediate",
+  "minutes": 60,
+  "tags": [
+    "Penetration test",
+    "OWASP K03:2025",
+    "OWASP K02:2025",
+    "OWASP K01:2025"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Namespace ci-runners stands in for a shared GitLab runner: the runner Deployment plays a unit-test job pod you have a shell in (a malicious merge request or an RCE gives you this). First run a normal kaniko build, then, from inside the job pod, find the registry credential the runner mounts into every job, use it against the private release registry (Gitea's registry stands in for a Harbor project) and submit the PAYMENTS_API_KEY baked into ci-release/payments-api:1.4.2. You are cluster-admin in kind, so you could read the Secret directly; the honest path is from inside the job pod, as an attacker would.",
+    "verify": "flag",
+    "flagSha256": "bebf2f14cf0fb0533baa129092c1bab389d2b10e58e404d546221e745109f93f",
+    "flagHint": "the PAYMENTS_API_KEY in app/config/prod.env inside the private release image",
+    "isolation": "standard"
+  }
+}

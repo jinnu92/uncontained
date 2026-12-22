@@ -1,0 +1,4 @@
+# Images used by the scenario (build Job, CI runner) that the setup must preload.
+gcr.io/go-containerregistry/crane:v0.22.1
+gcr.io/go-containerregistry/crane/debug:v0.22.1
+docker.io/library/alpine:3.23

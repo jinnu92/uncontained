@@ -1,0 +1,62 @@
+[
+  {
+    "title": "Check which cluster you are talking to (the context gate)",
+    "cmd": "[ \"$(kubectl config current-context)\" = kind-seclab ] && echo \"OK: lab cluster\" || echo \"STOP: wrong cluster\"",
+    "see": "`OK: lab cluster`. Anything else: stop and fix `KUBECONFIG` before you run another command.",
+    "why": "Run this at the start of every session. On a client test the expected context is the one in your engagement kubeconfig, never whatever happens to be current."
+  },
+  {
+    "title": "Create the assessment namespace and the auditor identity",
+    "cmd": "kubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Namespace\nmetadata:\n  name: aud-assessment\n  labels: { owner: training }\n---\napiVersion: v1\nkind: ServiceAccount\nmetadata: { name: auditor, namespace: aud-assessment }\nautomountServiceAccountToken: false\nEOF",
+    "see": "`namespace/aud-assessment created` and `serviceaccount/auditor created`.",
+    "why": "A dedicated, named identity: the client's security team can tell your actions apart from their engineers' in the audit log. It has no token mounted anywhere."
+  },
+  {
+    "title": "Write a read-only ClusterRole and bind it",
+    "cmd": "kubectl apply -f - <<'EOF'\napiVersion: rbac.authorization.k8s.io/v1\nkind: ClusterRole\nmetadata: { name: aud-auditor-read, labels: { owner: training } }\nrules:\n  - apiGroups: [\"\"]\n    resources: [namespaces, nodes, pods, services, endpoints, configmaps, serviceaccounts, events, persistentvolumes, persistentvolumeclaims, resourcequotas, limitranges]\n    verbs: [get, list, watch]\n  - apiGroups: [apps]\n    resources: [deployments, daemonsets, statefulsets, replicasets]\n    verbs: [get, list, watch]\n  - apiGroups: [batch]\n    resources: [jobs, cronjobs]\n    verbs: [get, list, watch]\n  - apiGroups: [networking.k8s.io]\n    resources: [networkpolicies, ingresses]\n    verbs: [get, list, watch]\n  - apiGroups: [rbac.authorization.k8s.io]\n    resources: [roles, rolebindings, clusterroles, clusterrolebindings]\n    verbs: [get, list, watch]\n  - apiGroups: [admissionregistration.k8s.io]\n    resources: [validatingwebhookconfigurations, mutatingwebhookconfigurations, validatingadmissionpolicies, validatingadmissionpolicybindings]\n    verbs: [get, list, watch]\n  - apiGroups: [templates.gatekeeper.sh, constraints.gatekeeper.sh]   # Gatekeeper policies; add kyverno.io where the client runs Kyverno\n    resources: [\"*\"]\n    verbs: [get, list, watch]\n---\napiVersion: rbac.authorization.k8s.io/v1\nkind: ClusterRoleBinding\nmetadata: { name: aud-auditor-read, labels: { owner: training } }\nroleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: aud-auditor-read }\nsubjects:\n  - { kind: ServiceAccount, name: auditor, namespace: aud-assessment }\nEOF",
+    "see": "`clusterrole.rbac.authorization.k8s.io/aud-auditor-read created` and the matching `clusterrolebinding ... created`.",
+    "why": "Read on workloads, RBAC, nodes and admission settings, including Gatekeeper's ConstraintTemplates and constraints (on a Kyverno cluster, add the `kyverno.io` group instead). Deliberately missing: `secrets` (list would return their values), `pods/exec`, `pods/log` and every write verb."
+  },
+  {
+    "title": "Check the role before you use it",
+    "cmd": "A=system:serviceaccount:aud-assessment:auditor\nkubectl auth can-i list pods -A --as=$A\nkubectl auth can-i list nodes --as=$A\nkubectl auth can-i list constrainttemplates.templates.gatekeeper.sh --as=$A\nkubectl auth can-i get secrets -A --as=$A\nkubectl auth can-i create pods/exec -n big-monolith --as=$A\nkubectl auth can-i delete pods -A --as=$A",
+    "see": "`yes`, `yes` and `yes` (the last two with a warning that nodes and `constrainttemplates` are not namespaced), then `no`, `no`, `no`: it reads pods, nodes and Gatekeeper policies, but cannot read Secrets, exec into pods or delete anything.",
+    "why": "Prove what the identity can and cannot do before the test starts, and keep the output with your evidence."
+  },
+  {
+    "title": "See how long a token lives",
+    "cmd": "kubectl -n aud-assessment create token auditor --duration=5m\nkubectl -n aud-assessment create token auditor --duration=10m -o jsonpath='{.status.expirationTimestamp}{\"\\n\"}'\ndate -u +%Y-%m-%dT%H:%M:%SZ",
+    "see": "The 5-minute request fails: `spec.expirationSeconds: Invalid value: 300: may not specify a duration less than 10 minutes`. The second prints an expiry ten minutes after the current UTC time shown by `date`.",
+    "why": "Tokens from the TokenRequest API expire. Ask for one that covers a working day, not a year. The second command prints only the expiry, never the token."
+  },
+  {
+    "title": "Build a separate kubeconfig for the auditor",
+    "cmd": "KC=\"$PWD/.lab/aud-auditor.kubeconfig\"\nSERVER=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')\nkubectl config view --raw --minify -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d > .lab/aud-ca.crt\nkubectl --kubeconfig \"$KC\" config set-cluster lab-audit --server=\"$SERVER\" --certificate-authority=.lab/aud-ca.crt --embed-certs\nkubectl --kubeconfig \"$KC\" config set-credentials auditor --token=\"$(kubectl -n aud-assessment create token auditor --duration=1h)\"\nkubectl --kubeconfig \"$KC\" config set-context audit --cluster=lab-audit --user=auditor\nkubectl --kubeconfig \"$KC\" config use-context audit\nrm .lab/aud-ca.crt\nchmod 600 \"$KC\"; ls -l \"$KC\"",
+    "see": "`Cluster \"lab-audit\" set.`, `User \"auditor\" set.`, `Context \"audit\" created.`, `Switched to context \"audit\".`, then `-rw-------` for `.lab/aud-auditor.kubeconfig`.",
+    "why": "This is the file a client would hand you: its own file, readable only by you, never merged into `~/.kube/config`. The token goes straight into the file and is never printed."
+  },
+  {
+    "title": "Check the new file before you use it",
+    "cmd": "KC=\"$PWD/.lab/aud-auditor.kubeconfig\"\nkubectl --kubeconfig \"$KC\" config current-context\nkubectl --kubeconfig \"$KC\" auth whoami",
+    "see": "`audit`, then `Username  system:serviceaccount:aud-assessment:auditor` with its groups and a `credential-id` (the token's ID).",
+    "why": "Same gate, new file. `auth whoami` is the line to paste at the top of your evidence log."
+  },
+  {
+    "title": "Repeat some recon as the auditor",
+    "cmd": "KC=\"$PWD/.lab/aud-auditor.kubeconfig\"\nkubectl --kubeconfig \"$KC\" get nodes\nkubectl --kubeconfig \"$KC\" get pods -A --no-headers | wc -l\nkubectl --kubeconfig \"$KC\" get clusterrolebindings -o wide | grep -E 'NAME|cluster-admin'\nkubectl --kubeconfig \"$KC\" get networkpolicies -A | head -4\nkubectl --kubeconfig \"$KC\" get constraints",
+    "see": "The node `seclab-control-plane` (`v1.37.0`), a pod count, the bindings to `ClusterRole/cluster-admin` (including Goat's `superadmin` for `kube-system/superadmin`), the first NetworkPolicies (Argo CD's), and the Gatekeeper constraints other labs have installed with their `ENFORCEMENT-ACTION` (for example `k8sadmprivileged.constraints.gatekeeper.sh/adm-deny-privileged   deny`; `No resources found` if none are seeded).",
+    "why": "The configuration review needs nothing more: nodes, workloads, who is cluster-admin, which namespaces have network rules, and which admission policies are enforced (`deny`) or only reported (`dryrun`, `warn`)."
+  },
+  {
+    "title": "Write down what the auditor cannot see",
+    "cmd": "KC=\"$PWD/.lab/aud-auditor.kubeconfig\"\nkubectl --kubeconfig \"$KC\" -n default get secrets\nkubectl --kubeconfig \"$KC\" -n default get deploy system-monitor-deployment -o jsonpath='{.spec.template.spec.containers[0].env}{\"\\n\"}'\nkubectl --kubeconfig \"$KC\" -n big-monolith exec deploy/hunger-check-deployment -- id\nkubectl --kubeconfig \"$KC\" -n default logs deploy/build-code-deployment --tail=1\nkubectl --kubeconfig \"$KC\" -n aud-assessment delete serviceaccount auditor --dry-run=server",
+    "see": "`Forbidden` for `secrets`; the env shows `secretKeyRef` `goatvault` / `k8sgoatvaultkey` but no value; `cannot create resource \"pods/exec\"`; `cannot get resource \"pods/log\"`; `cannot delete resource \"serviceaccounts\"` (the server-side dry run is checked too).",
+    "why": "These gaps go in the report's limitations: the auditor sees that `system-monitor` takes `K8S_GOAT_VAULT_KEY` from the Secret `goatvault`, but not the value, and cannot check anything inside containers or in logs. Note too what it *can* see: plain-text env values and ConfigMaps are readable, so a secret stored there is still found."
+  },
+  {
+    "title": "Revoke the identity and delete the file",
+    "cmd": "KC=\"$PWD/.lab/aud-auditor.kubeconfig\"\nkubectl -n aud-assessment delete serviceaccount auditor\nsleep 15\nkubectl --kubeconfig \"$KC\" get nodes\nrm -f \"$KC\"\nkubectl delete clusterrolebinding,clusterrole aud-auditor-read\nkubectl delete namespace aud-assessment\nls .lab/ | grep aud- || echo \"no aud- files left\"",
+    "see": "`serviceaccount \"auditor\" deleted`, then `error: You must be logged in to the server (Unauthorized)` from the old file, the role, binding and namespace deleted, and `no aud- files left`. Without the 15-second wait the old token can still work for a few seconds.",
+    "why": "Deleting the ServiceAccount invalidates every token issued for it; the old file now gets `Unauthorized`. On a client test, the client deletes the identity and confirms it in writing, and you delete the file and your copy of the CA."
+  }
+]

@@ -1,0 +1,29 @@
+# adm-payments: Pod Security "restricted" enforced, plus the Gatekeeper constraints.
+# adm-staging:  no Pod Security labels; only Gatekeeper protects it.
+# adm-ops-tools: no Pod Security labels and left out of the privileged-container constraint.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: adm-payments
+  labels:
+    owner: training
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: adm-staging
+  labels:
+    owner: training
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: adm-ops-tools
+  labels:
+    owner: training
+  annotations:
+    lab.training/exemption: "Node debugging DaemonSet needs privileged. Exempted from adm-deny-privileged (ticket OPS-114)."

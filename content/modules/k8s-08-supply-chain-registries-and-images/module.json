@@ -1,0 +1,22 @@
+{
+  "title": "Supply chain: registries and images",
+  "track": "kubernetes",
+  "order": 9,
+  "summary": "Check where images come from, what is baked into them, and which known vulnerabilities they carry.",
+  "difficulty": "Intermediate",
+  "minutes": 45,
+  "tags": [
+    "Vulnerability assessment",
+    "OWASP K03:2025",
+    "OWASP K07:2025",
+    "CIS Docker §4"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Explore an unauthenticated private registry and read an image's configuration. Submit the API key baked into the users-repo image.",
+    "verify": "flag",
+    "flagSha256": "c314502452cfa7d3e4501c3890d37d613034fce9c9e40b8080fc36379694b3bb",
+    "flagHint": "the API_KEY baked into the users-repo image",
+    "isolation": "standard"
+  }
+}

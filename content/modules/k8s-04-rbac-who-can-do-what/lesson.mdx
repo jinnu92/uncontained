@@ -1,0 +1,59 @@
+<Callout type="note" title="Phase 2 · Identity review">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. Who has cluster-admin?
+2. Read the suspicious binding
+3. Look inside one namespace
+4. Everything one identity can do
+5. Ask precise questions
+6. Which pods use these identities?
+
+<Callout type="incident" title="Stolen identity, then RBAC decides the damage">
+
+In 2021 Unit 42 reported Siloscape, malware that escaped Windows containers and then used the node's Kubernetes credentials to see how much of the cluster it could control. How bad such a break-in gets depends on RBAC.
+
+</Callout>
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>Which ServiceAccount has cluster-admin, and in which namespace?</summary>
+
+`superadmin` in `kube-system`, through ClusterRoleBinding `superadmin`.
+
+</details>
+
+<details>
+<summary>What can `big-monolith-sa` do, and why is `*` a problem?</summary>
+
+get, list and watch every resource in `big-monolith`, including Secrets. The name says “secret-reader” but the wildcard grants far more, and future resource types too.
+
+</details>
+
+<details>
+<summary>Rate both findings and justify.</summary>
+
+superadmin: Critical if any workload uses it, otherwise High (a dormant master key). big-monolith-sa: High, because a pod uses it, so a web bug in that pod leaks every Secret in the namespace.
+
+</details>
+
+<details>
+<summary>Which command proves a single permission?</summary>
+
+`kubectl auth can-i <verb> <resource> -n <ns> --as=system:serviceaccount:<ns>:<name>`
+
+</details>
+
+<details>
+<summary>On a real production namespace, which three things do you check first?</summary>
+
+Bindings to `admin`/`edit`/`cluster-admin`; who can read Secrets or `create pods/exec`; which ServiceAccounts pods actually use, and whether their tokens are mounted.
+
+</details>

@@ -1,0 +1,23 @@
+{
+  "title": "Network policies & runtime defense",
+  "track": "container",
+  "order": 5,
+  "summary": "By default every pod can talk to every other pod. Prove a front-end can reach a database it should never touch, lock it down with NetworkPolicy, and see how runtime tools such as Falco catch what slips through.",
+  "difficulty": "Intermediate",
+  "minutes": 50,
+  "tags": [
+    "NetworkPolicy",
+    "default deny",
+    "egress",
+    "Falco",
+    "OWASP K05:2025",
+    "OWASP K08:2025",
+    "OWASP K10:2025"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "In this cluster, `shop/frontend` can reach `data/redis`, which should only serve `shop/api`. Show the open path, apply the policies in `policies/redis-lockdown.yaml`, re-test both pods, then verify your fix. Finish by reading the Falco alerts.",
+    "verify": "fix",
+    "isolation": "standard"
+  }
+}

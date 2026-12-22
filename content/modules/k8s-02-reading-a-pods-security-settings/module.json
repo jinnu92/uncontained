@@ -1,0 +1,19 @@
+{
+  "title": "Reading a pod's security settings",
+  "track": "kubernetes",
+  "order": 3,
+  "summary": "Read a pod's definition and spot the dangerous settings, the way you read HTTP responses for missing security headers.",
+  "difficulty": "Beginner",
+  "minutes": 60,
+  "tags": [
+    "Configuration review",
+    "OWASP K01:2025",
+    "OWASP K04:2025"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Work through the steps below in your own practice cluster. Copy each command, run it, and compare what you see with the expected result.",
+    "verify": "none",
+    "isolation": "standard"
+  }
+}

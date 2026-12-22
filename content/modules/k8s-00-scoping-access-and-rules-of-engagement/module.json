@@ -1,0 +1,19 @@
+{
+  "title": "Scoping, access and rules of engagement",
+  "track": "kubernetes",
+  "order": 1,
+  "summary": "Agree what you may test and how before you touch a client cluster: test type, a read-only auditor identity, safe kubeconfig handling, evidence, stop conditions and communication.",
+  "difficulty": "Beginner",
+  "minutes": 45,
+  "tags": [
+    "Scoping",
+    "OWASP K02:2025",
+    "OWASP K09:2025"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Build the access you would ask a client for: a read-only auditor ServiceAccount with a ClusterRole you write (no Secrets, no exec), a short-lived token and a separate kubeconfig file. Repeat some recon as the auditor, write down what it cannot see, then revoke the identity and delete the file.",
+    "verify": "none",
+    "isolation": "standard"
+  }
+}

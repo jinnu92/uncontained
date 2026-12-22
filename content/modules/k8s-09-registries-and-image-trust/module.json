@@ -1,0 +1,21 @@
+{
+  "title": "Registries and image trust",
+  "track": "kubernetes",
+  "order": 10,
+  "summary": "Treat the registry as a trust boundary: swap an image behind a mutable tag, then learn how Harbor settings, digests, cosign signatures and admission policies (Kyverno, Sigstore policy-controller, Gatekeeper with Ratify) stop it, and how each is bypassed.",
+  "difficulty": "Intermediate",
+  "minutes": 75,
+  "tags": [
+    "Vulnerability assessment",
+    "OWASP K04:2025",
+    "CIS K8s 2.1.0"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "The storefront in reg-shop runs reg/storefront:latest from the lab registry, which accepts pushes without credentials. Its licence key is mounted from a Secret but never printed. From the build runner in reg-ci (which has crane), poison the tag so that the next start prints the licence, then read it from the storefront's logs. Submit the licence key. Honest path: you are cluster-admin in kind and could read the Secret directly; the point is to reach it with nothing but registry write access.",
+    "verify": "flag",
+    "flagSha256": "8f996b5fb06774687988b942d7c170f6a1e5a2d864a494ecf38a7ef84a05b7e8",
+    "flagHint": "the licence key the storefront prints after it starts from your poisoned image",
+    "isolation": "standard"
+  }
+}

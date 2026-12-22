@@ -1,0 +1,22 @@
+# esc-dev: the developers' namespace (our starting identity lives here).
+# esc-ops: the operations team's namespace. Baseline Pod Security is enforced, and it does not help here.
+# esc-vault: holds the payments signing key (the flag).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: esc-dev
+  labels: { owner: training }
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: esc-ops
+  labels:
+    owner: training
+    pod-security.kubernetes.io/enforce: baseline
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: esc-vault
+  labels: { owner: training }

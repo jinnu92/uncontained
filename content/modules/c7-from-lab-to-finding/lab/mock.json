@@ -1,0 +1,182 @@
+{
+  "hostname": "lab",
+  "prompt": "learner@lab:~$ ",
+  "boot": [
+    "[lab] evidence replay: the c1 to c6 targets are back in their vulnerable state",
+    "[lab] monitor, web (containers) | shop/api:1.4, payments/worker:latest (images) | shop/frontend (pod) | build-01 10.20.4.15",
+    "[lab] a weak draft finding is waiting in drafts/ (mock mode)"
+  ],
+  "hints": [
+    "A finding needs evidence the client can re-run. Collect one command and its output per lab: c1 container `monitor`, c2 image `shop/api:1.4`, c3 container `web`, c4 image `payments/worker:latest`, c5 the `frontend` pod in namespace `shop`, c6 the build server 10.20.4.15.",
+    "Prefer read-only commands that prove the point without repeating the attack: `docker inspect` for settings, `docker history` for layers, a port check for reachability, `_ping` for an open API.",
+    "Note when and where you ran each command (`date -u`, `hostname`). Identify images by digest, not just by tag.",
+    "Evidence must not leak secrets. For c4, mask the values before they reach your notes: pipe the output through `sed`.",
+    "Then read the weak draft in drafts/ and list what is missing: affected asset, evidence, impact, a severity with a reason, a concrete fix.",
+    "Exact commands, one per line:\n  docker inspect --format '{{.Name}} privileged={{.HostConfig.Privileged}}' monitor\n  docker history shop/api:1.4\n  docker inspect --format '{{.HostConfig.CapAdd}} {{.HostConfig.SecurityOpt}}' web\n  docker inspect --format '{{json .Config.Env}}' payments/worker:latest | sed -E 's/(KEY|PASSWORD)=[^\"]*/\\1=****/g'\n  kubectl -n shop exec deploy/frontend -- nc -zv -w 3 redis.data 6379\n  curl -s http://10.20.4.15:2375/_ping\n  docker -H tcp://10.20.4.15:2375 info 2>&1 | grep -A1 WARNING\n  cat drafts/weak-finding.md"
+  ],
+  "commands": [
+    {
+      "cmd": [
+        "ls",
+        "ls -l"
+      ],
+      "out": "drafts"
+    },
+    {
+      "cmd": [
+        "ls drafts",
+        "ls -l drafts"
+      ],
+      "out": "weak-finding.md"
+    },
+    {
+      "cmd": [
+        "cat drafts/weak-finding.md"
+      ],
+      "out": "### Docker issues\n\n**Severity:** Critical\n\nThe Docker setup is insecure and does not follow best practices. Some containers are\nprivileged, there are secrets in images and the CIS benchmark failed (scan attached).\n\n**Recommendation:** Harden Docker according to best practices.\n\n[lab] What would the client do with this? Count what is missing: which host or container,\nwhat you ran and saw, why it is Critical, what an attacker gains, and what exactly to change.\nIt also mixes at least three separate problems."
+    },
+    {
+      "cmd": [
+        "date -u"
+      ],
+      "out": "Tue Dec 22 10:14:03 UTC 2026"
+    },
+    {
+      "cmd": [
+        "hostname"
+      ],
+      "out": "lab"
+    },
+    {
+      "cmd": [
+        "whoami"
+      ],
+      "out": "learner"
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{.Name}} privileged={{.HostConfig.Privileged}}' monitor",
+        "docker inspect monitor --format '{{.Name}} privileged={{.HostConfig.Privileged}}'",
+        "docker inspect --format '{{.HostConfig.Privileged}}' monitor"
+      ],
+      "out": "/monitor privileged=true\n\nc1 evidence: one line, read-only, and anyone can re-run it. Pair it with the CapEff line for the impact."
+    },
+    {
+      "cmd": [
+        "docker exec monitor grep CapEff /proc/self/status",
+        "docker exec monitor grep CapEff /proc/1/status"
+      ],
+      "out": "CapEff:\t000001ffffffffff\n\nEvery capability. With --privileged the host's disks are visible too (c1: `mount /dev/vda1 /mnt`)."
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{.Config.Image}}' monitor"
+      ],
+      "out": "csl/privileged-monitor:1.0"
+    },
+    {
+      "cmd": [
+        "docker history shop/api:1.4",
+        "docker history --no-trunc shop/api:1.4"
+      ],
+      "out": "IMAGE          CREATED BY                                                   SIZE\n7c1d0e5a9b2f   CMD [\"node\" \"dist/server.js\"]                               0B\n<missing>      RUN /bin/sh -c npm ci && npm run build && rm /app/.env       214MB\n<missing>      COPY .env /app/.env                                          182B\n<missing>      COPY . .                                                     3.1MB\n<missing>      WORKDIR /app                                                 0B\n<missing>      /bin/sh -c #(nop)  FROM node:20                              905MB\n\nc2 evidence: the COPY .env layer and the later rm. Quote the recovered API_TOKEN masked (`API_TOKEN=****`), never in full."
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{index .RepoDigests 0}}' shop/api:1.4",
+        "docker inspect shop/api:1.4 --format '{{index .RepoDigests 0}}'"
+      ],
+      "out": "registry.local/shop/api@sha256:30bb44816304ef374754d0b725dbaf47158006e2d54ec043fd88fa9435db9320\n\nName the digest in the Affected field: a tag can be moved after your test."
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{.Config.User}}' shop/api:1.4"
+      ],
+      "out": "\n\n(empty: no USER, so the app runs as root; a second, smaller finding)"
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{.HostConfig.CapAdd}} {{.HostConfig.SecurityOpt}}' web",
+        "docker inspect web --format '{{.HostConfig.CapAdd}} {{.HostConfig.SecurityOpt}}'"
+      ],
+      "out": "[SYS_ADMIN NET_RAW] [seccomp=unconfined apparmor=unconfined]\n\nc3 evidence: the settings themselves. The `mount` and `unshare` tests from c3 show impact; quote one of them, not all."
+    },
+    {
+      "cmd": [
+        "docker exec web grep -E 'CapEff|Seccomp' /proc/1/status"
+      ],
+      "out": "CapEff:\t00000000a82425fb\nSeccomp:\t0"
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{json .Config.Env}}' payments/worker:latest",
+        "docker inspect payments/worker:latest --format '{{json .Config.Env}}'",
+        "docker inspect --format '{{.Config.Env}}' payments/worker:latest"
+      ],
+      "out": "[lab] Not replayed: this prints a live payment key and database password into your terminal history and your notes.\nEvidence must show that the secret is there, not the secret itself. Re-run it through a mask (type `hint`)."
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{json .Config.Env}}' payments/worker:latest | sed -E 's/(KEY|PASSWORD)=[^\"]*/\\1=****/g'",
+        "docker inspect --format '{{json .Config.Env}}' payments/worker:latest | sed -E 's/(KEY|PASSWORD)=[^\"]+/\\1=****/g'"
+      ],
+      "out": "[\"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\"QUEUE_URL=amqp://mq:5672\",\"DB_PASSWORD=****\",\"PAYMENT_API_KEY=****\"]\n\nc4 evidence: the variable names prove the exposure; the values stay out of the report. Tell the client the real values in a separate, secure channel so they can rotate them."
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{index .RepoDigests 0}}' payments/worker:latest",
+        "docker inspect payments/worker:latest --format '{{index .RepoDigests 0}}'"
+      ],
+      "out": "registry.local/payments/worker@sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    },
+    {
+      "cmd": [
+        "kubectl -n shop exec deploy/frontend -- nc -zv -w 3 redis.data 6379",
+        "kubectl -n shop exec deploy/frontend -- nc -zv redis.data 6379"
+      ],
+      "out": "redis.data (10.96.12.4:6379) open\n\nc5 evidence: the public-facing pod reaches the database port. Add `kubectl get networkpolicy -A` to show the cause."
+    },
+    {
+      "cmd": [
+        "kubectl get networkpolicy -A",
+        "kubectl get netpol -A",
+        "kubectl get networkpolicy -n data",
+        "kubectl get netpol -n data"
+      ],
+      "out": "No resources found\n\nThe cause, as evidence: no NetworkPolicy anywhere."
+    },
+    {
+      "cmd": [
+        "curl -s http://10.20.4.15:2375/_ping",
+        "curl http://10.20.4.15:2375/_ping"
+      ],
+      "out": "OK\n\nc6 evidence: an unauthenticated API answer, with no change to the host. Add the daemon's warning (`docker -H tcp://10.20.4.15:2375 info 2>&1 | grep -A1 WARNING`), and keep the flag-reading container for the impact section."
+    },
+    {
+      "cmd": [
+        "docker -H tcp://10.20.4.15:2375 version --format '{{.Server.Version}}'",
+        "docker -H=tcp://10.20.4.15:2375 version --format '{{.Server.Version}}'"
+      ],
+      "out": "24.0.7"
+    },
+    {
+      "cmd": [
+        "docker -H tcp://10.20.4.15:2375 info 2>&1 | grep -A1 WARNING",
+        "docker -H=tcp://10.20.4.15:2375 info 2>&1 | grep -A1 WARNING"
+      ],
+      "out": "WARNING: API is accessible on http://0.0.0.0:2375 without encryption.\n         Access to the remote API is equivalent to root access on the host. Refer\n\nThe daemon's own warning makes strong, short evidence. `docker info` prints its warnings on stderr, so `2>&1` is what lets grep see them."
+    },
+    {
+      "cmd": [
+        "docker -H tcp://10.20.4.15:2375 info 2>/dev/null | grep -A1 WARNING"
+      ],
+      "out": "\n\n(empty: `docker info` writes its warnings to stderr, and `2>/dev/null` threw them away before grep. Use `2>&1` instead.)"
+    },
+    {
+      "cmd": [
+        "docker -H tcp://10.20.4.15:2375 info | grep -A1 WARNING"
+      ],
+      "out": "WARNING: API is accessible on http://0.0.0.0:2375 without encryption.\n         Access to the remote API is equivalent to root access on the host. Refer\n         to the 'Docker daemon attack surface' section in the documentation for\n         more information: https://docs.docker.com/go/attack-surface/\n\n(These lines went straight to the terminal on stderr; grep only read stdout and matched nothing. Evidence copied from this would not re-run as written: use `2>&1 | grep -A1 WARNING`.)"
+    }
+  ]
+}

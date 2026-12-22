@@ -1,0 +1,72 @@
+[
+  {
+    "term": "Finding",
+    "group": "A finding",
+    "definition": "One security issue, written so the client can understand, reproduce and fix it.",
+    "example": "One item on a building inspector's report.",
+    "inPractice": "One root cause per finding; list every affected resource inside it."
+  },
+  {
+    "term": "Title",
+    "group": "A finding",
+    "definition": "States the problem and where, in one line.",
+    "example": "“Fire door on floor 3 propped open”, not “Door issue”.",
+    "inPractice": "“Privileged pod with host filesystem mounted (system-monitor)”."
+  },
+  {
+    "term": "Evidence",
+    "group": "A finding",
+    "definition": "Exact commands and trimmed output that prove the issue, with secrets masked.",
+    "example": "Photos and measurements in an inspection report.",
+    "inPractice": "Never paste real secret values; show the first characters only."
+  },
+  {
+    "term": "Impact",
+    "group": "A finding",
+    "definition": "What an attacker could actually achieve, in business terms.",
+    "example": "“Fire would spread to the whole floor.”",
+    "inPractice": "“Code execution in this pod gives root on the node and cluster-admin.”"
+  },
+  {
+    "term": "Recommendation",
+    "group": "A finding",
+    "definition": "The specific fix, ideally with the setting or command.",
+    "example": "“Install a self-closing hinge on door 3B.”",
+    "inPractice": "“Remove privileged, hostPID and hostPath; enforce Pod Security baseline on the namespace.”"
+  },
+  {
+    "term": "Likelihood",
+    "group": "Rating",
+    "definition": "How easy and how probable exploitation is.",
+    "example": "How often that door is actually used by strangers.",
+    "inPractice": "Reachable from the internet without login = high likelihood."
+  },
+  {
+    "term": "Severity",
+    "group": "Rating",
+    "definition": "Combined rating, usually Critical / High / Medium / Low / Informational, from likelihood and impact.",
+    "example": "The inspector's red, amber, green rating.",
+    "inPractice": "Use the matrix below and explain your choice."
+  },
+  {
+    "term": "Attack chain",
+    "group": "Rating",
+    "definition": "Several findings that together lead to a serious outcome.",
+    "example": "Propped door + unlocked cabinet + key inside = theft.",
+    "inPractice": "Chains often matter more than any single finding."
+  },
+  {
+    "term": "Risk acceptance",
+    "group": "After",
+    "definition": "A formal decision by the owner to live with a risk instead of fixing it.",
+    "example": "The owner signs that the door stays as it is.",
+    "inPractice": "Record who accepted it and until when."
+  },
+  {
+    "term": "Retest",
+    "group": "After",
+    "definition": "Checking that fixes actually work.",
+    "example": "The inspector's follow-up visit.",
+    "inPractice": "Re-run the original evidence commands."
+  }
+]

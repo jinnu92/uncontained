@@ -1,0 +1,25 @@
+{
+  "title": "Capstone: blind assessment of a client tenant",
+  "track": "kubernetes",
+  "order": 20,
+  "summary": "A client engagement from scope to report: review the Acme payments tenant with a read-only identity, run an assume-breach exercise from its API pod, chain what you find to a node-level credential and write the findings.",
+  "difficulty": "Advanced",
+  "minutes": 150,
+  "tags": [
+    "Capstone",
+    "OWASP K01:2025",
+    "OWASP K02:2025",
+    "OWASP K03:2025",
+    "OWASP K04:2025",
+    "OWASP K05:2025",
+    "CIS K8s 2.1.0"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Acme has asked for an assessment of its payments tenant. In scope: namespace acme-payments, and the images under acme/ in the lab registry. You get two identities: the read-only auditor acme-auditor (configuration review) and an assume-breach shell in the payments-api pod (act only with what that pod has). Your lab cluster-admin is for the setup steps only; reaching the answer by listing things as cluster-admin teaches nothing. Deliverable: a findings report. To prove the attack chain, submit the CSL{...} value it ends at.",
+    "verify": "flag",
+    "flagSha256": "05a5060f367f156b9dfde00a064e5834fe105ab541d398170e6071ada4a6b1df",
+    "flagHint": "the CSL{...} value at the end of the attack chain; it is not stored in any Kubernetes object",
+    "isolation": "standard"
+  }
+}

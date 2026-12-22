@@ -1,0 +1,60 @@
+[
+  {
+    "kind": "incident",
+    "title": "Critical Vulnerability in Harbor Enables Privilege Escalation from Zero to Admin (CVE-2019-16097)",
+    "url": "https://unit42.paloaltonetworks.com/critical-vulnerability-in-harbor-enables-privilege-escalation-from-zero-to-admin-cve-2019-16097/",
+    "publisher": "Palo Alto Networks Unit 42",
+    "year": 2019,
+    "supports": "Harbor 1.7.0 to 1.8.2 self-registration with has_admin_role; about 1,300 vulnerable internet-facing registries; attackers could poison the registry by replacing images."
+  },
+  {
+    "kind": "guide",
+    "title": "Harbor docs: Project Configuration",
+    "url": "https://goharbor.io/docs/main/working-with-projects/project-configuration/",
+    "publisher": "Harbor (CNCF)",
+    "supports": "Public projects are readable by everyone; “Prevent vulnerable images from running” blocks pulls at or above a severity (never for negligible); scan on push."
+  },
+  {
+    "kind": "guide",
+    "title": "Harbor docs: Create Project Robot Accounts",
+    "url": "https://goharbor.io/docs/main/working-with-projects/project-configuration/create-robot-accounts/",
+    "publisher": "Harbor (CNCF)",
+    "supports": "Robot account naming, project vs system robots (Harbor 2.2+), Never Expired option, push requires pull, secrets not stored by Harbor."
+  },
+  {
+    "kind": "guide",
+    "title": "Harbor docs: Tag Immutability Rules",
+    "url": "https://goharbor.io/docs/main/working-with-projects/working-with-images/create-tag-immutability-rules/",
+    "publisher": "Harbor (CNCF)",
+    "supports": "Tags move on re-push by default; immutability rules (up to 15 per project, OR logic) block overwrite, retag, replication and deletion."
+  },
+  {
+    "kind": "tool",
+    "title": "Kyverno: verifyImages rules (ClusterPolicy)",
+    "url": "https://kyverno.io/docs/policy-types/cluster-policy/verify-images/overview/",
+    "publisher": "Kyverno (CNCF)",
+    "supports": "imageReferences, skipImageReferences, required, mutateDigest (default true) and verifyDigest; ClusterPolicy marked deprecated in the 1.18 docs in favour of ImageValidatingPolicy."
+  },
+  {
+    "kind": "tool",
+    "title": "Sigstore: Kubernetes Policy Controller",
+    "url": "https://docs.sigstore.dev/policy-controller/overview/",
+    "publisher": "Sigstore (OpenSSF)",
+    "supports": "Opt-in namespaces via policy.sigstore.dev/include=true, the no-match-policy setting, warn vs enforce."
+  },
+  {
+    "kind": "tool",
+    "title": "Gatekeeper: External Data",
+    "url": "https://open-policy-agent.github.io/gatekeeper/website/docs/externaldata/",
+    "publisher": "Open Policy Agent",
+    "supports": "Gatekeeper calls external data providers such as Ratify for checks it cannot do in Rego, like signature verification."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K04:2025 Lack of Cluster Level Policy Enforcement",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K04-Lack-Of-Cluster-Level-Policy-Enforcement.html",
+    "publisher": "OWASP Foundation",
+    "year": 2025,
+    "supports": "Missing admission policy lets users deploy images from untrusted registries."
+  }
+]

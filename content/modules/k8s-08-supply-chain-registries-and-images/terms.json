@@ -1,0 +1,79 @@
+[
+  {
+    "term": "Software supply chain",
+    "group": "Where images live",
+    "definition": "Everything between a developer's code and what runs in production: repos, CI, build tools, base images, registries.",
+    "example": "The route food takes from farm to plate.",
+    "inPractice": "Poison any step and production runs the poison."
+  },
+  {
+    "term": "Private registry",
+    "group": "Where images live",
+    "definition": "A company's own image store (Harbor, GitLab Registry, ECR, ACR).",
+    "example": "The company's own warehouse.",
+    "inPractice": "Who can push to it can usually change production."
+  },
+  {
+    "term": "Registry API (v2)",
+    "group": "Where images live",
+    "definition": "The HTTP API every registry speaks: `/v2/_catalog`, `/v2/<name>/tags/list`, `/v2/<name>/manifests/<tag>`.",
+    "example": "The warehouse's inventory desk.",
+    "inPractice": "Without authentication anyone can list and download images."
+  },
+  {
+    "term": "Manifest and config",
+    "group": "Inside an image",
+    "definition": "The manifest lists an image's layers; the config holds settings such as `ENV`, `CMD` and the build history.",
+    "example": "The box's packing list and its instruction sheet.",
+    "inPractice": "`ENV API_KEY=...` in a Dockerfile ends up readable in the config."
+  },
+  {
+    "term": "Base image",
+    "group": "Inside an image",
+    "definition": "The image yours starts `FROM`, such as `alpine` or `python`.",
+    "example": "The foundation of a house.",
+    "inPractice": "Most CVEs come from old base images."
+  },
+  {
+    "term": "Tag vs digest",
+    "group": "Naming",
+    "definition": "A tag (`:1.2`, `:latest`) is a movable name; a digest (`@sha256:...`) is the exact content.",
+    "example": "“Today's special” versus a specific recipe card number.",
+    "inPractice": "Production should pin digests; `:latest` can change under you."
+  },
+  {
+    "term": "Image signing",
+    "group": "Trust",
+    "definition": "A cryptographic signature proving who built an image (for example cosign).",
+    "example": "A tamper-evident seal on the box.",
+    "inPractice": "Admission policies can refuse unsigned images."
+  },
+  {
+    "term": "SBOM",
+    "group": "Trust",
+    "definition": "Software Bill of Materials: the list of every package in an image (for example from syft).",
+    "example": "The ingredients label.",
+    "inPractice": "Lets you answer “are we affected?” the day a new CVE appears."
+  },
+  {
+    "term": "CVE",
+    "group": "Vulnerabilities",
+    "definition": "A public ID for a known vulnerability, such as CVE-2019-5736.",
+    "example": "A product recall number.",
+    "inPractice": "Scanners match an image's packages against CVE databases."
+  },
+  {
+    "term": "CVSS",
+    "group": "Vulnerabilities",
+    "definition": "A 0–10 severity score for a CVE (Critical 9–10, High 7–8.9, Medium 4–6.9, Low below 4).",
+    "example": "A hazard rating on the recall notice.",
+    "inPractice": "Combine it with reachability: a critical CVE in an unused tool matters less."
+  },
+  {
+    "term": "Vulnerability scanner",
+    "group": "Vulnerabilities",
+    "definition": "Tools such as trivy and grype that list known CVEs and secrets in images.",
+    "example": "A food inspector with the recall list.",
+    "inPractice": "`trivy image --severity CRITICAL,HIGH <image>`"
+  }
+]

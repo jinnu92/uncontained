@@ -1,0 +1,21 @@
+{
+  "title": "Network: reaching what you shouldn't",
+  "track": "kubernetes",
+  "order": 12,
+  "summary": "Test network segmentation from inside the cluster, and abuse SSRF to reach internal-only services.",
+  "difficulty": "Intermediate",
+  "minutes": 60,
+  "tags": [
+    "Penetration test",
+    "OWASP K05:2025",
+    "OWASP K08:2025"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Reach services you shouldn't: an unauthenticated Redis in another namespace, then cloud-style metadata through an SSRF. Submit the decoded secret the SSRF returns.",
+    "verify": "flag",
+    "flagSha256": "aaa05964055350d6671fa7686669626631e68318faad6f7e0713033fa5ae73bb",
+    "flagHint": "the decoded secret returned through the SSRF",
+    "isolation": "standard"
+  }
+}

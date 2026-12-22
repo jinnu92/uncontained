@@ -1,0 +1,114 @@
+[
+  {
+    "term": "securityContext",
+    "group": "Where settings live",
+    "definition": "The block in a pod or container definition that holds its security settings: user, privileges, capabilities, filesystem.",
+    "example": "The rules printed on a room's door: who may enter, what they may touch.",
+    "inPractice": "Pod level: `spec.securityContext`. Container level: `spec.containers[].securityContext`."
+  },
+  {
+    "term": "Privileged container",
+    "group": "Dangerous settings",
+    "definition": "`privileged: true` removes almost all isolation; the container can use every device and kernel feature of the node.",
+    "example": "Giving a visitor the master key and the alarm code.",
+    "inPractice": "Almost always a High or Critical finding outside system components."
+  },
+  {
+    "term": "hostPID",
+    "group": "Dangerous settings",
+    "definition": "The pod shares the node's process list, so it can see and signal every process on the node.",
+    "example": "A window from your room into every other room on the floor.",
+    "inPractice": "With privileges, an attacker can enter other processes (`nsenter`)."
+  },
+  {
+    "term": "hostNetwork",
+    "group": "Dangerous settings",
+    "definition": "The pod uses the node's network directly instead of its own.",
+    "example": "Plugging into the floor's main switchboard instead of your room's phone.",
+    "inPractice": "Reaches services bound to the node only, and bypasses NetworkPolicies."
+  },
+  {
+    "term": "hostIPC",
+    "group": "Dangerous settings",
+    "definition": "The pod shares the node's inter-process memory.",
+    "example": "Reading other rooms' whiteboards.",
+    "inPractice": "Rarely needed; a finding when present."
+  },
+  {
+    "term": "hostPath volume",
+    "group": "Dangerous settings",
+    "definition": "Mounts a folder from the node into the pod.",
+    "example": "A hatch from your room into the building's storage area.",
+    "inPractice": "`path: /` is the whole server. Even read-only it exposes credentials."
+  },
+  {
+    "term": "Container socket",
+    "group": "Dangerous settings",
+    "definition": "The runtime's control file, such as `containerd.sock` or `docker.sock`. Whoever can talk to it controls every container on the node.",
+    "example": "The remote control for every room on the floor.",
+    "inPractice": "A pod with this mounted is effectively root on the node."
+  },
+  {
+    "term": "Root user / runAsNonRoot",
+    "group": "User and privileges",
+    "definition": "User ID 0 is root. `runAsNonRoot: true` makes Kubernetes refuse to start a container as root.",
+    "example": "Root is the building owner; non-root is a regular tenant.",
+    "inPractice": "If the YAML says nothing, the image decides, and it is often root."
+  },
+  {
+    "term": "allowPrivilegeEscalation",
+    "group": "User and privileges",
+    "definition": "Whether a process can gain more privileges than its parent (for example via setuid programs).",
+    "example": "Whether a tenant can borrow the owner's key while inside.",
+    "inPractice": "Should be `false`."
+  },
+  {
+    "term": "Linux capabilities",
+    "group": "User and privileges",
+    "definition": "Root's power split into pieces (for example `NET_ADMIN`, `SYS_ADMIN`). Best practice is `drop: [ALL]`, then add back only what is needed.",
+    "example": "Separate keys for the server room, the safe and the roof instead of one master key.",
+    "inPractice": "`SYS_ADMIN` is nearly as bad as privileged."
+  },
+  {
+    "term": "readOnlyRootFilesystem",
+    "group": "Hardening",
+    "definition": "Makes the container's own files read-only.",
+    "example": "Furniture bolted to the floor: you can sit, not rearrange.",
+    "inPractice": "Stops an attacker from writing tools into the container. Missing it is usually Low (defence in depth)."
+  },
+  {
+    "term": "seccomp",
+    "group": "Hardening",
+    "definition": "A kernel filter that blocks dangerous system calls. `RuntimeDefault` is the sensible baseline.",
+    "example": "A list of things you are not allowed to say to the facilities team.",
+    "inPractice": "Missing seccomp is part of the Pod Security “restricted” check."
+  },
+  {
+    "term": "Resource limits",
+    "group": "Hardening",
+    "definition": "Maximum CPU and memory a container may use.",
+    "example": "A cap on how much electricity one room may draw.",
+    "inPractice": "Without limits one pod can starve the whole node (denial of service)."
+  },
+  {
+    "term": "Pod Security Standards",
+    "group": "Checking",
+    "definition": "Three official levels: `privileged` (no limits), `baseline` (blocks the worst), `restricted` (hardened).",
+    "example": "Bronze, silver and gold safety ratings for rooms.",
+    "inPractice": "Enforced per namespace with the label `pod-security.kubernetes.io/enforce=<level>`."
+  },
+  {
+    "term": "Server-side dry run",
+    "group": "Checking",
+    "definition": "Sends a change to the API server to be checked but not saved.",
+    "example": "Asking reception “would this be allowed?” without actually doing it.",
+    "inPractice": "`--dry-run=server` lets you test a namespace against “restricted” safely."
+  },
+  {
+    "term": "kubectl explain",
+    "group": "Checking",
+    "definition": "Built-in documentation for any field.",
+    "example": "The building's rule book at reception.",
+    "inPractice": "`kubectl explain pod.spec.hostPID`"
+  }
+]

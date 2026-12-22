@@ -1,0 +1,34 @@
+# A normal kaniko build, as a CI job would run it: clone the project from Git, build its Dockerfile in user
+# space (no Docker daemon, no privileged mode) and push the result. Applied by the learner in the lab.
+# kaniko v1.24.0 is the last Google release: the project was archived on 3 June 2025.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kaniko-build
+  namespace: ci-runners
+  labels: { app: kaniko-build }
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  containers:
+    - name: kaniko
+      image: gcr.io/kaniko-project/executor:v1.24.0-debug
+      imagePullPolicy: IfNotPresent
+      # The debug image has a busybox shell, so we can print who the build runs as first.
+      command: ["/busybox/sh", "-c"]
+      args:
+        - >-
+          id &&
+          /kaniko/executor
+          --context git://gitea.platform.svc.cluster.local:3000/ci-webapp/frontend.git#refs/heads/main
+          --destination registry.platform.svc.cluster.local:5000/ci-runners/webapp:1.0
+          --insecure
+      env:
+        - { name: GIT_PULL_METHOD, value: "http" }   # the lab Git server has no TLS
+      volumeMounts:
+        - { name: docker-config, mountPath: /kaniko/.docker, readOnly: true }
+  volumes:
+    - name: docker-config
+      secret:
+        secretName: ci-registry-robot
+        items: [{ key: .dockerconfigjson, path: config.json }]

@@ -1,0 +1,20 @@
+{
+  "title": "Using the tools, and checking them",
+  "track": "kubernetes",
+  "order": 18,
+  "summary": "Run the standard scanners, then compare their output with what you found by hand. Tools are fast but miss things and report noise.",
+  "difficulty": "Intermediate",
+  "minutes": 60,
+  "tags": [
+    "Triage",
+    "OWASP K04:2025",
+    "OWASP K07:2025",
+    "CIS K8s 2.1.0"
+  ],
+  "lab": {
+    "type": "external",
+    "brief": "Work through the steps below in your own practice cluster. Copy each command, run it, and compare what you see with the expected result.",
+    "verify": "none",
+    "isolation": "standard"
+  }
+}

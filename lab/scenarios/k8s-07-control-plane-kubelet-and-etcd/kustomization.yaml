@@ -1,0 +1,6 @@
+# Control-plane lab: a "legacy" namespace whose config was opened to anonymous users years ago, and a
+# Secret to read straight out of etcd. seed.sh adds the ConfigMap that holds the flag.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - legacy.yaml

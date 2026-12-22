@@ -1,0 +1,47 @@
+[
+  {
+    "kind": "incident",
+    "title": "Hackers hijacked Tesla's cloud system to mine cryptocurrency",
+    "url": "https://www.wired.com/story/cryptojacking-tesla-amazon-cloud/",
+    "publisher": "WIRED",
+    "supports": "An unprotected Kubernetes console and credentials inside a pod (RedLock's 2018 finding).",
+    "year": 2018
+  },
+  {
+    "kind": "guide",
+    "title": "Service accounts",
+    "url": "https://kubernetes.io/docs/concepts/security/service-accounts/",
+    "publisher": "Kubernetes",
+    "supports": "Mounted tokens and automountServiceAccountToken."
+  },
+  {
+    "kind": "guide",
+    "title": "kube-apiserver flags",
+    "url": "https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/",
+    "publisher": "Kubernetes",
+    "supports": "--service-account-extend-token-expiration (default true) keeps pod tokens valid for up to a year."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K02:2025 Overly Permissive Authorization Configurations",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K02-Overly-Permissive-Authorization-Configurations.html",
+    "publisher": "OWASP Foundation",
+    "supports": "The wildcard Role that lets the token read Secrets.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K09:2025 Broken Authentication Mechanisms",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K09-Broken-Authentication-Mechanisms.html",
+    "publisher": "OWASP Foundation",
+    "supports": "An unneeded credential in the pod.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "MITRE ATT&CK T1528: Steal Application Access Token",
+    "url": "https://attack.mitre.org/techniques/T1528/",
+    "publisher": "MITRE",
+    "supports": "Taking the pod's ServiceAccount token."
+  }
+]

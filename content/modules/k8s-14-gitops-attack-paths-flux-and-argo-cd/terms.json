@@ -1,0 +1,58 @@
+[
+  {
+    "term": "GitOps",
+    "group": "Concepts",
+    "definition": "A way of running clusters where a controller inside the cluster pulls desired state from Git and applies it, instead of people or CI running `kubectl apply`.",
+    "example": "A shop whose shelves are restocked from a written list: change the list, and staff change the shelves.",
+    "inPractice": "Ask which repositories and branches each controller watches. Those are now part of the cluster's attack surface."
+  },
+  {
+    "term": "Reconciliation",
+    "group": "Concepts",
+    "definition": "The controller's loop: compare the cluster with Git, then create, change or delete objects until they match.",
+    "example": "A thermostat that keeps turning the heating on or off until the room matches the setting.",
+    "inPractice": "It is why a manual fix in the cluster is undone a minute later, and why a malicious commit is applied without anyone typing a command."
+  },
+  {
+    "term": "Kustomization (Flux)",
+    "group": "Flux",
+    "definition": "A Flux object (`kustomize.toolkit.fluxcd.io`) that says which path of which source to apply, how often, whether to prune, and as which ServiceAccount.",
+    "example": "A delivery order: which warehouse, which shelf, how often, and whose signature authorises it.",
+    "inPractice": "`kubectl get kustomizations -A` and look for an empty `.spec.serviceAccountName`."
+  },
+  {
+    "term": "Impersonation",
+    "group": "Flux",
+    "definition": "The controller acts as another identity, here the ServiceAccount named in `.spec.serviceAccountName`, so RBAC limits what it may apply.",
+    "example": "A courier who uses the customer's own building pass, which only opens their floor, instead of a master key.",
+    "inPractice": "Without it, Flux applies with kustomize-controller's identity, which the standard install binds to cluster-admin."
+  },
+  {
+    "term": "Multi-tenancy lockdown",
+    "group": "Flux",
+    "definition": "Controller flags that make tenant isolation the default, such as `--default-service-account` and `--no-cross-namespace-refs=true`.",
+    "example": "A hotel that issues every new key card for one floor only, unless the manager says otherwise.",
+    "inPractice": "Read the controller args: `kubectl -n flux-system get deploy kustomize-controller -o yaml`."
+  },
+  {
+    "term": "AppProject (Argo CD)",
+    "group": "Argo CD",
+    "definition": "The Argo CD object every Application belongs to. It limits source repositories, destinations and resource kinds.",
+    "example": "A contractor's permit: which supplier, which site, which kind of work.",
+    "inPractice": "The built-in `default` project allows `*` for all three. Applications left there are unrestricted."
+  },
+  {
+    "term": "argocd-initial-admin-secret",
+    "group": "Argo CD",
+    "definition": "The Secret where Argo CD stores the generated admin password in clear at install time. The docs say to delete it once the password is changed.",
+    "example": "The setup sheet with the router's admin password, still taped to the router.",
+    "inPractice": "If it exists, anyone who can read Secrets in `argocd` can log in as admin."
+  },
+  {
+    "term": "Branch protection and signed commits",
+    "group": "Git",
+    "definition": "Server-side rules on a branch, such as no direct pushes, required reviews and required signatures, so that a change needs more than one person and a known key.",
+    "example": "A bank payment that needs a second approver and a hardware token.",
+    "inPractice": "Ask for these settings on every branch a GitOps controller deploys. Flux can also refuse unsigned commits with `.spec.verify`."
+  }
+]

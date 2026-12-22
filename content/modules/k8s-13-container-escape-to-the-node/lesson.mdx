@@ -1,0 +1,45 @@
+<Callout type="note" title="Phase 4 · Penetration test">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. Enter the privileged pod
+2. See the node's processes (hostPID)
+3. See the node's disk (hostPath /)
+4. Become the node
+5. Second route: command injection into a pod with the runtime socket
+6. Confirm the socket is there
+
+<Callout type="incident" title="Breaking the partition for real">
+
+In 2019 a flaw in runc (CVE-2019-5736), the low-level tool most container runtimes use, let a malicious container overwrite runc on the host and gain root on the node. Patching nodes and runtimes is part of every assessment's vulnerability-assessment phase.
+
+</Callout>
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>Write the attack chain for the health-check route.</summary>
+
+Command injection in the ping page → root shell in a privileged pod → containerd socket → control of every container on the node → their Secrets and the node's credentials.
+
+</details>
+
+<details>
+<summary>Rate system-monitor's settings as one finding, with a reason.</summary>
+
+Critical: privileged + hostPID + hostPath `/` means anyone with code execution in that pod owns the node, and here the node is the control plane, so the cluster.
+
+</details>
+
+<details>
+<summary>Which Pod Security level would have blocked both pods?</summary>
+
+`baseline` already blocks privileged, hostPID/hostIPC and hostPath; `restricted` blocks more.
+
+</details>

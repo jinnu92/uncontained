@@ -1,0 +1,12 @@
+[
+  {
+    "title": "Pick a severity with the matrix",
+    "see": "Use the likelihood × impact grid below for each finding.",
+    "why": "Consistent ratings make the report credible."
+  },
+  {
+    "title": "Write one finding with the builder",
+    "see": "Start from the example, then write your own for a Goat issue. Copy the result as Markdown.",
+    "why": "Use the same structure for every finding."
+  }
+]

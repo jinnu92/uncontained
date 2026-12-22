@@ -1,0 +1,57 @@
+[
+  {
+    "question": "From a unit-test job on a shared runner you find `/kaniko/.docker/config.json` holding a robot credential that can push to the Harbor release project. What do you report?",
+    "options": [
+      "High: every job on the shared runner gets a push credential for release images; Critical if tags auto-deploy",
+      "Informational: kaniko must have a config.json to push, so a mounted registry credential is expected behaviour",
+      "Low: the auth value is base64-encoded, and the file sits in a pod that only lives for the length of one job",
+      "Medium: the job pod should run as non-root, because a non-root process could not open the credential file"
+    ],
+    "answer": 0,
+    "explanation": "The issue is who receives the credential (every job on the runner) and what it allows (push to release). base64 is encoding, not protection, a short-lived pod is enough time to copy a secret, and in the lab the job ran as uid 100 and still read the file."
+  },
+  {
+    "question": "The client says their kaniko builds are safe because \"kaniko is rootless\". Which answer is accurate?",
+    "options": [
+      "Correct: kaniko switches to UID 1000 before it runs any Dockerfile step, so the build commands never run as the root user",
+      "Wrong: kaniko needs privileged mode just like Docker-in-Docker, so every kaniko pod can take over its node",
+      "Correct as long as they use the `-debug` image, which adds a busybox shell and drops root before the build",
+      "Partly: no daemon or privileged mode, but it runs as root; its README says it does not make untrusted builds safe"
+    ],
+    "answer": 3,
+    "explanation": "kaniko is daemonless, not rootless: the lab build printed `uid=0`. The debug image only adds a busybox shell. Docker-in-Docker is the method that needs privileged mode."
+  },
+  {
+    "question": "`kubectl auth can-i --list` for the GitLab runner's ServiceAccount shows create on pods and get on secrets in its namespace. What do you do next?",
+    "options": [
+      "Report Critical straight away: create on pods plus get on secrets amounts to cluster-admin across the cluster",
+      "List the Secrets in that namespace: this token can start a pod mounting any of them, so they set the severity",
+      "Close it as a non-issue: GitLab documents these permissions for the Kubernetes executor, so they are always fine",
+      "Ask the client to drop get on secrets from the role, since the executor only ever needs to create Secrets"
+    ],
+    "answer": 1,
+    "explanation": "The permissions are needed (GitLab documents get on secrets for the executor), so the impact depends on what else shares the namespace. They are limited to that namespace, so they are not cluster-admin. Measure it: list the Secrets there and decide severity from what they unlock."
+  },
+  {
+    "question": "In a test merge request job, `env` shows `AWS_SECRET_ACCESS_KEY=[MASKED]` in the job log, but `env | base64` prints the key in clear. The client says the variable is masked, so it is safe. What is the finding?",
+    "options": [
+      "None: the job log showed `[MASKED]`, so GitLab did its job, and base64 output is only visible to project maintainers",
+      "Low: masking should also cover encoded output, so ask the client to raise the gap with GitLab and wait",
+      "The key is not protected, so it reaches every branch; masking only redacts the log. Use protected vars or OIDC",
+      "Medium: the job log leaks data, so recommend deleting old job logs and limiting who can view the pipelines"
+    ],
+    "answer": 2,
+    "explanation": "Masking only replaces the exact value in the job log. The job's own process holds the clear value and can encode it, write it to an artifact or send it out. A protected variable only reaches protected branches and tags, and an OIDC ID token removes the stored key altogether."
+  },
+  {
+    "question": "Your test proved the robot credential can push. With the client's permission, how do you show impact without harming production?",
+    "options": [
+      "Overwrite the `latest` tag with a harmless image, because only a real deployment proves the impact",
+      "Delete an old, unused release tag, which shows write access without touching the running image",
+      "Push a clearly named tag such as `1.4.2-pentest`, record its digest and time, and ask them to delete it",
+      "Never write to a client registry; the token's scope in the report already proves that a push would succeed"
+    ],
+    "answer": 2,
+    "explanation": "A new, clearly named tag proves write access with no effect on what runs. Overwriting or deleting real tags can break production or a rollback. A scope claim is weaker evidence than a recorded push, so agree any write in the rules of engagement first."
+  }
+]

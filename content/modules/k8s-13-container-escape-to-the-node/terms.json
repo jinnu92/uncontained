@@ -1,0 +1,72 @@
+[
+  {
+    "term": "Linux namespaces",
+    "group": "Isolation",
+    "definition": "Kernel features that give a container its own view of processes (PID), network, files (mount), hostname (UTS) and shared memory (IPC).",
+    "example": "Blinds and partitions that make one room feel like a separate building.",
+    "inPractice": "`hostPID`/`hostNetwork`/`hostIPC` remove those partitions."
+  },
+  {
+    "term": "cgroups",
+    "group": "Isolation",
+    "definition": "Kernel limits on how much CPU and memory a group of processes may use.",
+    "example": "A fuse box per room.",
+    "inPractice": "Resource limits in Kubernetes become cgroup limits."
+  },
+  {
+    "term": "Shared kernel",
+    "group": "Isolation",
+    "definition": "All containers on a node use the same Linux kernel, unlike virtual machines.",
+    "example": "Partitioned rooms on one floor, not separate buildings.",
+    "inPractice": "A kernel bug or a privileged container can break every partition at once."
+  },
+  {
+    "term": "Container escape",
+    "group": "Escape",
+    "definition": "Getting from inside a container to the node itself.",
+    "example": "Climbing out of your room into the building's corridors.",
+    "inPractice": "Usually through privileged mode, host mounts, the runtime socket, or a kernel/runtime bug."
+  },
+  {
+    "term": "chroot",
+    "group": "Escape",
+    "definition": "Changes which folder a process treats as `/`.",
+    "example": "Stepping through a door and treating that room as your whole world.",
+    "inPractice": "`chroot /host-system` makes the node's disk your filesystem."
+  },
+  {
+    "term": "nsenter",
+    "group": "Escape",
+    "definition": "Runs a program inside another process's namespaces.",
+    "example": "Walking into someone else's room through their door.",
+    "inPractice": "With hostPID and privileges, `nsenter -t 1 -a` enters the node as root."
+  },
+  {
+    "term": "Command injection",
+    "group": "Escape",
+    "definition": "User input placed into a shell command so extra commands run.",
+    "example": "Writing “and also open the safe” on a delivery note.",
+    "inPractice": "Goat's health-check page runs `ping` with your input."
+  },
+  {
+    "term": "Node compromise",
+    "group": "Impact",
+    "definition": "Control of the server: every pod, every mounted Secret and the node's own credentials.",
+    "example": "Owning a whole floor and everything on it.",
+    "inPractice": "On workers: kubelet credentials. On control-plane nodes: `admin.conf`, i.e. the whole cluster."
+  },
+  {
+    "term": "Blast radius",
+    "group": "Impact",
+    "definition": "How much is affected when one thing is compromised.",
+    "example": "How many rooms burn if one catches fire.",
+    "inPractice": "Sensitive apps on dedicated node pools reduce blast radius."
+  },
+  {
+    "term": "Sandboxed runtime",
+    "group": "Defence",
+    "definition": "Runtimes such as gVisor or Kata that put an extra kernel or VM between container and node.",
+    "example": "A room built as a separate fire-proof box inside the floor.",
+    "inPractice": "Used for running untrusted code."
+  }
+]

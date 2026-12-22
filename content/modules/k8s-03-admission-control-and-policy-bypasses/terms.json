@@ -1,0 +1,58 @@
+[
+  {
+    "term": "Admission control",
+    "group": "Admission",
+    "definition": "The API server's last check before an object is stored: plug-ins and webhooks that may change a request (mutating) or refuse it (validating), after RBAC has already said the user may make it.",
+    "example": "RBAC is the badge that lets you into the building; admission is the guard who checks what you are carrying.",
+    "inPractice": "Ask the client which engines run (Pod Security, Gatekeeper, Kyverno) and test each one yourself."
+  },
+  {
+    "term": "failurePolicy",
+    "group": "Admission",
+    "definition": "A webhook setting that says what the API server does when the webhook errors or times out: `Fail` refuses the request, `Ignore` lets it through.",
+    "example": "A shop door that unlocks itself whenever the alarm system loses power.",
+    "inPractice": "Gatekeeper's validation webhook defaults to `Ignore` (fail open). Record it with the `timeoutSeconds` value and whether outages raise an alert."
+  },
+  {
+    "term": "Pod Security Admission",
+    "group": "Pod Security",
+    "definition": "Built-in Kubernetes check that applies the Pod Security Standards (`privileged`, `baseline`, `restricted`) per namespace, driven by `pod-security.kubernetes.io/<mode>` labels.",
+    "example": "A building code that applies to a whole street once the council puts up the sign.",
+    "inPractice": "`kubectl get ns -L pod-security.kubernetes.io/enforce`: an empty column means the cluster default, usually `privileged`."
+  },
+  {
+    "term": "enforce / audit / warn",
+    "group": "Pod Security",
+    "definition": "The three Pod Security modes: `enforce` rejects the pod, `audit` writes an annotation into the audit log, `warn` shows the user a warning. Only `enforce` stops anything.",
+    "example": "A bouncer who stops you, a camera that records you, and a sign that tells you off.",
+    "inPractice": "`enforce` checks Pods only; `audit` and `warn` also check Deployments and other workloads."
+  },
+  {
+    "term": "ConstraintTemplate and Constraint",
+    "group": "Gatekeeper",
+    "definition": "Gatekeeper's two-part policy: the template holds the Rego logic and defines a new kind; a Constraint of that kind turns it on for matching objects and namespaces.",
+    "example": "A law on paper (template) and the order that says which districts it applies to (constraint).",
+    "inPractice": "`kubectl get constrainttemplates` and `kubectl get constraints`; read each constraint's `match` and `enforcementAction`."
+  },
+  {
+    "term": "enforcementAction",
+    "group": "Gatekeeper",
+    "definition": "What a Gatekeeper Constraint does on a violation: `deny` refuses the request, `warn` allows it with a warning, `dryrun` allows it silently and only reports it in the constraint's status after an audit run.",
+    "example": "A speed camera with no film in it: it is there, but nobody gets a ticket.",
+    "inPractice": "A constraint left in `dryrun` with violations in `status.totalViolations` is a finding, not a control."
+  },
+  {
+    "term": "Exempt namespace",
+    "group": "Gatekeeper",
+    "definition": "A namespace a policy engine deliberately does not check: a Constraint's `excludedNamespaces`, Gatekeeper's Config, the `--exempt-namespace` flag, or the webhook's `namespaceSelector`.",
+    "example": "A staff-only door at the airport that skips the security scanner.",
+    "inPractice": "For every exemption, find out who can create pods there. That decides the severity."
+  },
+  {
+    "term": "Server-side dry run",
+    "group": "Testing",
+    "definition": "`kubectl apply --dry-run=server` sends the request through authentication, RBAC and admission, then throws it away instead of storing it.",
+    "example": "Handing your bag to security to see whether it would pass, without boarding the plane.",
+    "inPractice": "The safe way to prove a policy gap on a client cluster: nothing is created."
+  }
+]

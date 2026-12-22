@@ -1,0 +1,86 @@
+## An image is a stack of layers
+
+Every `FROM`, `COPY`, `ADD` and `RUN` line in a Dockerfile creates a **layer**: a tar archive of the files
+that step added, changed or deleted. At runtime the layers are stacked into one view (a union filesystem).
+
+A delete in a later layer only adds a "whiteout" marker that hides the file. **The original bytes stay in
+the earlier layer**, inside every copy of the image, in every registry and on every laptop that pulled it.
+
+<Callout type="tip" title="Tracing paper">
+Layers are sheets of tracing paper. Writing "deleted" over a password on the top sheet hides it when you
+look straight down, but lift the top sheet and the password is still there.
+</Callout>
+
+```dockerfile title="Dockerfile (vulnerable)" {4-5}
+FROM node:20
+WORKDIR /app
+COPY . .
+COPY .env /app/.env
+RUN npm ci && npm run build && rm /app/.env
+CMD ["node", "dist/server.js"]
+```
+
+Even with `rm` in the same `RUN` as the build, line 4 already stored `.env` in its own layer. Anyone who
+can pull the image can read it with `docker save` and `tar`, or with tools such as `dive` or `trivy`.
+
+<Callout type="incident" title="Codecov, 2021">
+Attackers extracted a credential from a step in Codecov's Docker image build process and used it to modify
+Codecov's Bash Uploader script. For about two months, customers' CI pipelines sent their environment
+variables, including secrets, to the attackers.
+</Callout>
+
+## What "hardened" means for an image
+
+| Problem | Why it matters | Fix |
+|---|---|---|
+| Secrets in layers or build args | Anyone with pull access can read them | Never `COPY` secrets; use BuildKit `--mount=type=secret` or runtime secrets |
+| Runs as root (no `USER`) | A bug in the app runs as root in the container, one step from the host | `USER 10001` (a fixed, non-zero UID) |
+| Full OS base image | Hundreds of packages you don't use, each a possible CVE, plus a shell and package manager for attackers | Multi-stage build onto `distroless`, `alpine` or `scratch` |
+| `latest` or floating tags | Builds change without anyone noticing | Pin base images by digest |
+| Whole repo copied in | `.git`, tests and local config end up in production | `.dockerignore` and copy only build output |
+
+## Distroless and multi-stage builds
+
+A **multi-stage build** compiles in a big "builder" image, then copies only the result into a small
+runtime image. **Distroless** images contain the language runtime and your app, and nothing else: no shell,
+no package manager, no `curl`. They are smaller, have far fewer CVEs, and give an attacker who gets code
+execution very little to work with.
+
+<Compare>
+
+```dockerfile title="Dockerfile"
+FROM node:20
+WORKDIR /app
+COPY . .
+COPY .env /app/.env
+RUN npm ci && npm run build && rm /app/.env
+CMD ["node", "dist/server.js"]
+```
+
+```dockerfile title="Dockerfile"
+FROM node:20@sha256:... AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY src ./src
+RUN npm run build && npm prune --omit=dev
+
+FROM gcr.io/distroless/nodejs20-debian12:nonroot
+WORKDIR /app
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+USER 65532
+CMD ["dist/server.js"]
+```
+
+</Compare>
+
+Secrets go in at **run time** (a mounted file or a secret manager), never at build time.
+
+## How an assessor checks an image
+
+```bash title="Quick image review"
+docker history --no-trunc <image>                 # every build step, including deleted files and ENV
+docker inspect --format '{{.Config.User}}' <image> # empty = root
+trivy image <image>                               # CVEs, plus secrets found in any layer
+```

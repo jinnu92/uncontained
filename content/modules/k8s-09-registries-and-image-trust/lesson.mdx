@@ -1,0 +1,256 @@
+<Callout type="note" title="Phase 3 · Vulnerability assessment">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in your practice cluster.
+
+</Callout>
+
+## What you will do
+
+1. Read what a workload runs: a tag, a pull policy and the digest behind them
+2. Browse a registry that needs no credentials, from a build runner
+3. Change an image's entrypoint and move the `latest` tag to it, with one `crane` command
+4. Restart the workload and watch it leak a Secret it was trusted with
+5. Pin the workload to a digest and see why that is only half the fix
+6. Review a real-looking signature policy and find its holes
+
+The supply-chain module asked “what is inside the images?”. This one asks “**who decides which image runs?**” In web testing terms: if you can upload to the CDN that serves the site's JavaScript, you own every visitor's browser. If you can push to the registry a cluster pulls from, you own every pod that starts from it.
+
+## The registry is a trust boundary
+
+A pod spec names an image such as `harbor.acme.example/shop/storefront:1.4`. Three things decide what actually runs:
+
+- **The tag is a movable label.** Anyone with push rights on that repository can point `1.4` (or `latest`) at different content. Nothing in Kubernetes notices.
+- **The digest is the content's hash** (`@sha256:...`). It cannot be moved: different content, different digest. Kubernetes records the digest each container really runs in `status.containerStatuses[].imageID`.
+- **The pull policy decides when the tag is looked up again.** If `imagePullPolicy` is left out, Kubernetes sets `Always` for `:latest` or no tag, and `IfNotPresent` for any other tag or a digest. `Always` picks up a poisoned tag at the next start. `IfNotPresent` only delays it: each new node pulls whatever the tag points to that day, so two nodes can run different code under the same name.
+
+So the security question is not only “is the image scanned?” but “**who can write to the repository, and does anything check, at admission, that the image is the one the pipeline built?**”
+
+<Callout type="incident" title="Harbor: from zero to registry admin (CVE-2019-16097)">
+
+In September 2019 Unit 42 published a critical flaw in Harbor 1.7.0 to 1.8.2: the self-registration API accepted a `has_admin_role` field, so anyone who could reach a Harbor with default settings could create an administrator account. Unit 42 counted about 1,300 internet-facing Harbor registries that were vulnerable, and pointed out the worst outcome: an attacker could **poison the registry by replacing its images with their own**. That is the lab's attack, done through the front door.
+
+</Callout>
+
+## Harbor: what to check
+
+Most enterprise clusters pull from Harbor (the current client does). These are the settings that decide who can change what the cluster runs. All are visible in the Harbor UI under the project's **Configuration**, **Robot Accounts** and **Policy** tabs.
+
+| Setting | What it means | What to report |
+|---|---|---|
+| **Public project** | Every repository in the project can be pulled by anyone, without logging in | Internal images in a public project (source of baked secrets and recon) |
+| **Robot accounts** | Non-human accounts named `<prefix><project>+<name>` (the prefix is configurable; `robot$` is common), with chosen permissions; project robots act in one project, system robots (Harbor 2.2+) across several. They can be set to **Never Expired**, and Harbor does not store their secrets after creation | Robots with push on production projects used by many pipelines; never-expiring robots; system robots with push everywhere; robot secrets in CI variables that every branch can read |
+| **Tag immutability** | Off by default: a tag can be pushed again and moves to the new artifact. Rules (up to 15 per project) make matching tags impossible to overwrite, retag, replicate over or delete | No rule on release tags, or rules that leave out `latest` while deployments still use it |
+| **Prevent vulnerable images from running** | Harbor refuses to *serve* images whose scan result is at or above a chosen severity | It acts at pull time only: images already cached on nodes, or pulled from another registry, are not checked |
+| **Content trust (Cosign / Notation)** | Harbor only serves images with a valid signature from that project | Same limit: it protects pulls from Harbor, not what the cluster admits |
+| **Replication endpoints and proxy cache** | Harbor stores an access ID and secret for each remote registry; a proxy-cache project can pull anything that account can pull. “Verify Remote Cert” can be switched off | Endpoint accounts with write rights on the remote side; certificate checks disabled |
+
+## Signing and admission: proving the image is the one you built
+
+**Signing.** The pipeline signs the image *digest* after the build, for example with Sigstore **cosign**. The signature is stored in the registry next to the image. Signing can use a key pair (the private key lives in a KMS or the CI system) or be “keyless”: a short-lived certificate tied to an OIDC identity such as a pipeline or a person, recorded in a transparency log.
+
+**Enforcement.** A signature only helps if something refuses unsigned or wrongly signed images when a pod is created. That is an admission controller:
+
+- **Kyverno**: `verifyImages` rules in a `ClusterPolicy`, or the newer `ImageValidatingPolicy` (`policies.kyverno.io/v1`). The Kyverno 1.18 documentation marks `ClusterPolicy` as deprecated, but it is what you will still meet in most clusters. With `mutateDigest: true` (the default) Kyverno rewrites the tag to the verified digest, so the pod runs exactly what was checked.
+- **Sigstore policy-controller**: `ClusterImagePolicy` objects. By default it only checks namespaces labelled `policy.sigstore.dev/include=true`, and a `no-match-policy` setting decides what happens to images no policy matches (allow, deny or warn).
+- **OPA Gatekeeper** (the current client's admission controller) does not verify signatures itself. A constraint template calls an **external data provider** such as Ratify and decides in Rego what to do with its answer and errors. Gatekeeper's own validating webhook ships with `failurePolicy: Ignore` and a 3-second timeout (check it in this lab: `kubectl get validatingwebhookconfigurations -o yaml | grep -E 'failurePolicy|timeoutSeconds'`), so a slow signature check can fail open unless the client changed it.
+
+### How admission checks are bypassed
+
+| Weakness | What it allows |
+|---|---|
+| Webhook `failurePolicy: Ignore` (with a short timeout) | If the policy engine or the registry is slow or down, every image is admitted unchecked |
+| Audit mode (`failureAction: Audit`, or policy-controller `warn`) | Violations are logged in a report nobody reads; pods still run |
+| Excluded namespaces (policy `exclude`, Kyverno's `resourceFilters`, policy-controller's opt-in label) | Anyone who can deploy into an excluded or unlabelled namespace runs anything |
+| Only some registries verified (`imageReferences` on one Harbor project, no rule for others) | `docker.io/...` or another project's images are never checked |
+| `mutateDigest: false` and `verifyDigest: false` | The tag is verified, then the node pulls the tag again later; the tag can move in between |
+| Wide signer identity (`subject: "*@acme.example"`, any pipeline in a group) | Any employee or any project can produce an “accepted” signature |
+| Images already on the node with `IfNotPresent` | Not a bypass of admission, but of registry-side checks (Harbor vulnerability or content-trust blocking) |
+
+<Callout type="tip" title="Policy review exercise">
+
+A client sends you this policy and says “all production images must be signed”. Before you open the answer, list every way an attacker with push rights to Harbor, or deploy rights in some namespace, could still run an unsigned image.
+
+</Callout>
+
+```yaml title="verify-signed-images.yaml (from the client)"
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-signed-images
+spec:
+  webhookConfiguration:
+    failurePolicy: Ignore
+    timeoutSeconds: 5
+  background: false
+  rules:
+    - name: verify-harbor-images
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+      exclude:
+        any:
+          - resources:
+              namespaces: ["ci-*", "monitoring", "debug"]
+      verifyImages:
+        - imageReferences:
+            - "harbor.acme.example/prod/*"
+          skipImageReferences:
+            - "harbor.acme.example/prod/*-debug*"
+          failureAction: Audit
+          mutateDigest: false
+          verifyDigest: false
+          required: true
+          attestors:
+            - entries:
+                - keyless:
+                    subject: "*@acme.example"
+                    issuer: "https://login.acme.example"
+                    rekor:
+                      url: https://rekor.sigstore.dev
+```
+
+<details>
+<summary>Answer key: the weaknesses</summary>
+
+1. `failureAction: Audit`: nothing is blocked at all; failures only appear in policy reports. This alone makes the policy a monitoring control, not a prevention control.
+2. `failurePolicy: Ignore` with `timeoutSeconds: 5`: a slow registry or a busy Kyverno admits the pod unchecked.
+3. `exclude` on `ci-*`, `monitoring` and `debug`: whoever can deploy there (and whoever can create a namespace called `ci-anything`) runs unsigned images.
+4. `imageReferences` covers only `harbor.acme.example/prod/*`. An image from `docker.io`, from another Harbor project, or from a second registry matches no rule and is admitted. There is no separate rule allowing only trusted registries.
+5. `skipImageReferences` on `*-debug*`: push your image as `prod/anything-debug` and it skips verification.
+6. `mutateDigest: false` and `verifyDigest: false`: the tag is checked at admission but the node pulls the tag later; with no tag immutability in Harbor, the tag can be moved after the check.
+7. `subject: "*@acme.example"`: any employee's identity is an accepted signer, not just the release pipeline.
+8. Not visible in the file: Kyverno's default `resourceFilters` skip kube-system, kube-public, kube-node-lease and the Kyverno namespace; check the `kyverno` ConfigMap. Also check whether newer `ImageValidatingPolicy` objects exist and whether the webhook configuration really sends Pod requests to Kyverno.
+
+</details>
+
+## How an assessor tests this
+
+1. **What runs, by tag or digest?** `kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"/"}{.metadata.name}{"\t"}{.spec.containers[*].image}{"\n"}{end}' | grep -v '@sha256:'` lists everything deployed by tag. Compare with `imageID` to see what actually ran.
+2. **Which registries?** Group the image names by registry. Every registry on that list is in scope for the next questions.
+3. **Can I read or write anonymously?** `crane catalog`, `crane ls` and `crane digest` without credentials; for push, use only a test repository the client has agreed to in the rules of engagement (never overwrite a real tag on a client registry).
+4. **Who can push with credentials?** In Harbor: project members with Developer or higher, robot accounts with push, system robots, replication endpoints. Ask where robot secrets are stored (CI variables, Kubernetes Secrets) and who can read them.
+5. **Is anything enforced at admission?** `kubectl get clusterpolicies,imagevalidatingpolicies` (Kyverno), `kubectl get clusterimagepolicies` (policy-controller), `kubectl get providers.externaldata.gatekeeper.sh` (Gatekeeper external data). Then read `kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations -o yaml` for `failurePolicy`, `namespaceSelector` and `timeoutSeconds`.
+6. **Try it** (with permission): deploy an unsigned test image in a namespace the policy should cover, and one in an excluded namespace. Record what was admitted.
+
+## Mapping for the report
+
+- **OWASP Kubernetes Top 10 (2025)**: K04 Lack of Cluster Level Policy Enforcement (no admission check on image source or signature).
+- **CIS Kubernetes Benchmark 2.1.0**, section 5.5 (extensible admission control): the manual “configure image provenance” check. (Check the control number against the edition you report on.)
+- **MITRE ATT&CK (Containers)**: replacing an image in a registry the cluster trusts is T1525 Implant Internal Image.
+
+## Typical findings and severity
+
+| Finding | Typical severity | Why |
+|---|---|---|
+| Registry accepts pushes without authentication, or with a widely shared credential, for images that production runs | Critical | Code execution in every pod that starts from those images, with their Secrets and identities |
+| Production deploys by mutable tag with no tag immutability | High (with a push path); Medium on its own | Silent swap; no way to prove what ran |
+| No signature verification at admission, or verification in Audit / fail-open mode | High | Nothing stops a pushed or foreign image |
+| Policy exclusions or unlabelled namespaces where untrusted teams can deploy | High | A documented control that does not apply where it matters |
+| Public Harbor project holding internal images | Medium (High if images contain secrets) | Anonymous read of code and configuration |
+| Never-expiring robot account with push on production projects, secret readable by all pipelines | High | One leaked CI variable is a registry write credential |
+
+## Fixes
+
+1. **Lock the registry**: authentication for push and pull; per-pipeline robot accounts with expiry and push only where needed; no anonymous push anywhere.
+2. **Make release tags immutable** in Harbor and **deploy by digest** (GitOps tools and Kyverno's `mutateDigest` can write the digest for you).
+3. **Sign in the pipeline** with an identity only the release pipeline holds.
+4. **Verify at admission, fail closed, everywhere**, and allow only trusted registries:
+
+<Compare>
+
+```yaml title="Vulnerable: Audit, fail-open, one registry, wide signer"
+spec:
+  webhookConfiguration:
+    failurePolicy: Ignore
+  rules:
+    - name: verify-harbor-images
+      exclude:
+        any:
+          - resources:
+              namespaces: ["ci-*", "monitoring", "debug"]
+      verifyImages:
+        - imageReferences: ["harbor.acme.example/prod/*"]
+          failureAction: Audit
+          mutateDigest: false
+          verifyDigest: false
+          attestors:
+            - entries:
+                - keyless:
+                    subject: "*@acme.example"
+                    issuer: "https://login.acme.example"
+```
+
+```yaml title="Hardened: Enforce, fail-closed, digest, one signer, registry allowlist"
+spec:
+  webhookConfiguration:
+    failurePolicy: Fail
+    timeoutSeconds: 15
+  rules:
+    - name: only-trusted-registry
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+      validate:
+        failureAction: Enforce
+        message: "images must come from harbor.acme.example/prod"
+        pattern:
+          spec:
+            containers:
+              - image: "harbor.acme.example/prod/*"
+    - name: verify-signature
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+      verifyImages:
+        - imageReferences: ["*"]
+          failureAction: Enforce
+          mutateDigest: true
+          verifyDigest: true
+          required: true
+          attestors:
+            - entries:
+                - keys:
+                    publicKeys: |-
+                      -----BEGIN PUBLIC KEY-----
+                      (the release pipeline's cosign public key)
+                      -----END PUBLIC KEY-----
+```
+
+</Compare>
+
+The hardened version is a sketch to show the shape: also cover `initContainers` and `ephemeralContainers` in the registry rule, keep a short, reviewed list of system exclusions, and check that the webhook really receives Pod requests in every namespace.
+
+## Homework
+
+Write your answer first, then open the model answer.
+
+<details>
+<summary>In the lab, list every control that would have stopped your attack, and say which step each one breaks.</summary>
+
+Registry authentication (step 5 fails: no push); tag immutability on `latest` (step 5 fails: tag cannot move); deploying by digest (step 6 runs the old image); signature verification at admission, Enforce and fail-closed (step 6: the new pod is refused because the mutated image has no valid signature). Pod hardening (non-root, read-only root filesystem, restricted Pod Security) stopped none of it.
+
+</details>
+
+<details>
+<summary>The client's Deployments set imagePullPolicy: IfNotPresent. They say a poisoned tag cannot reach running nodes. Reply.</summary>
+
+It reaches every node that does not have the image yet: new nodes from the autoscaler, replaced nodes, nodes that removed the image to free disk space. The cluster ends up running two versions under one name, and `imageID` is the only way to tell. It also hides the image from Harbor's pull-time checks on nodes that already have it.
+
+</details>
+
+<details>
+<summary>Write the finding for the lab registry.</summary>
+
+Title: Unauthenticated write access to the image registry allows code execution in production workloads. Evidence: `crane catalog` and `crane ls` without credentials; `crane mutate ... -t ...:latest` from a pod in reg-ci; the two different `imageID` digests before and after; the storefront's log line showing the licence (value hashed in the report). Severity: Critical. Fix: authentication and per-pipeline robot accounts, tag immutability, deploy by digest, signature verification at admission in Enforce mode. OWASP K04:2025, MITRE T1525.
+
+</details>
+
+<details>
+<summary>Sigstore policy-controller is installed and a ClusterImagePolicy requires signatures. Which two settings do you check before you trust it?</summary>
+
+Which namespaces carry the `policy.sigstore.dev/include=true` label (unlabelled namespaces are not checked by default), and the `no-match-policy` value in its ConfigMap (whether images no policy matches are allowed, denied or only warned about). Also check each policy's mode (enforce or warn).
+
+</details>

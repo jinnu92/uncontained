@@ -1,0 +1,35 @@
+[
+  {
+    "question": "Do namespaces block network traffic between pods by default?",
+    "options": [
+      "Yes: each namespace gets its own subnet that the CNI isolates",
+      "No: the pod network is flat until a NetworkPolicy limits it",
+      "Only kube-system, which the control plane isolates by default",
+      "Only across nodes, where the CNI's overlay filters the traffic"
+    ],
+    "answer": 1,
+    "explanation": "Namespaces group names and permissions, not traffic. Only NetworkPolicies, enforced by a CNI that supports them, block pod-to-pod traffic."
+  },
+  {
+    "question": "What is the DNS name of Service `db` in namespace `prod`?",
+    "options": [
+      "prod.db.svc.cluster.local: namespace first, like a file path",
+      "db.default.svc.cluster.local: Services resolve in default",
+      "db.svc.cluster.local, since Service names are cluster-wide",
+      "db.prod.svc.cluster.local, or db.prod from other namespaces"
+    ],
+    "answer": 3,
+    "explanation": "The pattern is `<service>.<namespace>.svc.cluster.local`. Service names are unique only within a namespace, and `db` alone resolves only from inside `prod`."
+  },
+  {
+    "question": "Why is SSRF more dangerous inside a cluster than on a normal web server?",
+    "options": [
+      "The app can reach internal services and metadata you cannot",
+      "Kubernetes turns off TLS between pods, so requests are readable",
+      "Every pod gets a public IP, so SSRF reaches it from the internet",
+      "It isn't: NetworkPolicies block pod egress unless you allow it"
+    ],
+    "answer": 0,
+    "explanation": "The pod sits inside the trusted network, and with no NetworkPolicy by default its egress is open to internal services and the cloud metadata address."
+  }
+]

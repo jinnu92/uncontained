@@ -1,0 +1,60 @@
+[
+  {
+    "kind": "incident",
+    "title": "CVE-2022-0185 in Linux kernel can lead to container escape in Kubernetes",
+    "url": "https://www.crowdstrike.com/en-us/blog/cve-2022-0185-kubernetes-container-escape-using-linux-kernel-exploit/",
+    "publisher": "CrowdStrike",
+    "supports": "Reachable through unshare; Docker's default seccomp blocked it, unconfined Kubernetes pods did not.",
+    "year": 2022
+  },
+  {
+    "kind": "guide",
+    "title": "Seccomp security profiles for Docker",
+    "url": "https://docs.docker.com/engine/security/seccomp/",
+    "publisher": "Docker",
+    "supports": "What the default profile blocks, including unshare without CAP_SYS_ADMIN."
+  },
+  {
+    "kind": "guide",
+    "title": "Restrict a container's syscalls with seccomp",
+    "url": "https://kubernetes.io/docs/tutorials/security/seccomp/",
+    "publisher": "Kubernetes",
+    "supports": "RuntimeDefault and the kubelet's seccompDefault setting."
+  },
+  {
+    "kind": "guide",
+    "title": "Pod Security Standards",
+    "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
+    "publisher": "Kubernetes",
+    "supports": "“restricted” requires drop ALL, no privilege escalation and a seccomp profile."
+  },
+  {
+    "kind": "guide",
+    "title": "capabilities(7)",
+    "url": "https://man7.org/linux/man-pages/man7/capabilities.7.html",
+    "publisher": "Linux man-pages",
+    "supports": "CHOWN, SETUID, SETGID, NET_BIND_SERVICE and SYS_ADMIN explained."
+  },
+  {
+    "kind": "tool",
+    "title": "nginx-unprivileged image",
+    "url": "https://github.com/nginx/docker-nginx-unprivileged",
+    "publisher": "NGINX",
+    "supports": "An nginx build that runs as non-root on port 8080 and needs no capabilities."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K01:2025 Insecure Workload Configurations",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K01-Insecure-Workload-Configurations.html",
+    "publisher": "OWASP Foundation",
+    "supports": "securityContext hardening is the core control of K01.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "CIS Docker Benchmark v1.9.1",
+    "url": "https://www.cisecurity.org/benchmark/docker",
+    "publisher": "Center for Internet Security",
+    "supports": "Section 4 (images) and section 5 (container runtime) checks."
+  }
+]

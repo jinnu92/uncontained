@@ -1,0 +1,57 @@
+[
+  {
+    "question": "Why is an API key in an `ENV` instruction a finding?",
+    "options": [
+      "The runtime logs every ENV value at start-up when debug is on",
+      "It matters only once the image is pushed to a public registry",
+      "Child processes inherit it, but only when they run as root",
+      "Anyone who can pull or inspect the image or pod can read it"
+    ],
+    "answer": 3,
+    "explanation": "ENV is stored in plain text in the image config and shown by docker inspect and kubectl. Pull access to a private registry is enough, and child processes inherit it whatever user they run as."
+  },
+  {
+    "question": "What does deploying `image@sha256:...` guarantee that `image:1.4` does not?",
+    "options": [
+      "The image was signed by your pipeline and not changed since then",
+      "Every pull returns exactly the same image, byte for byte",
+      "The image has passed the registry's vulnerability scan on push",
+      "The image cannot be deleted from the registry by anyone"
+    ],
+    "answer": 1,
+    "explanation": "A digest identifies one exact manifest; a tag can be re-pointed. A digest says nothing about who built it (that is what signatures are for) or whether it has CVEs."
+  },
+  {
+    "question": "In upstream Kubernetes, Secrets stored in etcd are, by default:",
+    "options": [
+      "Base64-encoded only, unless encryption at rest is configured",
+      "Encrypted with AES-CBC, using a key the API server generates itself",
+      "Hashed with SHA-256, so the API server can only compare them",
+      "Encrypted by etcd itself, because its peer traffic uses TLS"
+    ],
+    "answer": 0,
+    "explanation": "Only base64-encoded: encryption at rest (such as the aescbc or KMS provider) must be configured, and TLS protects traffic, not stored data. Managed services differ (Amazon EKS has envelope-encrypted all Kubernetes API data by default since 2025), so check, don't assume."
+  },
+  {
+    "question": "What does an SBOM give you?",
+    "options": [
+      "A signature showing which pipeline built the image, and when",
+      "A scan report of the CVEs found in the image at build time",
+      "A list of every package and version inside the image",
+      "A record of the network calls the image makes at run time"
+    ],
+    "answer": 2,
+    "explanation": "It is the ingredients list. A scanner checks it against CVE data, and because the list stays the same you can re-scan it as new CVEs are published."
+  },
+  {
+    "question": "A secret was found in an old image layer and removed in the new build. What else must happen?",
+    "options": [
+      "Nothing more: the new build no longer contains the secret",
+      "Rotate it: every copy of the old image still holds the secret",
+      "Delete the old tag from the registry so nobody can pull it",
+      "Squash the old image's layers and re-push it under the same tag"
+    ],
+    "answer": 1,
+    "explanation": "Old images live on in registries, caches and laptops, and deleting or rewriting a tag does not reach those copies. Rotation is the only real fix."
+  }
+]

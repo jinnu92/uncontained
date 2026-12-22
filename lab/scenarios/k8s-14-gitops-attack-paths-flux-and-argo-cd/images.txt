@@ -1,0 +1,2 @@
+# Used by the Deployment in repos/team-web and by the learner's Job (lab step "Commit a Job into gitops-vault").
+docker.io/library/alpine:3.23

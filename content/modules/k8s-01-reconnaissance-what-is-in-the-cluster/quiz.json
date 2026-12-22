@@ -1,0 +1,46 @@
+[
+  {
+    "question": "Which cluster does `kubectl` act on?",
+    "options": [
+      "The first cluster listed in your kubeconfig file",
+      "The cluster called “default” in your kubeconfig file",
+      "The one your kubeconfig's current context points to",
+      "The cluster you last used in any open terminal"
+    ],
+    "answer": 2,
+    "explanation": "kubectl acts on whatever the current context names (`kubectl config current-context`), not on the first entry or a cluster called “default”, which is why you check it first."
+  },
+  {
+    "question": "A Service shows `5000:30003/TCP`. Which port is opened on every node?",
+    "options": [
+      "30003, the NodePort opened on each node's IP",
+      "5000, the Service port mirrored onto each node",
+      "Both: each node listens on the Service port and NodePort",
+      "Neither: only the ingress controller opens node ports"
+    ],
+    "answer": 0,
+    "explanation": "The right-hand number is the NodePort, opened on every node's IP; the left-hand number is the Service port inside the cluster."
+  },
+  {
+    "question": "Two containers in the same pod can reach each other on…",
+    "options": [
+      "The pod's IP only, as each container has its own loopback",
+      "Only a Service, since each container is network-isolated",
+      "localhost, but only if a NetworkPolicy allows it",
+      "localhost, because they share one network namespace"
+    ],
+    "answer": 3,
+    "explanation": "Containers in one pod share a network namespace, so “localhost only” ports are reachable by the neighbour; NetworkPolicy does not filter traffic inside a pod."
+  },
+  {
+    "question": "Application pods running in the `default` namespace usually mean…",
+    "options": [
+      "They are system add-ons that Kubernetes installs there",
+      "Nobody set up a dedicated namespace or rules for them",
+      "They are isolated, as default blocks other namespaces",
+      "Pod Security “restricted” is enforced there by default"
+    ],
+    "answer": 1,
+    "explanation": "`default` rarely has its own policies, quotas or RBAC, and it neither isolates traffic nor enforces “restricted” unless someone configures it; it is a common finding."
+  }
+]

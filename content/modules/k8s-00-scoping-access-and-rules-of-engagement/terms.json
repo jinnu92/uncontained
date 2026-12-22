@@ -1,0 +1,58 @@
+[
+  {
+    "term": "Rules of engagement (RoE)",
+    "group": "Agreement",
+    "definition": "The written agreement on what you may test, how, when, with which access, and what you do if something goes wrong.",
+    "example": "A building contractor's work permit: which rooms, which hours, who holds the keys, who to call if a pipe bursts.",
+    "inPractice": "Signed before the first command. NIST SP 800-115 Appendix B is a good template."
+  },
+  {
+    "term": "Scope and exclude list",
+    "group": "Agreement",
+    "definition": "Scope lists the clusters, namespaces and systems you may test; the exclude list names those you must not touch, even if you can reach them.",
+    "example": "“Flats 3 and 4 only; flat 5 belongs to another owner.”",
+    "inPractice": "In a shared cluster, write namespaces by name or prefix, for example `payments-*` in scope and `kube-system` read-only."
+  },
+  {
+    "term": "Black, grey and white box",
+    "group": "Test type",
+    "definition": "How much you are given: nothing but addresses (black), a low-privilege identity or a pod foothold (grey), or full read access plus manifests (white).",
+    "example": "Testing a lock from the street, with a visitor badge, or with the building plans.",
+    "inPractice": "Most cluster engagements are white box for the configuration review plus a grey-box assume-breach exercise."
+  },
+  {
+    "term": "Auditor identity",
+    "group": "Access",
+    "definition": "A dedicated, named, read-only account for the assessment: read on workloads, RBAC and nodes, but no Secrets, no exec and no write verbs.",
+    "example": "An inspector's badge that opens every door to look, but not the safe.",
+    "inPractice": "A ServiceAccount bound to a custom ClusterRole, with a short-lived token from `kubectl create token`."
+  },
+  {
+    "term": "kubeconfig",
+    "group": "Access",
+    "definition": "A file that tells kubectl which API server to call, which certificate authority to trust and which credential to present.",
+    "example": "A key card plus the address of the building it opens.",
+    "inPractice": "Keep each client's in its own `chmod 600` file and pass it with `--kubeconfig`; never merge it into `~/.kube/config`."
+  },
+  {
+    "term": "Context gate",
+    "group": "Access",
+    "definition": "A check at the start of every session (or script) that stops unless kubectl points at the expected cluster context.",
+    "example": "A pilot reading the destination back before take-off.",
+    "inPractice": "`[ \"$(kubectl config current-context)\" = kind-seclab ] || echo STOP`; the lab's setup.sh refuses to run otherwise."
+  },
+  {
+    "term": "Short-lived token",
+    "group": "Access",
+    "definition": "A ServiceAccount token issued by the TokenRequest API with an expiry time; it stops working when it expires or when its ServiceAccount is deleted.",
+    "example": "A visitor pass printed for today only.",
+    "inPractice": "`kubectl create token auditor --duration=4h`; the API refuses anything under 10 minutes."
+  },
+  {
+    "term": "Stop condition",
+    "group": "Agreement",
+    "definition": "An agreed situation in which you stop testing and call the client right away, instead of carrying on.",
+    "example": "A diver surfacing when the air gauge hits the red line, whatever is left of the dive plan.",
+    "inPractice": "Signs of a real attacker, impact on the service, live sensitive data, or unclear ownership."
+  }
+]
