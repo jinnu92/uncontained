@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Inline from "@/components/Inline";
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import type { Status } from "@/lib/progress";
 
@@ -88,7 +89,7 @@ export default function ModuleCard({ mod, status, accent, pct, flagCaptured }: P
           </span>
         )}
       </div>
-      <p className="mt-3 line-clamp-3 text-[13.5px] leading-relaxed text-slate-400">{mod.summary}</p>
+      <p className="mt-3 line-clamp-3 text-[13.5px] leading-relaxed text-slate-400"><Inline text={mod.summary} /></p>
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-5 font-mono text-[11px]">
         <span className={`rounded-full border px-2 py-0.5 ${DIFF[mod.difficulty] ?? "text-muted border-white/10"}`}>{mod.difficulty}</span>
         <span className="rounded-full border border-white/10 px-2 py-0.5 text-muted">{mod.minutes} min</span>

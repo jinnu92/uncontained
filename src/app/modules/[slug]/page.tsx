@@ -38,6 +38,7 @@ export default async function ModulePage({ params }: Params) {
       summary={mod.summary}
       objectives={mod.objectives ?? []}
       trackTitle={track.title}
+      beta={track.beta}
       accent={track.accent}
       order={mod.order}
       difficulty={mod.difficulty}

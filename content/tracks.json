@@ -4,7 +4,8 @@
     "title": "Foundations",
     "summary": "New to containers or Kubernetes? Start here. What Docker, Compose, Kubernetes, kubectl, kind and Helm are, plus the platform and security tools the labs use, each with a short lesson and a simulated terminal lab. Optional: experienced learners can skip it, and it isn't needed for the certificate.",
     "accent": "cyan",
-    "required": false
+    "required": false,
+    "beta": true
   },
   {
     "id": "container",
@@ -17,7 +18,8 @@
     "title": "Docker security",
     "summary": "Advanced and optional, after the container track: rootless Docker and user-namespace remapping, resource limits, published ports and the host firewall, Docker networks, reviewing Compose files, BuildKit secrets, registry credentials and image trust, and runtime detection and CVEs. Each module has a simulated terminal lab. Not needed for the certificate, but listed on it once you finish it.",
     "accent": "violet",
-    "required": false
+    "required": false,
+    "beta": true
   },
   {
     "id": "kubernetes",

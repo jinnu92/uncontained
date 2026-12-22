@@ -7,7 +7,7 @@ import { moduleProgress } from "@/lib/tracking";
 import HeroScene3D from "./HeroScene3D";
 import ModuleCard, { type CardModule } from "./ModuleCard";
 
-export type DashTrack = { id: string; title: string; summary: string; accent: "cyan" | "violet"; required: boolean; modules: CardModule[] };
+export type DashTrack = { id: string; title: string; summary: string; accent: "cyan" | "violet"; required: boolean; beta: boolean; modules: CardModule[] };
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -101,6 +101,7 @@ export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
                 )}
                 <span className="relative">{t.title}</span>
                 {!t.required && <span className="relative ml-1.5 text-[11px] text-muted">(optional)</span>}
+                {t.beta && <span className="relative ml-1.5 rounded bg-amber-300/15 px-1 py-px font-mono text-[10px] uppercase tracking-wider text-amber-200">beta</span>}
                 <span className="relative ml-2 font-mono text-[11px] text-muted">
                   {t.modules.filter((m) => p.completed[m.slug]).length}/{t.modules.length}
                 </span>
@@ -133,6 +134,11 @@ export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
           <span className="font-mono text-[12px] text-slate-400">{trackPct(track)}%</span>
         </div>
         <p className="mt-3 max-w-3xl text-[14px] text-slate-400">{track.summary}</p>
+        {track.beta && (
+          <p className="mt-2 max-w-3xl text-[13px] text-amber-200/90">
+            Beta · under review: these modules are new and still waiting for an expert review. Spot a mistake? Use “Report a problem” on any module.
+          </p>
+        )}
         <p className="mt-2 text-[13.5px]">
           <Link href={`/review/${track.id}`} className="text-cyan underline-offset-4 hover:underline">
             Review quiz for this track →

@@ -12,6 +12,7 @@ export default async function ProgressPage() {
     title: t.title,
     accent: t.accent,
     required: t.required,
+    beta: t.beta,
     modules: mods
       .filter((m) => m.track === t.id)
       .map((m) => ({ slug: m.slug, order: m.order, title: m.title, stepCount: m.stepCount, hasQuiz: m.hasQuiz, hasFlag: m.lab.verify === "flag" })),

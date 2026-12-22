@@ -24,10 +24,13 @@ No prior security experience is needed. Every module explains its terms with key
 
 | Track | Modules | What you need | Topics |
 |---|---|---|---|
-| **0. Foundations** (optional) | 8 | nothing but the app | What Docker, images, Compose, Kubernetes, kubectl, kind and Helm are, plus the platform tools (Kubernetes Goat, Gatekeeper, Flux, Argo CD, Gitea, a registry) and security tools (trivy, kube-bench, kubescape, cosign, syft, Falco) the labs use |
+| **0. Foundations** (optional, beta) | 8 | nothing but the app | What Docker, images, Compose, Kubernetes, kubectl, kind and Helm are, plus the platform tools (Kubernetes Goat, Gatekeeper, Flux, Argo CD, Gitea, a registry) and security tools (trivy, kube-bench, kubescape, cosign, syft, Falco) the labs use |
 | **1. Container security** | 7 | Docker only | Container escapes and privileged flags, image hardening, seccomp/AppArmor/capabilities, secrets and supply chain, network and runtime defence, reviewing a Docker host, writing findings |
-| **2. Docker security** (optional, advanced) | 8 | nothing but the app | Rootless Docker and user-namespace remapping, resource limits and DoS, published ports and the host firewall, Docker networks, reviewing Compose files, BuildKit secrets and build-cache leaks, registry credentials and image trust, logs, runtime detection and runtime CVEs |
+| **2. Docker security** (optional, advanced, beta) | 8 | nothing but the app | Rootless Docker and user-namespace remapping, resource limits and DoS, published ports and the host firewall, Docker networks, reviewing Compose files, BuildKit secrets and build-cache leaks, registry credentials and image trust, logs, runtime detection and runtime CVEs |
 | **3. Kubernetes assessment** | 20 | A local practice cluster (see below) | Scoping, recon, pod security, admission control, RBAC and privilege escalation, secrets, control plane, registries, assume-breach, network, cloud, node escape, GitOps (Flux, Argo CD), CI/CD, audit logs and detection, tools, reporting, and a blind capstone |
+
+**Beta:** Foundations and Docker security are new and still waiting for an expert review
+([reviewer checklist](docs/review-checklist.md)). Spot a mistake? Use **Report a problem** at the end of any module.
 
 Each module has:
 - learning objectives (what you can do by the end)
@@ -173,6 +176,7 @@ be used there, and some modules put most of their material in the app's interact
 
 ## More documentation
 
+- [docs/review-checklist.md](docs/review-checklist.md): what an expert reviewer should check in the beta tracks
 - [docs/install.md](docs/install.md): installing on macOS, Linux and Windows (WSL2), and common problems
 - [docs/cheatsheet-container.md](docs/cheatsheet-container.md) and [docs/cheatsheet-kubernetes.md](docs/cheatsheet-kubernetes.md): one-page command references to take into a real assessment
 - [docs/kubernetes-setup.md](docs/kubernetes-setup.md): what `setup.sh` does, options, corporate proxies

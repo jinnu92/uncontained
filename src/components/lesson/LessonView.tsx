@@ -16,6 +16,8 @@ type Props = {
   summary: string;
   objectives: string[];
   trackTitle: string;
+  /** The module belongs to a track still under expert review. */
+  beta: boolean;
   accent: "cyan" | "violet";
   order: number;
   difficulty: string;
@@ -122,7 +124,13 @@ export default function LessonView(p: Props) {
             </nav>
             <div className={`mt-5 font-mono text-[11.5px] tracking-widest ${accentText}`}>MODULE {String(p.order).padStart(2, "0")}</div>
             <h1 className="mt-1.5 text-3xl font-bold leading-tight tracking-tight text-white sm:text-[2.1rem]">{p.title}</h1>
-            <p className="mt-3 text-[15.5px] leading-relaxed text-slate-400">{p.summary}</p>
+            <p className="mt-3 text-[15.5px] leading-relaxed text-slate-400"><Inline text={p.summary} /></p>
+            {p.beta && (
+              <p className="mt-3 rounded-lg border border-amber-300/25 bg-amber-300/[0.07] px-3 py-2 text-[13px] leading-relaxed text-amber-100/90">
+                <span className="font-semibold">Beta · under review.</span> This track is new and hasn&apos;t had its expert
+                review yet. If something looks wrong, please use “Report a problem” at the end of the page.
+              </p>
+            )}
             <div className="mt-4 flex flex-wrap gap-2 font-mono text-[11px]">
               <span className="rounded-full border border-white/10 px-2 py-0.5 text-muted">{p.difficulty}</span>
               <span className="rounded-full border border-white/10 px-2 py-0.5 text-muted">{p.minutes} min</span>

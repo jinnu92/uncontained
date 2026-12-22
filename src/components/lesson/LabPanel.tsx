@@ -205,7 +205,8 @@ export default function LabPanel({ slug, lab, steps, solution, done, onVerified 
           <p className="mt-3 border-t border-white/10 pt-3 text-[12.5px] leading-relaxed text-slate-400">
             <span className="font-semibold text-slate-300">Simulated terminal:</span> no real containers run. It
             recognises the commands this lab is built around, so a valid command may not be recognised. If you get
-            stuck, type <code className="font-mono text-cyan-300">hint</code>.
+            stuck, type <code className="font-mono text-cyan-300">hint</code>. Its output is realistic but illustrative: versions,
+            IDs and log lines are examples, not exact.
           </p>
         )}
       </div>

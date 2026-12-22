@@ -5,7 +5,7 @@ import { importProgress, resetProgress, useHydrated, useModuleStatus, useProgres
 import { moduleProgress } from "@/lib/tracking";
 
 type Mod = { slug: string; order: number; title: string; stepCount: number; hasQuiz: boolean; hasFlag: boolean };
-export type ProgressTrack = { id: string; title: string; accent: "cyan" | "violet"; required: boolean; modules: Mod[] };
+export type ProgressTrack = { id: string; title: string; accent: "cyan" | "violet"; required: boolean; beta: boolean; modules: Mod[] };
 
 const STATUS: Record<Status, { label: string; cls: string }> = {
   completed: { label: "Done", cls: "bg-ok/15 text-ok" },
@@ -111,6 +111,7 @@ export default function ProgressView({ tracks }: { tracks: ProgressTrack[] }) {
               <h2 id={`t-${t.id}`} className="text-xl font-semibold text-white">
                 {t.title}
                 {!t.required && <span className="ml-2 align-middle font-mono text-[11px] font-normal text-muted">optional</span>}
+                {t.beta && <span className="ml-2 align-middle rounded bg-amber-300/15 px-1.5 py-0.5 font-mono text-[10.5px] font-normal uppercase tracking-wider text-amber-200">beta · under review</span>}
               </h2>
               <span className="font-mono text-[12px] text-slate-400">{done}/{t.modules.length} modules done · {hydrated ? pct : 0}%</span>
             </div>

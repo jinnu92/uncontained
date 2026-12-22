@@ -11,6 +11,8 @@ export const trackSchema = z.object({
   accent: z.enum(["cyan", "violet"]),
   /** false: optional (e.g. Foundations); the certificate counts only required tracks. */
   required: z.boolean().default(true),
+  /** true: new content still waiting for an expert review; shown as "Beta · under review". */
+  beta: z.boolean().default(false),
 });
 export const tracksSchema = z.array(trackSchema).min(1);
 
