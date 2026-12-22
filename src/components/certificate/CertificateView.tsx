@@ -5,7 +5,7 @@ import { useHydrated, useProgress } from "@/lib/progress";
 import { REPO_URL } from "@/lib/site";
 
 export type CertModule = { slug: string; title: string; track: string; hasFlag: boolean; minutes: number };
-type Track = { id: string; title: string };
+type Track = { id: string; title: string; required: boolean; accent: "cyan" | "violet" };
 type Theme = "light" | "dark";
 type Saved = { name: string; theme: Theme; id: string; issuedAt: number };
 
@@ -52,12 +52,21 @@ function newId() {
 const W = 1123;
 const H = 794;
 
-export default function CertificateView({ tracks, modules }: { tracks: Track[]; modules: CertModule[] }) {
+export default function CertificateView({ tracks: allTracks, modules: allModules }: { tracks: Track[]; modules: CertModule[] }) {
   const p = useProgress();
   const hydrated = useHydrated();
   const saved = useSyncExternalStore(subscribe, readSaved, () => null);
-  const done = modules.filter((m) => p.completed[m.slug]).length;
-  const unlocked = hydrated && modules.length > 0 && done === modules.length;
+  // Required tracks unlock the certificate. An optional track (Foundations) is added to it once complete.
+  const requiredIds = new Set(allTracks.filter((t) => t.required).map((t) => t.id));
+  const required = allModules.filter((m) => requiredIds.has(m.track));
+  const optionalDone = allTracks.filter(
+    (t) => !t.required && allModules.some((m) => m.track === t.id) && allModules.filter((m) => m.track === t.id).every((m) => p.completed[m.slug]),
+  );
+  const shownIds = new Set([...requiredIds, ...optionalDone.map((t) => t.id)]);
+  const tracks = allTracks.filter((t) => shownIds.has(t.id));
+  const modules = allModules.filter((m) => shownIds.has(m.track));
+  const done = required.filter((m) => p.completed[m.slug]).length;
+  const unlocked = hydrated && required.length > 0 && done === required.length;
 
   // Issue once, the first time the learner opens the page with everything complete.
   useEffect(() => {
@@ -80,14 +89,14 @@ export default function CertificateView({ tracks, modules }: { tracks: Track[]; 
   if (!hydrated) return <main className="mx-auto max-w-5xl px-5 py-10" />;
 
   if (!unlocked) {
-    const pct = Math.round((done / Math.max(1, modules.length)) * 100);
+    const pct = Math.round((done / Math.max(1, required.length)) * 100);
     return (
       <main className="mx-auto max-w-2xl px-5 py-16 text-center">
         <div className="glass rounded-2xl p-8">
           <div className="eyebrow">certificate of completion</div>
-          <h1 className="mt-3 text-2xl font-bold text-white">Finish all {modules.length} modules to get your certificate</h1>
+          <h1 className="mt-3 text-2xl font-bold text-white">Finish all {required.length} security modules to get your certificate</h1>
           <p className="mt-2 text-[14.5px] text-slate-400">
-            You have completed {done} of {modules.length}. The certificate is self-paced: it confirms you worked through the
+            You have completed {done} of {required.length}. Foundations is optional: finish it too and the certificate lists it. The certificate is self-paced: it confirms you worked through the
             course material, and it unlocks here, in this browser, when every module is done.
           </p>
           <div className="mx-auto mt-5 h-2 max-w-md overflow-hidden rounded-full bg-white/[0.07]">
@@ -173,7 +182,7 @@ export default function CertificateView({ tracks, modules }: { tracks: Track[]; 
   });
   const counts = tracks.map((t) => ({ ...t, n: modules.filter((m) => m.track === t.id).length }));
   const stats = [
-    [String(done), "modules completed"],
+    [String(modules.filter((m) => p.completed[m.slug]).length), "modules completed"],
     [`${flags}/${flagMods.length}`, "lab flags captured"],
     [avgQuiz === null ? "—" : `${avgQuiz}%`, "average quiz score"],
     [`~${hours} h`, "of guided material"],
@@ -272,8 +281,8 @@ export default function CertificateView({ tracks, modules }: { tracks: Track[]; 
                 <div style={{ marginTop: 18, fontSize: 17, color: c.muted }}>has completed the self-paced course</div>
                 <div style={{ marginTop: 8, fontSize: 30, fontWeight: 650, letterSpacing: "-0.01em", color: c.strong }}>Container &amp; Kubernetes Security</div>
                 <div style={{ marginTop: 16, display: "flex", gap: 10, justifyContent: "center" }}>
-                  {counts.map((t, i) => {
-                    const ch = i % 2 ? c.chip2 : c.chip1;
+                  {counts.map((t) => {
+                    const ch = t.accent === "violet" ? c.chip2 : c.chip1;
                     return (
                       <div key={t.id} style={{ padding: "7px 14px", borderRadius: 999, border: `1.5px solid ${ch[0]}`, background: ch[1], fontSize: 14, color: ch[2] }}>
                         {t.title} · {t.n} modules
@@ -292,15 +301,15 @@ export default function CertificateView({ tracks, modules }: { tracks: Track[]; 
               </div>
 
               <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 40, paddingTop: 18, borderTop: `1.5px solid ${c.border}` }}>
-                <div style={{ display: "flex", gap: 40 }}>
-                  {[["Completed", date, false], ["Reference", s.id, true]].map(([k, v, mono]) => (
+                <div style={{ display: "flex", gap: 28, flexShrink: 0 }}>
+                  {[["Completed", date, false], ["Reference", s.id, true], ["Course", REPO_URL.replace(/^https:\/\//, ""), true]].map(([k, v, mono]) => (
                     <div key={k as string}>
                       <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", color: dark ? c.muted : "#64748b" }}>{k}</div>
-                      <div style={{ marginTop: 4, fontSize: 15, fontWeight: 500, fontFamily: mono ? "var(--font-mono)" : undefined }}>{v}</div>
+                      <div style={{ marginTop: 4, fontSize: 15, fontWeight: 500, whiteSpace: "nowrap", fontFamily: mono ? "var(--font-mono)" : undefined }}>{v}</div>
                     </div>
                   ))}
                 </div>
-                <div style={{ maxWidth: 430, textAlign: "right", fontSize: 12, lineHeight: 1.5, color: dark ? c.muted : "#64748b" }}>
+                <div style={{ maxWidth: 320, textAlign: "right", fontSize: 11.5, lineHeight: 1.45, color: dark ? c.muted : "#64748b" }}>
                   Self-paced and unverified: progress was recorded by the learner in their own browser and is not checked by anyone. It records completion of the course material, not a supervised exam or an assessment of skill.
                 </div>
               </div>

@@ -48,7 +48,8 @@ track, then the **Kubernetes assessment** track. Foundations is optional and not
   whether you opened the solution. **Export** a backup file and **import** it in another browser or after
   a reinstall: progress is kept in your browser only.
 - **Certificate:** finish all 27 security modules and you get a **self-paced certificate of completion** with
-  your name, your stats, the date and a reference number. Choose a light or dark style, then **download it as a PNG**,
+  your name, your stats, the date, a reference number and a link to this course. Finished the optional
+  Foundations track too? It appears on the certificate and the count goes up to 35 modules. Choose a light or dark style, then **download it as a PNG**,
   print it or save it as a PDF, **share it on LinkedIn** (a ready-made post with a link to this repo) or **add it
   to your LinkedIn profile** under Licenses & certifications.
 
@@ -107,8 +108,8 @@ Linux and Windows (in the Ubuntu/WSL2 terminal):
 
 ```bash
 cd ~
-git clone https://github.com/jinnu92/container-security-lab.git
-cd container-security-lab
+git clone https://github.com/jinnu92/uncontained.git
+cd uncontained
 docker compose up -d --build        # first build takes a minute or two; the app listens on 127.0.0.1 only
 ```
 

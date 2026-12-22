@@ -9,7 +9,7 @@ Pick your operating system, follow its steps once, then go back to the
 
 At the end of every section there is a **check** to run. If each command prints a version, you're ready.
 
-> Clone the project into a folder under your **home folder** (for example `~/container-security-lab`).
+> Clone the project into a folder under your **home folder** (for example `~/uncontained`).
 > Docker on macOS and Windows can only see folders it shares, and your home folder is shared by default.
 
 ---
@@ -135,8 +135,8 @@ every command and your normal Windows browser for the app.
 
    ```bash
    cd ~
-   git clone https://github.com/jinnu92/container-security-lab.git
-   cd container-security-lab
+   git clone https://github.com/jinnu92/uncontained.git
+   cd uncontained
    ```
 
    Don't clone with Git for Windows into `C:\...` and run it from `/mnt/c/...`: it is slow, and the shell

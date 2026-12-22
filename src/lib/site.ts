@@ -1,5 +1,5 @@
 /** Where learners report problems. Change this if you fork the course. */
-export const REPO_URL = "https://github.com/jinnu92/container-security-lab";
+export const REPO_URL = "https://github.com/jinnu92/uncontained";
 
 /** Pre-filled "lesson problem" issue for one module. Only the module's slug and title go into the URL. */
 export function reportIssueUrl(slug: string, title: string): string {
