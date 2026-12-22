@@ -15,16 +15,31 @@ security bugs. Please don't report them.
 - A real secret (not a lab flag or lab password) committed to the repository.
 - A vulnerable dependency that actually affects the app.
 
-## How to report
+## How to report a vulnerability
 
 Please **don't open a public issue** for a security problem.
 
-- Use GitHub's **private vulnerability reporting**: the repository's **Security** tab → **Report a
-  vulnerability**.
-- Include what you found, how to reproduce it, and the impact you expect.
+Report it privately through GitHub's private vulnerability reporting:
+**<https://github.com/jinnu92/uncontained/security/advisories/new>**
+(or the repository's **Security** tab → **Report a vulnerability**).
 
-You should get a first reply within 7 days. We'll agree a fix and a disclosure date with you, and credit you
-in the release notes unless you'd rather stay anonymous.
+Please include:
+- what you found and where (file, page or command)
+- steps to reproduce it
+- the impact you expect, and any fix you suggest
+
+## Disclosure process and timeline
+
+| Step | Target |
+|---|---|
+| Acknowledge your report | within 7 days |
+| Confirm the issue and agree on severity with you | within 14 days |
+| Release a fix (critical and high issues first) | within 90 days of the report |
+| Publish a GitHub security advisory | when the fix is released |
+
+We follow coordinated disclosure: please give us the time above to fix the vulnerability before you share
+details publicly. If a fix needs longer, we'll tell you why and agree a new date with you. You'll be credited in
+the advisory and release notes unless you'd rather stay anonymous.
 
 ## Supported versions
 

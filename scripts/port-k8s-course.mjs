@@ -93,7 +93,7 @@ for (const L of LESSONS) {
   if (L.compare && COMPARE.length) {
     md.push("## Tools vs manual testing", "", "What kubescape (NSA framework) and trivy reported for the issues you found by hand in earlier lessons. **y** = found, **p** = partly, **n** = missed.", "");
     md.push("| Issue | Lesson | kubescape | trivy | Notes |", "|---|---|---|---|---|");
-    for (const r of COMPARE) md.push(`| ${mdx(r.i)} | ${r.l} | ${r.ks} | ${r.tv} | ${mdx(r.n).replace(/\|/g, "\\|")} |`);
+    for (const r of COMPARE) md.push(`| ${mdx(r.i)} | ${r.l} | ${r.ks} | ${r.tv} | ${mdx(r.n).replace(/\\/g, "\\\\").replace(/\|/g, "\\|")} |`);
     md.push("", "Before you look at the table, write down which issues you expect each tool to miss. Then compare.", "");
   }
   if (L.matrix) md.push("## Severity matrix", "", "Click the cell that matches a finding's likelihood and impact.", "", "<SeverityMatrix />", "");

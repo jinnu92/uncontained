@@ -1,5 +1,5 @@
 # Multi-stage build of the Next.js app (standalone output), run as a non-root user.
-FROM node:22-alpine AS deps
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS deps
 WORKDIR /app
 # Optional corporate TLS root CA (for example a proxy that inspects TLS): put *.pem files in certs/.
 COPY certs/ /tmp/certs/
@@ -8,14 +8,14 @@ ENV NODE_EXTRA_CA_CERTS=/tmp/extra-ca.pem
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci
 
-FROM node:22-alpine AS build
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-FROM node:22-alpine AS run
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS run
 # The app only needs node. Remove the package managers bundled with the base image (they are never used at run
 # time and carry their own vulnerable dependencies), and pick up Alpine security fixes.
 RUN apk upgrade --no-cache \

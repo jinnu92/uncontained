@@ -46,7 +46,8 @@ function subscribe(cb: () => void) {
 function newId() {
   const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const b = crypto.getRandomValues(new Uint8Array(8));
-  const s = [...b].map((x) => abc[x % abc.length]).join("");
+  // 32 characters, so the low 5 bits of each random byte pick one with no bias.
+  const s = [...b].map((x) => abc[x & 31]).join("");
   return `CSL-${s.slice(0, 4)}-${s.slice(4)}`;
 }
 
