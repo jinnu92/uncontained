@@ -59,7 +59,7 @@ Click **Start learning** and begin with Module 01.
 
 > **About the container-track terminal:** the in-browser terminal is **simulated**. It recognises the commands
 > each lab is built around and replies with realistic output; no real containers start. If a command you
-> know is valid is not recognised, open the lab's **hints**: they go from a general nudge to the exact command.
+> know is valid is not recognised, type `hint` in the terminal: hints go from a general nudge to the exact command.
 > Real container labs are on the [roadmap](docs/contributing.md#roadmap).
 
 Stop the app with `docker compose down`.

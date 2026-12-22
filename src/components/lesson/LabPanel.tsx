@@ -178,6 +178,13 @@ export default function LabPanel({ slug, lab, steps, done, onVerified }: Props) 
           {done && <span className="ml-auto rounded-full bg-ok/15 px-2 py-0.5 font-mono text-[10.5px] text-ok">completed</span>}
         </div>
         <p className="mt-2 text-[14px] leading-relaxed text-slate-300"><Inline text={lab.brief} /></p>
+        {lab.type === "mock-terminal" && (
+          <p className="mt-3 border-t border-white/10 pt-3 text-[12.5px] leading-relaxed text-slate-400">
+            <span className="font-semibold text-slate-300">Simulated terminal:</span> no real containers run. It
+            recognises the commands this lab is built around, so a valid command may not be recognised. If you get
+            stuck, type <code className="font-mono text-cyan-300">hint</code>.
+          </p>
+        )}
       </div>
 
       {lab.type === "mock-terminal" ? <MockLab slug={slug} onSession={setSessionId} /> : <ExternalLab steps={steps} />}
