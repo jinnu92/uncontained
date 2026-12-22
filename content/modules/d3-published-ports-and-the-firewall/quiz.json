@@ -1,0 +1,57 @@
+[
+  {
+    "question": "ufw denies 6379, yet a container published with `-p 6379:6379` is reachable from the LAN. Why?",
+    "options": [
+      "ufw only applies to IPv6 unless you enable IPv4 support",
+      "Docker turns ufw off while containers are running",
+      "Docker's DNAT turns the traffic into forwarded traffic, so ufw's INPUT rules never see it",
+      "The docker-proxy process runs as root, and root traffic skips all firewalls"
+    ],
+    "answer": 2,
+    "explanation": "Docker rewrites the destination in the nat table before filtering. The packet is then forwarded to the container through FORWARD and Docker's chains, not delivered through INPUT where ufw's rule sits."
+  },
+  {
+    "question": "Where should you put your own iptables rules to filter traffic to published ports?",
+    "options": [
+      "In the DOCKER-USER chain, which FORWARD runs before Docker's own chains",
+      "At the end of the FORWARD chain, after Docker's own rules",
+      "In the nat DOCKER chain, next to the DNAT rules",
+      "In ufw's INPUT rules, with `ufw deny <port>`"
+    ],
+    "answer": 0,
+    "explanation": "DOCKER-USER is processed first. Rules appended to FORWARD run after Docker has already accepted the packet, and ufw's input rules are never reached."
+  },
+  {
+    "question": "A DOCKER-USER rule uses `--dport 6379` and doesn't match anything when the host port is 16379. Why?",
+    "options": [
+      "DOCKER-USER only supports UDP rules",
+      "Docker deletes custom rules every minute",
+      "DOCKER-USER rules need `-t nat` to work",
+      "The packet was already DNAT'd, so it shows the container's port; use conntrack --ctorigdstport"
+    ],
+    "answer": 3,
+    "explanation": "By the time the packet reaches FORWARD, its destination is the container's IP and port. Match the original host port with `-m conntrack --ctorigdstport`."
+  },
+  {
+    "question": "What did Docker Engine 28.0 change?",
+    "options": [
+      "Ports are now published to 127.0.0.1 by default",
+      "It blocked direct access to container IPs from other hosts, and LAN access to loopback-published ports",
+      "ufw rules now apply to published ports automatically",
+      "It removed iptables support in favour of nftables"
+    ],
+    "answer": 1,
+    "explanation": "28.0 closed the direct-routing and loopback-neighbour leaks. Ports published without a host IP still bind to every address, and nftables arrived later, as an experimental backend in 29.0."
+  },
+  {
+    "question": "A host runs Engine 29 with `\"firewall-backend\": \"nftables\"`. The admin says \"our DOCKER-USER rules protect us\". What do you check?",
+    "options": [
+      "Nothing: DOCKER-USER works the same with every backend",
+      "That ufw is disabled, because it conflicts with nftables",
+      "Whether those rules exist at all: Docker doesn't create DOCKER-USER with nftables",
+      "That Swarm mode is on, which the nftables backend needs"
+    ],
+    "answer": 2,
+    "explanation": "With the nftables backend there is no DOCKER-USER chain; filtering needs the admin's own nftables table and chains. Old iptables DOCKER-USER jumps last only until they are removed or the host reboots. The backend doesn't support Swarm."
+  }
+]

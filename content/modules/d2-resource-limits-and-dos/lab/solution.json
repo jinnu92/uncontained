@@ -1,0 +1,37 @@
+[
+  {
+    "title": "Find the container that died",
+    "cmd": "docker ps -a",
+    "explain": "`orders-db` exited with code 137 seven hours ago, around the outage. 137 = 128 + 9 (SIGKILL)."
+  },
+  {
+    "title": "Confirm it was an OOM kill",
+    "cmd": "docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' orders-db",
+    "explain": "`true 137`: the kernel's OOM killer stopped the database. `docker events --filter event=oom` shows the same at 02:14."
+  },
+  {
+    "title": "Read the kernel's side",
+    "cmd": "journalctl -k | grep -i oom",
+    "explain": "`CONSTRAINT_NONE` and `global_oom`: the whole host ran out of memory. The process asking for memory was `python3` in `docker-9f3c7b21d0e4…`; the victim was `postgres`, which had stayed within its own 4 GiB limit."
+  },
+  {
+    "title": "Compare every container's limits",
+    "cmd": "docker inspect --format '{{.Name}} mem={{.HostConfig.Memory}} cpus={{.HostConfig.NanoCpus}} pids={{.HostConfig.PidsLimit}}' $(docker ps -aq)",
+    "explain": "Three containers have memory, CPU and PID limits. `reports-worker` (ID 9f3c7b21d0e4, the cpuset in the kernel log) has `mem=0 cpus=0 pids=<no value>`: none."
+  },
+  {
+    "title": "Confirm with live usage",
+    "cmd": "docker stats --no-stream",
+    "explain": "`reports-worker` uses 11.2 GiB with a LIMIT equal to the host's RAM, six CPUs and 1873 processes."
+  },
+  {
+    "title": "Check the logs and the Compose file",
+    "cmd": "docker logs --tail 5 reports-worker\ncat /srv/reports/compose.yaml",
+    "explain": "One user's \"all time\" export loaded 48 million rows into memory. The Compose file sets no limits, so nothing stopped it."
+  },
+  {
+    "title": "Read the culprit's labels",
+    "cmd": "docker inspect --format '{{json .Config.Labels}}' reports-worker",
+    "explain": "The labels name the owner (`bi-team`) and hold the reference. Submit the `CSL{...}` value from `com.acme.risk-ref` as the flag."
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "kind": "guide",
+    "title": "Resource constraints",
+    "url": "https://docs.docker.com/engine/containers/resource_constraints/",
+    "publisher": "Docker",
+    "supports": "No limits by default; --memory, --memory-swap, --cpus, --cpu-shares as a soft weight; host OOM behaviour; daemon OOM priority adjusted but containers' not; --oom-kill-disable warning."
+  },
+  {
+    "kind": "guide",
+    "title": "docker container run reference",
+    "url": "https://docs.docker.com/reference/cli/docker/container/run/",
+    "publisher": "Docker",
+    "supports": "--pids-limit; --ulimit nproc is per user, not per container; --storage-opt size only on some drivers (overlay2 needs XFS with pquota)."
+  },
+  {
+    "kind": "guide",
+    "title": "Compose Deploy Specification: resources",
+    "url": "https://docs.docker.com/reference/compose-file/deploy/",
+    "publisher": "Docker",
+    "supports": "deploy.resources.limits cpus, memory and pids."
+  },
+  {
+    "kind": "guide",
+    "title": "Compose file reference: container attributes",
+    "url": "https://docs.docker.com/reference/compose-file/container-spec/",
+    "publisher": "Docker",
+    "supports": "mem_limit, cpus and pids_limit must be consistent with deploy limits; ulimits; storage_opt."
+  },
+  {
+    "kind": "guide",
+    "title": "JSON File logging driver",
+    "url": "https://docs.docker.com/engine/logging/drivers/json-file/",
+    "publisher": "Docker",
+    "supports": "max-size defaults to -1 (unlimited); max-file only applies when max-size is set."
+  },
+  {
+    "kind": "standard",
+    "title": "CIS Docker Benchmark v1.9.1",
+    "url": "https://www.cisecurity.org/benchmark/docker",
+    "publisher": "Center for Internet Security",
+    "supports": "Section 5 recommendations on memory limits, CPU priority and the PIDs cgroup limit."
+  }
+]

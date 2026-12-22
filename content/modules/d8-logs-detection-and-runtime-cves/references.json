@@ -1,0 +1,54 @@
+[
+  {
+    "kind": "guide",
+    "title": "Configure logging drivers",
+    "url": "https://docs.docker.com/engine/logging/configure/",
+    "publisher": "Docker",
+    "supports": "json-file is the default driver; json-file does no rotation by default; use the local driver to prevent disk exhaustion. Driver options (max-size default -1, max-file) are on https://docs.docker.com/engine/logging/drivers/json-file/"
+  },
+  {
+    "kind": "incident",
+    "title": "runc security advisories (GHSA-xr7r-f8xq-vfvv, GHSA-9493-h29p-rfm2, GHSA-qw9x-cqr3-wc7r, GHSA-cgrx-mc8f-2prm and later)",
+    "url": "https://github.com/opencontainers/runc/security/advisories",
+    "publisher": "opencontainers/runc",
+    "year": 2026,
+    "supports": "CVE-2024-21626 (fixed in 1.1.12, 31 Jan 2024); CVE-2025-31133, CVE-2025-52565 and CVE-2025-52881 (fixed in 1.2.8, 1.3.3 and 1.4.0-rc.3, 5 Nov 2025); GHSA-g2c3-j8g3-7gpw (Nov 2026) and GHSA-xvf6-j2xc-68w3 (Dec 2026)."
+  },
+  {
+    "kind": "incident",
+    "title": "Docker security advisory: multiple vulnerabilities in runc, BuildKit and Moby",
+    "url": "https://www.docker.com/blog/docker-security-advisory-multiple-vulnerabilities-in-runc-buildkit-and-moby/",
+    "publisher": "Docker",
+    "year": 2024,
+    "supports": "CVE-2024-21626 with BuildKit CVE-2024-23651/23652/23653/23650 and Moby CVE-2024-24557; fixed in runc 1.1.12, BuildKit 0.12.5, Docker Engine 25.0.2 and 24.0.9."
+  },
+  {
+    "kind": "incident",
+    "title": "CVE-2019-5736 (GHSA-gxmr-w5mj-v8hh)",
+    "url": "https://github.com/advisories/GHSA-gxmr-w5mj-v8hh",
+    "publisher": "GitHub Advisory Database / NVD",
+    "year": 2019,
+    "supports": "runc through 1.0-rc6 (Docker before 18.09.2) lets attackers overwrite the host runc binary via /proc/self/exe and obtain host root; published 11 Feb 2019."
+  },
+  {
+    "kind": "tool",
+    "title": "Falco default rules",
+    "url": "https://falco.org/docs/reference/rules/default-rules/",
+    "publisher": "The Falco Project",
+    "supports": "Only stable rules load by default; rule maturity levels. Rule definitions: Terminal shell in container (stable, Notice) in https://github.com/falcosecurity/rules/blob/main/rules/falco_rules.yaml; Write below etc (Error) and Launch Sensitive Mount Container (Info, docker.sock) in falco-sandbox_rules.yaml."
+  },
+  {
+    "kind": "tool",
+    "title": "Install Falco from packages",
+    "url": "https://falco.org/docs/setup/packages/",
+    "publisher": "The Falco Project",
+    "supports": "The package installs falco-kmod, falco-modern-bpf and falco-custom services; enabling one creates the falco.service alias."
+  },
+  {
+    "kind": "standard",
+    "title": "MITRE ATT&CK T1611 Escape to Host",
+    "url": "https://attack.mitre.org/techniques/T1611/",
+    "publisher": "MITRE",
+    "supports": "Container escape to the host as an ATT&CK technique, used to label runtime CVE findings."
+  }
+]

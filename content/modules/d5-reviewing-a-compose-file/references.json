@@ -1,0 +1,51 @@
+[
+  {
+    "kind": "guide",
+    "title": "docker compose config",
+    "url": "https://docs.docker.com/reference/cli/docker/compose/config/",
+    "publisher": "Docker",
+    "supports": "compose config renders the data model applied to the engine, resolves variables and expands short syntax; --no-interpolate, --services, --images and --format options."
+  },
+  {
+    "kind": "guide",
+    "title": "Manage secrets securely in Docker Compose",
+    "url": "https://docs.docker.com/compose/how-tos/use-secrets/",
+    "publisher": "Docker",
+    "supports": "Secrets are mounted as files at /run/secrets/<name>; passing passwords and keys as environment variables risks unintentional information exposure, and environment variables are often available to all processes."
+  },
+  {
+    "kind": "guide",
+    "title": "Compose file reference: services",
+    "url": "https://docs.docker.com/reference/compose-file/services/",
+    "publisher": "Docker",
+    "supports": "Service attributes, including restart values no, always, on-failure[:max-retries] and unless-stopped."
+  },
+  {
+    "kind": "guide",
+    "title": "Port publishing and mapping",
+    "url": "https://docs.docker.com/engine/network/port-publishing/",
+    "publisher": "Docker",
+    "supports": "Without a host address, the daemon publishes ports to all host addresses; the default can be changed with the daemon's ip option."
+  },
+  {
+    "kind": "guide",
+    "title": "Docker Security Cheat Sheet",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html",
+    "publisher": "OWASP",
+    "supports": "Rules on not exposing the Docker socket, setting a user, limiting capabilities, no privilege escalation, port mapping with UFW (#5a), LSMs, resource limits, read-only filesystems and secrets."
+  },
+  {
+    "kind": "standard",
+    "title": "CIS Docker Benchmark",
+    "url": "https://www.cisecurity.org/benchmark/docker",
+    "publisher": "Center for Internet Security",
+    "supports": "Section 5 (Container Runtime) recommendations on privileged containers, the Docker socket, host interface binding, memory limits and restart policy."
+  },
+  {
+    "kind": "guide",
+    "title": "postgres (Docker Official Image): Docker Secrets",
+    "url": "https://hub.docker.com/_/postgres",
+    "publisher": "Docker Hub",
+    "supports": "The image reads POSTGRES_PASSWORD_FILE (the _FILE suffix) so a password can come from /run/secrets/ instead of an environment variable."
+  }
+]

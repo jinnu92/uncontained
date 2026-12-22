@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Map the networks",
+    "cmd": "docker network ls",
+    "explain": "Besides Docker's own `bridge`, `host` and `none`, there is one project network: `shop_default`."
+  },
+  {
+    "title": "See who shares it",
+    "cmd": "docker network inspect shop_default",
+    "explain": "`web`, `api` and `db` are all members, and no `enable_icc` option is set. Containers on one user-defined bridge expose all ports to each other."
+  },
+  {
+    "title": "Prove reach from the foothold",
+    "cmd": "docker exec web nc -zvw2 db 5432",
+    "explain": "From the internet-facing container, the database port answers. This is your evidence for the finding: write down the command and output."
+  },
+  {
+    "title": "Create an internal network",
+    "cmd": "docker network create --internal shop_backend",
+    "explain": "Internal networks have no default route, and Docker drops traffic between them and other networks."
+  },
+  {
+    "title": "Connect db and api to it",
+    "cmd": "docker network connect shop_backend db\ndocker network connect shop_backend api",
+    "explain": "Connect both before removing anything, so the API never loses its database."
+  },
+  {
+    "title": "Take db off the shared network (the fix)",
+    "cmd": "docker network disconnect shop_default db",
+    "explain": "Now `db` is only on `shop_backend`. `api` is the single container on both networks."
+  },
+  {
+    "title": "Re-test from web, by name and by IP",
+    "cmd": "docker exec web nc -zvw2 db 5432\ndocker exec web nc -zvw2 172.20.0.2 5432",
+    "explain": "The name no longer resolves and the new address times out: `web` has no path to the database."
+  },
+  {
+    "title": "Confirm the API still works",
+    "cmd": "docker exec api nc -zvw2 db 5432",
+    "explain": "The API reaches `db` over `shop_backend`. Read `compose.segmented.yaml` for the change the team should commit, then press **Verify fix**."
+  }
+]

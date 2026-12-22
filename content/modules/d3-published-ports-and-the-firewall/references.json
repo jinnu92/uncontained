@@ -1,0 +1,53 @@
+[
+  {
+    "kind": "guide",
+    "title": "Packet filtering and firewalls",
+    "url": "https://docs.docker.com/engine/network/packet-filtering-firewalls/",
+    "publisher": "Docker",
+    "supports": "Published ports bypass ufw because Docker routes container traffic in the nat table; firewalld docker zone and docker-forwarding policy; nftables backend is experimental."
+  },
+  {
+    "kind": "guide",
+    "title": "Docker with iptables",
+    "url": "https://docs.docker.com/engine/network/firewall-iptables/",
+    "publisher": "Docker",
+    "supports": "FORWARD jumps to DOCKER-USER before DOCKER-FORWARD; nat DOCKER chain; DOCKER-USER sees DNAT'd addresses, use conntrack; raw PREROUTING drops direct routing."
+  },
+  {
+    "kind": "guide",
+    "title": "Docker with nftables",
+    "url": "https://docs.docker.com/engine/network/firewall-nftables/",
+    "publisher": "Docker",
+    "supports": "firewall-backend option added in 29.0, experimental, no Swarm, no DOCKER-USER chain."
+  },
+  {
+    "kind": "guide",
+    "title": "Port publishing and mapping",
+    "url": "https://docs.docker.com/engine/network/port-publishing/",
+    "publisher": "Docker",
+    "supports": "Default bind to all addresses; binding to 127.0.0.1; daemon \"ip\" option; \"publishing container ports is insecure by default\"; allow-direct-routing and gateway modes."
+  },
+  {
+    "kind": "guide",
+    "title": "Docker Engine 28 release notes",
+    "url": "https://docs.docker.com/engine/release-notes/28/",
+    "publisher": "Docker",
+    "supports": "28.0.0 (2025-02-19) blocks direct access and loopback-neighbour access; nat-unprotected; 28.2.0 adds allow-direct-routing; 28.3.3 fixes CVE-2025-54388.",
+    "year": 2025
+  },
+  {
+    "kind": "incident",
+    "title": "GHSA-x4rx-4gw3-53p4 (CVE-2025-54388): firewalld reload makes published container ports accessible from remote hosts",
+    "url": "https://github.com/moby/moby/security/advisories/GHSA-x4rx-4gw3-53p4",
+    "publisher": "Moby project",
+    "supports": "After a firewalld reload (28.2.x to 28.3.2), hosts with a route to a bridge network could reach published ports, even loopback-bound ones; fixed in 28.3.3.",
+    "year": 2025
+  },
+  {
+    "kind": "standard",
+    "title": "CIS Docker Benchmark v1.9.1",
+    "url": "https://www.cisecurity.org/benchmark/docker",
+    "publisher": "Center for Internet Security",
+    "supports": "\"Ensure that incoming container traffic is bound to a specific host interface\" and \"Ensure that only needed ports are open on the container\"."
+  }
+]

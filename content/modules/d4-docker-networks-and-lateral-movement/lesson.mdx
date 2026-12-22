@@ -1,0 +1,139 @@
+<Callout type="note" title="Docker security · Networks">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in the lab terminal.
+
+</Callout>
+
+## The risk
+
+Publishing ports decides what the outside world can reach. It says nothing about what containers can reach
+**from inside**. Docker's documentation puts it plainly: containers on the same user-defined bridge network
+"effectively expose all ports to each other". A Compose project puts every service on one network by
+default, so the public web container sits in the same room as the database, the cache and the admin panel.
+When an attacker gets code execution in the web container, the next hop is one `nc` away.
+
+## Why it matters
+
+In **Container escape & privileged flags** you broke out of a container; here the attacker doesn't need to.
+Lateral movement between containers is quieter and often just as valuable: a database with a default
+password, a Redis without auth, an internal admin API that trusts "anything inside". This is the Docker
+version of the segmentation you met in **Network policies & runtime defense**, and it complements the host
+view from **Docker host & daemon review**: that module asked who can reach the daemon, this one asks what
+each container can reach.
+
+<Callout type="tip" title="An open-plan office">
+A Docker network is an open-plan office: everyone at a desk in the room can walk up to anyone else. A
+published port is the front door to the street. Locking the front door does nothing about the intern
+walking over to the finance desk. Segmentation means separate rooms, with only the people who need both
+holding keys to both.
+</Callout>
+
+## How Docker networks work
+
+| Network | Name resolution | Who can reach whom |
+|---|---|---|
+| Default `bridge` (`docker0`) | none: by IP only (or legacy `--link`) | every container on it, on any port, unless the daemon runs with `--icc=false` |
+| User-defined bridge (`docker network create`, every Compose network) | embedded DNS by container and service name | every container on that network, on any port; containers on other networks only through published ports |
+| `internal: true` / `--internal` | DNS between members | members reach each other; no default route, traffic to and from other networks is dropped |
+| `--network host` | the host's own | no network isolation at all: the container shares the host's network stack, including services bound to `127.0.0.1` |
+
+Three details assessors miss:
+
+- **A container on two networks is a bridge between them.** Compose's own example puts `app` on both
+  `frontend` and `backend`. That is fine for the API, and a finding for the web proxy.
+- **icc is per network.** The daemon's `--icc=false` (or `"icc": false` in `daemon.json`) only affects the
+  default bridge. On a user-defined bridge the equivalent is the driver option
+  `com.docker.network.bridge.enable_icc`, which is `true` unless someone set it.
+- **Internal does not mean invisible to the host.** Docker's reference notes that the host can still reach
+  every container IP on an internal network. Internal networks stop container traffic leaving, and stop
+  other networks getting in; they are not a host firewall.
+
+## How an assessor checks it
+
+Start with the map, then test from inside the container an attacker would land in.
+
+```bash title="Map networks and members"
+docker network ls
+docker network inspect shop_default          # Containers, Internal, Options (enable_icc)
+docker ps --format 'table {{.Names}}\t{{.Networks}}\t{{.Ports}}'
+docker inspect db --format '{{json .NetworkSettings.Networks}}'
+docker inspect web --format '{{.HostConfig.NetworkMode}}'   # "host" is its own finding
+```
+
+```bash title="Test reach from the foothold"
+docker exec web getent hosts db              # does the name resolve?
+docker exec web nc -zvw2 db 5432             # is the port open?
+```
+
+Build a small matrix: for each internet-facing container, list every other container it shares a network
+with and which of their ports answer. Check by IP as well as by name: removing a DNS name is not removing
+reach. If the image has no `nc`, attach a tools container to the same namespace
+(`docker run --rm --network container:web <tools-image> ...`), with the client's agreement.
+
+## Vulnerable vs hardened
+
+<Compare>
+
+```yaml title="compose.yaml: one flat network"
+services:
+  web:
+    image: shop/web:3.2
+    ports: ["443:8443"]
+  api:
+    image: shop/api:3.2
+  db:
+    image: postgres:17
+    secrets: [db_password]
+# no networks: block, so all three join shop_default
+```
+
+```yaml title="compose.yaml: front and internal back"
+services:
+  web:
+    image: shop/web:3.2
+    ports: ["443:8443"]
+    networks: [front]
+  api:
+    image: shop/api:3.2
+    networks: [front, backend]
+  db:
+    image: postgres:17
+    secrets: [db_password]
+    networks: [backend]
+networks:
+  front: {}
+  backend:
+    internal: true
+```
+
+</Compare>
+
+`web` can reach `api` (it needs to), `api` can reach `db`, and `web` cannot reach `db` at all. Because
+`backend` is internal, a compromised `db` also has no route out to fetch tools or send data. On the default
+bridge, set `"icc": false` in `daemon.json` so containers started without a network can't talk to each other.
+Avoid `network_mode: host` unless the service truly needs it, and record why when it does.
+
+## How to rate and report it
+
+Rate by what the reachable service gives an attacker, not by the fact that a port is open:
+
+| Finding | Usual severity | Why |
+|---|---|---|
+| Internet-facing container shares a network with a database or admin API that has weak or no authentication | High | one foothold gives the data |
+| Same, but the backend service needs strong credentials the web container does not hold | Medium | reach exists; exploitation needs a second weakness |
+| A service runs with `--network host` | Medium to High | it can reach everything bound to the host's loopback, and an attacker in it is on the host's network |
+| Default bridge with icc enabled, containers on it | Low to Medium | depends on what runs there |
+
+Map it to the CIS Docker Benchmark 1.9.1 recommendations "Ensure network traffic is restricted between
+containers on the default bridge" and "Ensure that the host's network namespace is not shared", and to
+OWASP Docker Security Cheat Sheet rule #5, "Be mindful of Inter-Container Connectivity". Quote titles, not
+numbers, as you learned in **Docker host & daemon review**. Show the evidence: the `network inspect`
+member list and the `nc` result from the foothold, before and after.
+
+## What you will do
+
+1. List the networks on `app-01` and see which containers share `shop_default`
+2. Prove from `web` that `db` resolves and port 5432 is open
+3. Create an internal network `shop_backend` and connect `db` and `api` to it
+4. Disconnect `db` from `shop_default` (the fix)
+5. Re-test: `web` can no longer reach `db`, `api` still can; then verify the fix

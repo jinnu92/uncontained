@@ -1,0 +1,146 @@
+{
+  "hostname": "app-03",
+  "prompt": "admin@app-03:~$ ",
+  "boot": [
+    "[lab] ssh admin@10.20.6.12 (app-03, Ubuntu 24.04, Docker Engine 29.1, sudo allowed)",
+    "[lab] change ticket: enable user namespace remapping on app-03; test container `probe` is running",
+    "[lab] host shell ready (mock mode)"
+  ],
+  "hints": [
+    "Measure first. Does the daemon report a user namespace in its security options? And who owns the probe's `sleep` process on the host?",
+    "`docker exec probe id` always says root. Look from the host: `ps -eo user,pid,cmd | grep sleep`, or get the PID with `docker inspect --format '{{.State.Pid}}' probe` and read `/proc/<pid>/uid_map`.",
+    "userns-remap is a daemon setting in `/etc/docker/daemon.json` (there isn't one yet). The value `default` makes Docker create a `dockremap` user and use its range in /etc/subuid.",
+    "dockerd reads daemon.json only at start-up, so restart it. Remapped containers live in a new storage folder, so start the probe again, then re-check from the host.",
+    "Exact commands: echo '{ \"userns-remap\": \"default\" }' | sudo tee /etc/docker/daemon.json  then  sudo systemctl restart docker  then  docker run -d --name probe alpine sleep 3600  then re-check with `ps -eo user,pid,cmd | grep sleep` and press Verify fix"
+  ],
+  "fixMessage": "Fix verified: userns-remap is on, and the probe's root is host UID 165536, not 0.",
+  "commands": [
+    {
+      "cmd": [
+        "docker info --format '{{.SecurityOptions}}'",
+        "docker info -f '{{.SecurityOptions}}'"
+      ],
+      "out": "[name=apparmor name=seccomp,profile=builtin name=cgroupns]\n\nNo `name=userns` and no `name=rootless`: containers share the host's user IDs.",
+      "outFixed": "[name=apparmor name=seccomp,profile=builtin name=userns name=cgroupns]\n\n`name=userns`: the daemon starts containers in a user namespace."
+    },
+    {
+      "cmd": [
+        "docker info --format '{{.DockerRootDir}}'",
+        "docker info -f '{{.DockerRootDir}}'"
+      ],
+      "out": "/var/lib/docker",
+      "outFixed": "/var/lib/docker/165536.165536"
+    },
+    {
+      "cmd": [
+        "docker ps"
+      ],
+      "out": "CONTAINER ID   IMAGE     COMMAND        STATUS          NAMES\n2c71e0a9b3f4   alpine    \"sleep 3600\"   Up 6 minutes    probe",
+      "outFixed": "CONTAINER ID   IMAGE     COMMAND        STATUS          NAMES\n8d4f2a6c1e90   alpine    \"sleep 3600\"   Up 20 seconds   probe"
+    },
+    {
+      "cmd": [
+        "docker exec probe id"
+      ],
+      "out": "uid=0(root) gid=0(root) groups=0(root),1(bin),2(daemon),3(sys),4(adm),6(disk),10(wheel),11(floppy),20(dialout),26(tape),27(video)",
+      "outFixed": "uid=0(root) gid=0(root) groups=0(root),1(bin),2(daemon),3(sys),4(adm),6(disk),10(wheel),11(floppy),20(dialout),26(tape),27(video)\n\nStill root inside: that never changes. The host side is what matters."
+    },
+    {
+      "cmd": [
+        "ps -eo user,pid,cmd | grep sleep",
+        "ps aux | grep sleep",
+        "ps -eo user,pid,cmd | grep 'sleep 3600'",
+        "ps -o user,pid,cmd -C sleep"
+      ],
+      "out": "root        4187  sleep 3600\nadmin       4402  grep --color=auto sleep\n\nThe container's root is `root` (UID 0) on the host.",
+      "outFixed": "165536      5520  sleep 3600\nadmin       5611  grep --color=auto sleep\n\nThe same process now belongs to UID 165536: no name, no privileges on the host."
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{.State.Pid}}' probe",
+        "docker inspect -f '{{.State.Pid}}' probe",
+        "docker inspect probe --format '{{.State.Pid}}'"
+      ],
+      "out": "4187",
+      "outFixed": "5520"
+    },
+    {
+      "cmd": [
+        "cat /proc/4187/uid_map"
+      ],
+      "out": "         0          0 4294967295\n\nInside ID 0 = outside ID 0, for every ID: no remapping.",
+      "outFixed": "cat: /proc/4187/uid_map: No such file or directory\n\nThat PID belonged to the old probe. Get the new one with docker inspect."
+    },
+    {
+      "cmd": [
+        "cat /proc/5520/uid_map"
+      ],
+      "out": "cat: /proc/5520/uid_map: No such file or directory",
+      "outFixed": "         0     165536      65536\n\nContainer IDs 0–65535 are host IDs 165536–231071."
+    },
+    {
+      "cmd": [
+        "cat /etc/docker/daemon.json",
+        "sudo cat /etc/docker/daemon.json"
+      ],
+      "out": "cat: /etc/docker/daemon.json: No such file or directory\n\nNo daemon.json: dockerd runs with its defaults.",
+      "outFixed": "{ \"userns-remap\": \"default\" }"
+    },
+    {
+      "cmd": [
+        "grep dockremap /etc/subuid /etc/subgid",
+        "grep dockremap /etc/subuid"
+      ],
+      "out": "\n(no match: there is no dockremap range yet)",
+      "outFixed": "/etc/subuid:dockremap:165536:65536\n/etc/subgid:dockremap:165536:65536"
+    },
+    {
+      "cmd": [
+        "id dockremap"
+      ],
+      "out": "id: 'dockremap': no such user",
+      "outFixed": "uid=996(dockremap) gid=986(dockremap) groups=986(dockremap)"
+    },
+    {
+      "cmd": [
+        "sudo ls /var/lib/docker",
+        "sudo ls -l /var/lib/docker"
+      ],
+      "out": "buildkit  containers  engine-id  image  network  overlay2  plugins  runtimes  swarm  tmp  volumes",
+      "outFixed": "165536.165536  buildkit  containers  engine-id  image  network  overlay2  plugins  runtimes  swarm  tmp  volumes\n\nRemapped images and containers live in 165536.165536, owned by the mapped UID."
+    },
+    {
+      "cmd": [
+        "docker run --rm -v /etc:/host-etc alpine head -1 /host-etc/shadow",
+        "docker run --rm -v /etc:/host-etc alpine cat /host-etc/shadow"
+      ],
+      "out": "root:*:20084:0:99999:7:::\n\nContainer root read a root-only host file through the mount: it is host root.",
+      "outFixed": "head: /host-etc/shadow: Permission denied\n\nSame mount, same command: container root is UID 165536 on the host, so the host's permissions apply."
+    },
+    {
+      "cmd": [
+        "echo '{ \"userns-remap\": \"default\" }' | sudo tee /etc/docker/daemon.json",
+        "echo '{\"userns-remap\": \"default\"}' | sudo tee /etc/docker/daemon.json",
+        "echo '{\"userns-remap\":\"default\"}' | sudo tee /etc/docker/daemon.json",
+        "echo '{ \"userns-remap\": \"default\" }' | sudo tee /etc/docker/daemon.json > /dev/null"
+      ],
+      "fix": true,
+      "out": "{ \"userns-remap\": \"default\" }\n\nSaved. dockerd reads daemon.json only when it starts: restart it next."
+    },
+    {
+      "cmd": [
+        "sudo systemctl restart docker"
+      ],
+      "out": "\n(no output: dockerd restarted)",
+      "outFixed": "\n(no output: dockerd restarted with userns-remap)\n\nExisting images and containers are kept under the old storage folder and are hidden now. Start the probe again: docker run -d --name probe alpine sleep 3600"
+    },
+    {
+      "cmd": [
+        "docker run -d --name probe alpine sleep 3600",
+        "docker run -d --name=probe alpine sleep 3600"
+      ],
+      "out": "docker: Error response from daemon: Conflict. The container name \"/probe\" is already in use by container \"2c71e0a9b3f4...\". You have to remove (or rename) that container to be able to reuse that name.",
+      "outFixed": "Unable to find image 'alpine:latest' locally\nlatest: Pulling from library/alpine\nStatus: Downloaded newer image for alpine:latest\n8d4f2a6c1e90b7d35f0c2e8a4b6d1f3e5a7c9b0d2e4f6a8c1b3d5e7f9a0c2e4b\n\nThe image was pulled again into the remapped storage. Re-check from the host."
+    }
+  ]
+}

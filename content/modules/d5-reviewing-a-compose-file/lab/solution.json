@@ -1,0 +1,41 @@
+[
+  {
+    "title": "Look at the project folder",
+    "cmd": "ls -la",
+    "explain": "A `compose.yaml`, an `.env` file and a `secrets` folder. `.env` feeds `${...}` placeholders, so it is part of the review."
+  },
+  {
+    "title": "Read the Compose file",
+    "cmd": "cat compose.yaml",
+    "explain": "Walk the checklist per service: `worker` is privileged, `monitor` has host PID and the Docker socket, `app` turns seccomp off, `db` publishes 5432 on all addresses, `:latest` tags, no `user:` or limits. `worker` also takes `PAYMENTS_API_KEY` through `environment:`."
+  },
+  {
+    "title": "Render what the engine receives",
+    "cmd": "docker compose config --no-interpolate",
+    "explain": "The canonical form, with placeholders left as written so you can paste it into notes. Plain `docker compose config` would fill in the key's value."
+  },
+  {
+    "title": "Confirm the privileged worker",
+    "cmd": "docker inspect shop-worker-1 --format '{{.HostConfig.Privileged}} {{.HostConfig.PidMode}}'",
+    "explain": "`true`: the running container matches the file. Combined with the next check, this is the host-takeover finding."
+  },
+  {
+    "title": "Confirm the socket mount",
+    "cmd": "docker inspect shop-monitor-1 --format '{{json .HostConfig.Binds}}'",
+    "explain": "`/var/run/docker.sock` read-write: control of `monitor` is control of the daemon, which is root on the host."
+  },
+  {
+    "title": "Check exposure and hardening",
+    "cmd": "docker inspect shop-db-1 --format '{{json .HostConfig.PortBindings}}'\ndocker inspect shop-app-1 --format '{{.Config.User}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}'",
+    "explain": "An empty `HostIp` means all host addresses. `app` has no user, a writable root filesystem and no limits: group these into one low hardening finding."
+  },
+  {
+    "title": "Find where the key ended up",
+    "cmd": "docker inspect shop-worker-1 --format '{{json .Config.Env}}'",
+    "explain": "The placeholder was filled in at startup: the live payments key is in the container's environment. Recommend rotating it and moving it to `secrets:`."
+  },
+  {
+    "title": "Submit",
+    "explain": "Submit the value of `PAYMENTS_API_KEY` (`CSL{...}`). In your report, show only the variable name and a few characters, never the full key."
+  }
+]

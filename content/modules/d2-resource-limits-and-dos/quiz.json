@@ -1,0 +1,57 @@
+[
+  {
+    "question": "What resource limits does a container get if you set none?",
+    "options": [
+      "Half the host's memory and one CPU",
+      "The limits in the image's Dockerfile",
+      "None: it can use what the kernel allows",
+      "Whatever the CIS Benchmark recommends"
+    ],
+    "answer": 2,
+    "explanation": "Docker sets no memory, CPU or PID limits by default. A container can use as much of each resource as the host's kernel scheduler allows."
+  },
+  {
+    "question": "The kernel log says `constraint=CONSTRAINT_NONE … global_oom … task=postgres`. What does it tell you?",
+    "options": [
+      "The whole host ran out of memory; postgres was the victim, not necessarily the cause",
+      "postgres went over its own container memory limit and was killed for it",
+      "postgres has `--oom-kill-disable` set, so the kernel had to skip over it",
+      "A fork bomb inside the postgres container filled the host's process table"
+    ],
+    "answer": 0,
+    "explanation": "CONSTRAINT_NONE and global_oom mean no cgroup limit was hit: the host ran out. Look at which process \"invoked oom-killer\" and its cgroup to find the culprit."
+  },
+  {
+    "question": "Which setting stops a fork bomb inside one container from exhausting the host?",
+    "options": [
+      "`--cpu-shares 512`",
+      "`--ulimit nproc=256`",
+      "`--memory-reservation 256m`",
+      "`--pids-limit 256`"
+    ],
+    "answer": 3,
+    "explanation": "`--pids-limit` caps processes per container through the PIDs cgroup. `nproc` counts per user across the host, `--cpu-shares` is only a weight, and a reservation is a soft memory target."
+  },
+  {
+    "question": "`docker stats` shows `MEM USAGE / LIMIT 11.2GiB / 15.6GiB` on a 16 GiB host. What does the LIMIT tell you?",
+    "options": [
+      "The container has a 15.6 GiB memory limit set by its Compose file",
+      "The container has no memory limit: the LIMIT is simply the host's RAM",
+      "Docker reserved 15.6 GiB for this container when it started",
+      "The container has swap enabled and 15.6 GiB is the swap total"
+    ],
+    "answer": 1,
+    "explanation": "Without `--memory`, docker stats reports the host's total memory as the limit. Confirm with `HostConfig.Memory`, which is 0."
+  },
+  {
+    "question": "A container's `HostConfig.LogConfig` is `{json-file map[]}`. Why is that a finding?",
+    "options": [
+      "json-file sends logs over the network in plain text",
+      "Its logs are deleted each time the container restarts",
+      "json-file has no max-size by default, so logs can fill the disk",
+      "json-file logs are readable by every container on the host"
+    ],
+    "answer": 2,
+    "explanation": "The json-file driver's max-size defaults to unlimited, so nothing is rotated. Set max-size and max-file per container or in daemon.json's log-opts."
+  }
+]

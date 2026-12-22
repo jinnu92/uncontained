@@ -1,0 +1,52 @@
+[
+  {
+    "kind": "guide",
+    "title": "docker login: credential stores and credential helpers",
+    "url": "https://docs.docker.com/reference/cli/docker/login/",
+    "publisher": "Docker",
+    "supports": "Without a credential store, logins are stored in config.json in base64; credsStore sets one helper, credHelpers sets helpers per registry; default helpers are osxkeychain, wincred and pass (then secretservice)."
+  },
+  {
+    "kind": "guide",
+    "title": "Docker Content Trust (retirement notice)",
+    "url": "https://docs.docker.com/retired/",
+    "publisher": "Docker",
+    "year": 2026,
+    "supports": "DCT and the Notary v1 service at notary.docker.io are being fully retired, going offline on 8 December 2026; alternatives are Sigstore/cosign and Notation."
+  },
+  {
+    "kind": "guide",
+    "title": "docker image pull: pull an image by digest",
+    "url": "https://docs.docker.com/reference/cli/docker/image/pull/",
+    "publisher": "Docker",
+    "supports": "A digest is an immutable identifier; pinning by digest means you no longer receive updates such as security fixes until you change it."
+  },
+  {
+    "kind": "tool",
+    "title": "Harbor: create robot accounts",
+    "url": "https://goharbor.io/docs/main/working-with-projects/project-configuration/create-robot-accounts/",
+    "publisher": "Harbor (CNCF)",
+    "supports": "Robot account names use a prefix plus project+name; project robots act only within their project, can have pull-only permissions and an expiry date."
+  },
+  {
+    "kind": "tool",
+    "title": "Cosign: verifying signatures",
+    "url": "https://docs.sigstore.dev/cosign/verifying/verify/",
+    "publisher": "Sigstore",
+    "supports": "cosign verify with --key, or keyless with --certificate-identity and --certificate-oidc-issuer."
+  },
+  {
+    "kind": "guide",
+    "title": "Registry as a pull-through cache (registry-mirrors) and Registry Access Management",
+    "url": "https://docs.docker.com/docker-hub/image-library/mirror/",
+    "publisher": "Docker",
+    "supports": "registry-mirrors in daemon.json; only Docker Hub can be mirrored; a mirror configured with Hub credentials exposes that account's images. Registry Access Management (Docker Business) applies to Docker Desktop only: https://docs.docker.com/enterprise/security/hardened-desktop/registry-access-management/"
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Top 10 CI/CD Security Risks",
+    "url": "https://owasp.org/www-project-top-10-ci-cd-security-risks/",
+    "publisher": "OWASP",
+    "supports": "CICD-SEC-6 Insufficient Credential Hygiene and CICD-SEC-9 Improper Artifact Integrity Validation."
+  }
+]

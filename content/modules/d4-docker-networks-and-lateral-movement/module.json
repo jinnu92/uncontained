@@ -1,0 +1,27 @@
+{
+  "title": "Docker networks and container-to-container reach",
+  "track": "docker",
+  "order": 4,
+  "summary": "A Docker network is a flat room: every container in it can reach every port of every other one. Map which containers share a network, prove that a public web container can reach an admin database, then move the database to an internal network and re-test.",
+  "objectives": [
+    "Explain how the default bridge, user-defined bridges, internal networks and host networking differ in reach",
+    "Map a host's networks and their members with `docker network ls` and `docker network inspect`",
+    "Prove container-to-container reach from inside a container with `getent` and `nc`",
+    "Segment a flat network with an internal backend network and confirm the fix by re-testing"
+  ],
+  "difficulty": "Intermediate",
+  "minutes": 35,
+  "tags": [
+    "Docker networks",
+    "lateral movement",
+    "internal networks",
+    "CIS Docker §5",
+    "OWASP Docker Cheat Sheet"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "On `app-01` the `shop` Compose project runs `web` (public nginx), `api` and `db` (the PostgreSQL admin database) on one network. Map the networks, prove that `web` can reach `db` on port 5432, then segment: create an internal network `shop_backend`, connect `db` and `api` to it and take `db` off the shared network. Re-test from `web` and `api`, then verify your fix.",
+    "verify": "fix",
+    "isolation": "standard"
+  }
+}

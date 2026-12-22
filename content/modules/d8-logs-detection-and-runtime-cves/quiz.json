@@ -1,0 +1,57 @@
+[
+  {
+    "question": "`payments-api` printed its `DATABASE_URL`, password included, at startup. The logs use the default driver and are shipped to a central search tool. What do you recommend first?",
+    "options": [
+      "Delete the container's `-json.log` file so the line is gone",
+      "Switch the daemon to the `local` logging driver",
+      "Rotate the database password, then stop the app logging its configuration",
+      "Restrict `docker logs` to the root user"
+    ],
+    "answer": 2,
+    "explanation": "The secret is already in every copy of the log, including the central tool. Rotation makes it worthless; fixing the app stops it happening again. Changing driver only helps with rotation, and deleting one file leaves the copies."
+  },
+  {
+    "question": "Falco is running with its default configuration. An attacker writes to `/etc/cron.d/backup` inside a container. Which statement is right?",
+    "options": [
+      "\"Write below etc\" is a sandbox rule, so unless someone enabled it this write raises no alert",
+      "Falco always alerts on writes below `/etc`; that is its default behaviour",
+      "Falco cannot see writes inside containers, only on the host",
+      "\"Terminal shell in container\" will report the file write as well"
+    ],
+    "answer": 0,
+    "explanation": "By default only stable rules load. \"Write below etc\" is in the sandbox ruleset, so check which rule files are loaded before you rely on it. Falco does see syscalls from containers."
+  },
+  {
+    "question": "`runc --version` on a host prints `runc version 1.2.5`. The runc advisory for CVE-2025-31133 lists patched versions 1.2.8, 1.3.3 and 1.4.0-rc.3. What do you report?",
+    "options": [
+      "Nothing: 1.2.x is an older branch that the 2025 advisories do not cover",
+      "The host is vulnerable: 1.2.5 is below the 1.2.8 fix on its branch; upgrade the package that ships runc",
+      "Rebuild all images on a patched base image, which replaces the runc they use",
+      "Report it as informational: these bugs need `--privileged`, which the host does not use"
+    ],
+    "answer": 1,
+    "explanation": "The advisory affects runc 1.2.7 and earlier on the 1.2 branch. runc runs on the host, so images don't carry it, and these escapes do not need privileged containers."
+  },
+  {
+    "question": "Why can CVE-2024-21626 (\"Leaky Vessels\") break out of a container that has no privileged flags or extra capabilities?",
+    "options": [
+      "Because it needs the Docker socket mounted, which most containers have",
+      "Because BuildKit runs every container as root on the host",
+      "Because Docker disables seccomp for containers built with `WORKDIR`",
+      "Because the bug is in runc itself: a leaked file descriptor gives the process a working directory on the host"
+    ],
+    "answer": 3,
+    "explanation": "runc leaked a host file descriptor, and setting the working directory under `/proc/self/fd/` put the process in the host's filesystem. The flaw is in the runtime, so hardening flags do not prevent it; upgrading to runc 1.1.12 or later does."
+  },
+  {
+    "question": "Falco reports \"Container with sensitive mount started\" for `portainer_agent`, which mounts `/var/run/docker.sock`. It has run that way for a year. How do you treat it?",
+    "options": [
+      "As an active intrusion: isolate the host immediately",
+      "As noise: disable the rule so it stops firing",
+      "As a known, documented risk: the agent is root-equivalent; record it and limit who can reach it",
+      "As a false positive: `docker.sock` is read-only inside containers"
+    ],
+    "answer": 2,
+    "explanation": "Context decides triage. A long-standing management agent is expected, but whoever controls it controls the daemon, so it belongs in the report as a risk. The socket is not made read-only by mounting it, and disabling the rule would hide a new, unexpected mount."
+  }
+]

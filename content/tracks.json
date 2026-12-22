@@ -13,6 +13,13 @@
     "accent": "cyan"
   },
   {
+    "id": "docker",
+    "title": "Docker security",
+    "summary": "Advanced and optional, after the container track: rootless Docker and user-namespace remapping, resource limits, published ports and the host firewall, Docker networks, reviewing Compose files, BuildKit secrets, registry credentials and image trust, and runtime detection and CVEs. Each module has a simulated terminal lab. Not needed for the certificate, but listed on it once you finish it.",
+    "accent": "violet",
+    "required": false
+  },
+  {
     "id": "kubernetes",
     "title": "Kubernetes assessment",
     "summary": "A complete Kubernetes security assessment, practised on your own kind cluster (run ./setup.sh once): scoping, reconnaissance, configuration and identity review, admission control, the control plane, supply chain and GitOps, penetration testing, detection, reporting, and a blind capstone.",

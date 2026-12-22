@@ -1,0 +1,47 @@
+[
+  {
+    "title": "Check the daemon's security options",
+    "cmd": "docker info --format '{{.SecurityOptions}}'",
+    "explain": "No `name=userns` and no `name=rootless`: the daemon does not remap users."
+  },
+  {
+    "title": "Find the probe's process on the host",
+    "cmd": "ps -eo user,pid,cmd | grep sleep",
+    "explain": "Inside, the probe says it is root. On the host, its `sleep` belongs to `root` (UID 0): no remapping."
+  },
+  {
+    "title": "Read the user ID map",
+    "cmd": "docker inspect --format '{{.State.Pid}}' probe\ncat /proc/4187/uid_map",
+    "explain": "`0 0 4294967295` maps every ID to itself. This host-side output is the evidence for the finding."
+  },
+  {
+    "title": "Show the impact",
+    "cmd": "docker run --rm -v /etc:/host-etc alpine head -1 /host-etc/shadow",
+    "explain": "Container root reads `/etc/shadow` through a mount, because it is host root. Any breakout would land the same way."
+  },
+  {
+    "title": "Enable userns-remap",
+    "cmd": "echo '{ \"userns-remap\": \"default\" }' | sudo tee /etc/docker/daemon.json",
+    "explain": "Creates `/etc/docker/daemon.json` with `\"userns-remap\": \"default\"`. Docker will create the `dockremap` user and use its `/etc/subuid` and `/etc/subgid` ranges."
+  },
+  {
+    "title": "Restart the daemon",
+    "cmd": "sudo systemctl restart docker",
+    "explain": "dockerd reads daemon.json only when it starts. Remapped data lives in `/var/lib/docker/165536.165536`, so old images and containers are hidden."
+  },
+  {
+    "title": "Start the probe again",
+    "cmd": "docker run -d --name probe alpine sleep 3600",
+    "explain": "The image is pulled again into the remapped storage and the probe starts in a user namespace."
+  },
+  {
+    "title": "Prove it from the host",
+    "cmd": "ps -eo user,pid,cmd | grep sleep\ncat /proc/5520/uid_map",
+    "explain": "The `sleep` process now belongs to UID 165536, and `uid_map` reads `0 165536 65536`."
+  },
+  {
+    "title": "Re-test the impact, then verify",
+    "cmd": "docker run --rm -v /etc:/host-etc alpine head -1 /host-etc/shadow",
+    "explain": "Permission denied: the host's file permissions now apply to container root. Press **Verify fix**."
+  }
+]

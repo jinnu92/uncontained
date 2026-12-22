@@ -1,0 +1,57 @@
+[
+  {
+    "question": "On a default Docker host, a container's main process runs as root. Who is it on the host?",
+    "options": [
+      "UID 0: without a user namespace, container root is host root",
+      "The dockremap user, which Docker creates on every install",
+      "The user who typed `docker run`, as the client passes its UID",
+      "An unprivileged UID chosen at random for each new container"
+    ],
+    "answer": 0,
+    "explanation": "Docker does not remap users by default. Capabilities, seccomp and AppArmor limit what UID 0 can do, but the identity on the host is still UID 0."
+  },
+  {
+    "question": "`cat /proc/5520/uid_map` prints `0 165536 65536`. What does it mean?",
+    "options": [
+      "The process may use at most 65,536 files at once",
+      "Container IDs 0–65535 map to host IDs 165536–231071",
+      "Host UID 0 maps to container UID 165536 for 65,536 seconds",
+      "The process has been granted 65,536 capabilities by the daemon"
+    ],
+    "answer": 1,
+    "explanation": "The three fields are: first ID inside, first ID outside, count. Container root (0) is host UID 165536, an unprivileged user."
+  },
+  {
+    "question": "Which risk does userns-remap NOT reduce?",
+    "options": [
+      "A breakout landing as host root",
+      "Container root reading root-only files through a host mount",
+      "A container escape through a writable host path",
+      "Members of the docker group using the API to gain root"
+    ],
+    "answer": 3,
+    "explanation": "The daemon still runs as root and still obeys its API. A docker group member can even start a container with `--userns=host`. Rootless mode is what moves the daemon out of root."
+  },
+  {
+    "question": "Why is `docker exec web id` poor evidence that remapping is off?",
+    "options": [
+      "It only works when the container has a shell",
+      "It needs `--privileged` to read the user table",
+      "It prints uid=0(root) whether remapping is on or off",
+      "It shows the client's user, not the container's"
+    ],
+    "answer": 2,
+    "explanation": "Inside the namespace, root always looks like root. Prove the mapping from the host side with `ps` or `/proc/<pid>/uid_map`."
+  },
+  {
+    "question": "You enabled userns-remap and restarted dockerd. Your images are gone from `docker images`. Why?",
+    "options": [
+      "The restart failed and the daemon fell back to an empty cache",
+      "Remapped data lives in a new folder such as /var/lib/docker/165536.165536",
+      "userns-remap deletes all images that were built to run as root",
+      "The images are still there but `docker images` needs sudo now"
+    ],
+    "answer": 1,
+    "explanation": "Docker keeps remapped images and containers in a separate root dir owned by the mapped UID, so the old ones are hidden until you switch back. Plan the change with that in mind."
+  }
+]

@@ -1,0 +1,167 @@
+{
+  "hostname": "app-01",
+  "prompt": "assessor@app-01:~/shop$ ",
+  "boot": [
+    "[lab] ssh assessor@10.30.2.21 (app-01, Docker Engine 29.1, Compose v2); assessor is a host admin for this test",
+    "[lab] project shop is running: web, api, db (mock mode)"
+  ],
+  "hints": [
+    "Map before you test: which networks exist, and which containers are on each? (`docker network ls`, then inspect the project's network)",
+    "Act as the attacker who owns `web`. From inside it, does the name `db` resolve, and does port 5432 answer? (`docker exec web getent hosts db`, `docker exec web nc -zvw2 db 5432`)",
+    "The fix is segmentation: a new internal network that only `api` and `db` join. Create it with `docker network create --internal shop_backend`, then connect `db` and `api` to it.",
+    "`db` is still on `shop_default` until you take it off. Disconnecting it there is the step that removes `web`'s reach.",
+    "Exact commands: docker network create --internal shop_backend ; docker network connect shop_backend db ; docker network connect shop_backend api ; docker network disconnect shop_default db  (then re-test from web and api, and press Verify fix)"
+  ],
+  "fixMessage": "Fix verified: db is only on the internal network shop_backend, shared with api. web can no longer resolve or reach db; api still can.",
+  "commands": [
+    {
+      "cmd": [
+        "docker ps",
+        "docker compose ps"
+      ],
+      "out": "CONTAINER ID   IMAGE          COMMAND                  STATUS          PORTS                                         NAMES\n1e0c4d7a92b3   shop/web:3.2   \"/docker-entrypoint.…\"   Up 2 days       0.0.0.0:443->8443/tcp, [::]:443->8443/tcp   web\n6b93f2e1c0a8   shop/api:3.2   \"node server.js\"         Up 2 days                                                     api\na4d81c55e7f0   postgres:17    \"docker-entrypoint.s…\"   Up 2 days       5432/tcp                                      db\n\nOnly web publishes a port. db's 5432/tcp is not published, but that only concerns the host side."
+    },
+    {
+      "cmd": [
+        "docker ps --format 'table {{.Names}}\\t{{.Networks}}\\t{{.Ports}}'",
+        "docker ps --format 'table {{.Names}}\\t{{.Networks}}'"
+      ],
+      "out": "NAMES     NETWORKS       PORTS\nweb       shop_default   0.0.0.0:443->8443/tcp, [::]:443->8443/tcp\napi       shop_default   \ndb        shop_default   5432/tcp\n\nAll three share one network.",
+      "outFixed": "NAMES     NETWORKS                    PORTS\nweb       shop_default                0.0.0.0:443->8443/tcp, [::]:443->8443/tcp\napi       shop_backend,shop_default   \ndb        shop_backend                5432/tcp\n\nOnly api is on both networks: it is the one bridge web may use."
+    },
+    {
+      "cmd": [
+        "docker network ls"
+      ],
+      "out": "NETWORK ID     NAME           DRIVER    SCOPE\n3c1f0a9b2d4e   bridge         bridge    local\n8a2e77c1f0d3   host           host      local\nf41b9c03e6a7   none           null      local\nb7d2e5a91c08   shop_default   bridge    local",
+      "outFixed": "NETWORK ID     NAME           DRIVER    SCOPE\n3c1f0a9b2d4e   bridge         bridge    local\n8a2e77c1f0d3   host           host      local\nf41b9c03e6a7   none           null      local\nd09a6e3b7c14   shop_backend   bridge    local\nb7d2e5a91c08   shop_default   bridge    local"
+    },
+    {
+      "cmd": [
+        "docker network inspect shop_default"
+      ],
+      "out": "[\n    {\n        \"Name\": \"shop_default\",\n        \"Driver\": \"bridge\",\n        \"IPAM\": { \"Config\": [ { \"Subnet\": \"172.19.0.0/16\", \"Gateway\": \"172.19.0.1\" } ] },\n        \"Internal\": false,\n        \"Containers\": {\n            \"1e0c4d7a...\": { \"Name\": \"web\", \"IPv4Address\": \"172.19.0.2/16\" },\n            \"6b93f2e1...\": { \"Name\": \"api\", \"IPv4Address\": \"172.19.0.3/16\" },\n            \"a4d81c55...\": { \"Name\": \"db\",  \"IPv4Address\": \"172.19.0.4/16\" }\n        },\n        \"Options\": {},\n        \"Labels\": { \"com.docker.compose.network\": \"default\", \"com.docker.compose.project\": \"shop\" }\n    }\n]\n\nThree containers in one room. No enable_icc option, so it is true: they can all reach each other on any port.",
+      "outFixed": "[\n    {\n        \"Name\": \"shop_default\",\n        \"Driver\": \"bridge\",\n        \"IPAM\": { \"Config\": [ { \"Subnet\": \"172.19.0.0/16\", \"Gateway\": \"172.19.0.1\" } ] },\n        \"Internal\": false,\n        \"Containers\": {\n            \"1e0c4d7a...\": { \"Name\": \"web\", \"IPv4Address\": \"172.19.0.2/16\" },\n            \"6b93f2e1...\": { \"Name\": \"api\", \"IPv4Address\": \"172.19.0.3/16\" }\n        },\n        \"Options\": {},\n        \"Labels\": { \"com.docker.compose.network\": \"default\", \"com.docker.compose.project\": \"shop\" }\n    }\n]\n\ndb is no longer on shop_default: only web and api share it."
+    },
+    {
+      "cmd": [
+        "docker network inspect shop_backend"
+      ],
+      "out": "[\n    {\n        \"Name\": \"shop_backend\",\n        \"Driver\": \"bridge\",\n        \"IPAM\": { \"Config\": [ { \"Subnet\": \"172.20.0.0/16\", \"Gateway\": \"172.20.0.1\" } ] },\n        \"Internal\": true,\n        \"Containers\": {\n            \"a4d81c55...\": { \"Name\": \"db\",  \"IPv4Address\": \"172.20.0.2/16\" },\n            \"6b93f2e1...\": { \"Name\": \"api\", \"IPv4Address\": \"172.20.0.3/16\" }\n        },\n        \"Options\": {},\n        \"Labels\": {}\n    }\n]\n\nInternal: true. Members (db, api) can reach each other; there is no default route out."
+    },
+    {
+      "cmd": [
+        "docker network inspect bridge --format '{{json .Options}}'",
+        "docker network inspect bridge"
+      ],
+      "out": "{\"com.docker.network.bridge.default_bridge\":\"true\",\"com.docker.network.bridge.enable_icc\":\"true\",\"com.docker.network.bridge.enable_ip_masquerade\":\"true\",\"com.docker.network.bridge.host_binding_ipv4\":\"0.0.0.0\",\"com.docker.network.bridge.name\":\"docker0\",\"com.docker.network.driver.mtu\":\"1500\"}\n\nicc is on for the default bridge (no \"icc\": false in daemon.json). Nothing runs on it today, but anything started without --network would land here. Note it as a low hardening item."
+    },
+    {
+      "cmd": [
+        "docker inspect db --format '{{json .NetworkSettings.Networks}}'"
+      ],
+      "out": "{\"shop_default\":{\"Aliases\":[\"db\"],\"IPAddress\":\"172.19.0.4\",\"Gateway\":\"172.19.0.1\"}}",
+      "outFixed": "{\"shop_backend\":{\"Aliases\":[\"db\"],\"IPAddress\":\"172.20.0.2\",\"Gateway\":\"172.20.0.1\"}}"
+    },
+    {
+      "cmd": [
+        "docker inspect web --format '{{.HostConfig.NetworkMode}}'"
+      ],
+      "out": "shop_default\n\nNot host networking, good."
+    },
+    {
+      "cmd": [
+        "docker exec web getent hosts db"
+      ],
+      "out": "172.19.0.4        db  db",
+      "outFixed": "\n(no output, exit status 2: web shares no network with db, so Docker's DNS does not answer for it)"
+    },
+    {
+      "cmd": [
+        "docker exec web nc -zvw2 db 5432",
+        "docker exec web nc -zv db 5432",
+        "docker exec web nc -zv -w2 db 5432"
+      ],
+      "out": "db (172.19.0.4:5432) open\n\nThe public web container can reach the admin database directly. If web is compromised, the next step is a password guess against PostgreSQL.",
+      "outFixed": "nc: bad address 'db'"
+    },
+    {
+      "cmd": [
+        "docker exec web nc -zvw2 172.19.0.4 5432",
+        "docker exec web nc -zv 172.19.0.4 5432"
+      ],
+      "out": "172.19.0.4 (172.19.0.4:5432) open",
+      "outFixed": "nc: 172.19.0.4 (172.19.0.4:5432): Host is unreachable\n\nThe old address is gone from shop_default."
+    },
+    {
+      "cmd": [
+        "docker exec web nc -zvw2 172.20.0.2 5432",
+        "docker exec web nc -zv 172.20.0.2 5432"
+      ],
+      "out": "nc: 172.20.0.2 (172.20.0.2:5432): Connection timed out",
+      "outFixed": "nc: 172.20.0.2 (172.20.0.2:5432): Connection timed out\n\ndb's new address on the internal network: traffic from another network is dropped."
+    },
+    {
+      "cmd": [
+        "docker exec web nc -zvw2 api 8080",
+        "docker exec web nc -zv api 8080"
+      ],
+      "out": "api (172.19.0.3:8080) open\n\nweb needs the API: keep this path."
+    },
+    {
+      "cmd": [
+        "docker exec api nc -zvw2 db 5432",
+        "docker exec api nc -zv db 5432"
+      ],
+      "out": "db (172.19.0.4:5432) open",
+      "outFixed": "db (172.20.0.2:5432) open\n\nThe API still reaches its database over shop_backend."
+    },
+    {
+      "cmd": [
+        "docker network create --internal shop_backend",
+        "docker network create shop_backend --internal",
+        "docker network create -d bridge --internal shop_backend",
+        "docker network create --driver bridge --internal shop_backend"
+      ],
+      "out": "d09a6e3b7c14f2a85e61b0c9d7f34a28e5c1b6d0f9a3e7c2b8d4f6a0e1c3b5d7\n\nInternal network created. Now connect db and api to it."
+    },
+    {
+      "cmd": [
+        "docker network connect shop_backend db"
+      ],
+      "out": "\n(no output: db is now on shop_backend as well as shop_default)"
+    },
+    {
+      "cmd": [
+        "docker network connect shop_backend api"
+      ],
+      "out": "\n(no output: api is now on both networks)"
+    },
+    {
+      "cmd": [
+        "docker network disconnect shop_default db"
+      ],
+      "out": "\n(no output) db left shop_default. Re-test from web and from api, then press Verify fix.",
+      "fix": true
+    },
+    {
+      "cmd": [
+        "cat compose.yaml"
+      ],
+      "out": "services:\n  web:\n    image: shop/web:3.2\n    container_name: web\n    ports: [\"443:8443\"]\n  api:\n    image: shop/api:3.2\n    container_name: api\n    environment:\n      DB_HOST: db\n  db:\n    image: postgres:17\n    container_name: db\n    environment:\n      POSTGRES_PASSWORD_FILE: /run/secrets/db_password\n    secrets: [db_password]\nsecrets:\n  db_password:\n    file: ./secrets/db_password.txt\n\n# No networks: block, so Compose put all three services on shop_default."
+    },
+    {
+      "cmd": [
+        "cat compose.segmented.yaml"
+      ],
+      "out": "services:\n  web:\n    image: shop/web:3.2\n    container_name: web\n    ports: [\"443:8443\"]\n    networks: [default]\n  api:\n    image: shop/api:3.2\n    container_name: api\n    environment:\n      DB_HOST: db\n    networks: [default, backend]\n  db:\n    image: postgres:17\n    container_name: db\n    environment:\n      POSTGRES_PASSWORD_FILE: /run/secrets/db_password\n    secrets: [db_password]\n    networks: [backend]\nnetworks:\n  backend:\n    internal: true\nsecrets:\n  db_password:\n    file: ./secrets/db_password.txt\n\n# The durable fix the team will commit. Today you apply the same layout live with docker network commands."
+    },
+    {
+      "cmd": [
+        "ls",
+        "ls -la"
+      ],
+      "out": "compose.segmented.yaml  compose.yaml  secrets"
+    }
+  ]
+}

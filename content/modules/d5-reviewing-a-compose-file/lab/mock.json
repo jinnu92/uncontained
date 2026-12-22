@@ -1,0 +1,132 @@
+{
+  "hostname": "stage-02",
+  "prompt": "assessor@stage-02:~/shop$ ",
+  "boot": [
+    "[lab] ssh assessor@10.40.1.12 (stage-02, Docker Engine 29.1, Compose v2); you may read the project and use docker inspect",
+    "[lab] project shop: proxy, app, worker, monitor, cache, db (mock mode)"
+  ],
+  "hints": [
+    "Start with the plans: list the project folder and read `compose.yaml`. Walk the checklist service by service: isolation, host mounts, exposure, secrets, missing hardening.",
+    "The raw file is not what the engine receives. Render it with `docker compose config`, and compare with `--no-interpolate`.",
+    "One service has an API key under `environment:`. In the raw file it is only a `${...}` placeholder: where does its value come from, and where does it end up?",
+    "Confirm on the running container: `docker inspect` can print a container's environment as JSON with `--format '{{json .Config.Env}}'`.",
+    "Exact command: docker inspect shop-worker-1 --format '{{json .Config.Env}}'  (submit the value of PAYMENTS_API_KEY)"
+  ],
+  "commands": [
+    {
+      "cmd": [
+        "ls -la",
+        "ls -a",
+        "ls"
+      ],
+      "out": "total 24\ndrwxr-x--- 3 assessor assessor 4096 Dec 18 09:12 .\ndrwxr-x--- 5 assessor assessor 4096 Dec 18 09:10 ..\n-rw-r----- 1 assessor assessor   92 Dec 18 09:12 .env\n-rw-r----- 1 assessor assessor 1104 Dec 18 09:12 compose.yaml\n-rw-r----- 1 assessor assessor  612 Dec 18 09:12 nginx.conf\ndrwx------ 2 assessor assessor 4096 Dec 18 09:12 secrets"
+    },
+    {
+      "cmd": [
+        "cat compose.yaml"
+      ],
+      "out": "name: shop\nservices:\n  proxy:\n    image: nginx:1.27\n    ports:\n      - \"80:80\"\n      - \"443:443\"\n    volumes:\n      - ./nginx.conf:/etc/nginx/nginx.conf:ro\n    depends_on: [app]\n  app:\n    image: shop/app:latest\n    environment:\n      DB_HOST: db\n      DB_PASSWORD_FILE: /run/secrets/db_password\n    secrets: [db_password]\n    security_opt:\n      - seccomp:unconfined\n    restart: always\n  worker:\n    image: shop/worker:latest\n    privileged: true\n    environment:\n      QUEUE_URL: redis://cache:6379\n      PAYMENTS_API_KEY: ${PAYMENTS_API_KEY}\n    labels:\n      com.shop.team: payments\n    restart: always\n  monitor:\n    image: shop/monitor:1.8\n    pid: host\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock\n      - /:/hostfs:ro\n  cache:\n    image: redis:7\n  db:\n    image: postgres:17\n    ports:\n      - \"5432:5432\"\n    environment:\n      POSTGRES_PASSWORD_FILE: /run/secrets/db_password\n    secrets: [db_password]\n    volumes:\n      - dbdata:/var/lib/postgresql/data\nsecrets:\n  db_password:\n    file: ./secrets/db_password.txt\nvolumes:\n  dbdata: {}"
+    },
+    {
+      "cmd": [
+        "cat .env"
+      ],
+      "out": "# shop staging settings\nTZ=Europe/Berlin\nPAYMENTS_API_KEY=CSL{env-vars-are-not-a-secret-store}\n\nThe placeholder in compose.yaml is filled from here at `docker compose up`."
+    },
+    {
+      "cmd": [
+        "docker compose config"
+      ],
+      "out": "name: shop\nservices:\n  app:\n    depends_on: []\n    environment:\n      DB_HOST: db\n      DB_PASSWORD_FILE: /run/secrets/db_password\n    image: shop/app:latest\n    networks:\n      default: null\n    restart: always\n    secrets:\n      - source: db_password\n        target: /run/secrets/db_password\n    security_opt:\n      - seccomp:unconfined\n  cache:\n    image: redis:7\n    networks:\n      default: null\n  db:\n    environment:\n      POSTGRES_PASSWORD_FILE: /run/secrets/db_password\n    image: postgres:17\n    networks:\n      default: null\n    ports:\n      - mode: ingress\n        target: 5432\n        published: \"5432\"\n        protocol: tcp\n    secrets:\n      - source: db_password\n        target: /run/secrets/db_password\n    volumes:\n      - type: volume\n        source: dbdata\n        target: /var/lib/postgresql/data\n        volume: {}\n  monitor:\n    image: shop/monitor:1.8\n    networks:\n      default: null\n    pid: host\n    volumes:\n      - type: bind\n        source: /var/run/docker.sock\n        target: /var/run/docker.sock\n        bind: {}\n      - type: bind\n        source: /\n        target: /hostfs\n        read_only: true\n        bind: {}\n  proxy:\n    depends_on:\n      app:\n        condition: service_started\n        required: true\n    image: nginx:1.27\n    networks:\n      default: null\n    ports:\n      - mode: ingress\n        target: 80\n        published: \"80\"\n        protocol: tcp\n      - mode: ingress\n        target: 443\n        published: \"443\"\n        protocol: tcp\n    volumes:\n      - type: bind\n        source: /home/assessor/shop/nginx.conf\n        target: /etc/nginx/nginx.conf\n        read_only: true\n        bind: {}\n  worker:\n    environment:\n      PAYMENTS_API_KEY: CSL{env-vars-are-not-a-secret-store}\n      QUEUE_URL: redis://cache:6379\n    image: shop/worker:latest\n    labels:\n      com.shop.team: payments\n    networks:\n      default: null\n    privileged: true\n    restart: always\nnetworks:\n  default:\n    name: shop_default\nvolumes:\n  dbdata:\n    name: shop_dbdata\nsecrets:\n  db_password:\n    name: shop_db_password\n    file: /home/assessor/shop/secrets/db_password.txt\n\nThis is what the engine receives: every ${VAR} is filled in. Treat this output as sensitive."
+    },
+    {
+      "cmd": [
+        "docker compose config --no-interpolate"
+      ],
+      "out": "name: shop\nservices:\n  app:\n    depends_on: []\n    environment:\n      DB_HOST: db\n      DB_PASSWORD_FILE: /run/secrets/db_password\n    image: shop/app:latest\n    networks:\n      default: null\n    restart: always\n    secrets:\n      - source: db_password\n        target: /run/secrets/db_password\n    security_opt:\n      - seccomp:unconfined\n  cache:\n    image: redis:7\n    networks:\n      default: null\n  db:\n    environment:\n      POSTGRES_PASSWORD_FILE: /run/secrets/db_password\n    image: postgres:17\n    networks:\n      default: null\n    ports:\n      - mode: ingress\n        target: 5432\n        published: \"5432\"\n        protocol: tcp\n    secrets:\n      - source: db_password\n        target: /run/secrets/db_password\n    volumes:\n      - type: volume\n        source: dbdata\n        target: /var/lib/postgresql/data\n        volume: {}\n  monitor:\n    image: shop/monitor:1.8\n    networks:\n      default: null\n    pid: host\n    volumes:\n      - type: bind\n        source: /var/run/docker.sock\n        target: /var/run/docker.sock\n        bind: {}\n      - type: bind\n        source: /\n        target: /hostfs\n        read_only: true\n        bind: {}\n  proxy:\n    depends_on:\n      app:\n        condition: service_started\n        required: true\n    image: nginx:1.27\n    networks:\n      default: null\n    ports:\n      - mode: ingress\n        target: 80\n        published: \"80\"\n        protocol: tcp\n      - mode: ingress\n        target: 443\n        published: \"443\"\n        protocol: tcp\n    volumes:\n      - type: bind\n        source: ./nginx.conf\n        target: /etc/nginx/nginx.conf\n        read_only: true\n        bind: {}\n  worker:\n    environment:\n      PAYMENTS_API_KEY: ${PAYMENTS_API_KEY}\n      QUEUE_URL: redis://cache:6379\n    image: shop/worker:latest\n    labels:\n      com.shop.team: payments\n    networks:\n      default: null\n    privileged: true\n    restart: always\nnetworks:\n  default:\n    name: shop_default\nvolumes:\n  dbdata:\n    name: shop_dbdata\nsecrets:\n  db_password:\n    name: shop_db_password\n    file: ./secrets/db_password.txt\n\nPlaceholders left as written: safe to paste into a report."
+    },
+    {
+      "cmd": [
+        "docker compose config --services"
+      ],
+      "out": "app\ncache\ndb\nmonitor\nproxy\nworker"
+    },
+    {
+      "cmd": [
+        "docker compose config --images"
+      ],
+      "out": "shop/app:latest\nredis:7\npostgres:17\nshop/monitor:1.8\nnginx:1.27\nshop/worker:latest\n\nNo digests; two :latest tags."
+    },
+    {
+      "cmd": [
+        "docker compose ps"
+      ],
+      "out": "NAME             IMAGE                SERVICE   STATUS       PORTS\nshop-app-1       shop/app:latest      app       Up 3 hours   \nshop-cache-1     redis:7              cache     Up 3 hours   6379/tcp\nshop-db-1        postgres:17          db        Up 3 hours   0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp\nshop-monitor-1   shop/monitor:1.8     monitor   Up 3 hours   \nshop-proxy-1     nginx:1.27           proxy     Up 3 hours   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp\nshop-worker-1    shop/worker:latest   worker    Up 3 hours   "
+    },
+    {
+      "cmd": [
+        "grep -nE 'privileged|cap_add|security_opt|_mode|pid:|ipc:|docker.sock' compose.yaml",
+        "grep -nE 'privileged|cap_add|security_opt|pid:|ipc:|docker.sock' compose.yaml"
+      ],
+      "out": "17:    security_opt:\n22:    privileged: true\n31:    pid: host\n33:      - /var/run/docker.sock:/var/run/docker.sock"
+    },
+    {
+      "cmd": [
+        "docker inspect shop-worker-1 --format '{{.HostConfig.Privileged}} {{.HostConfig.PidMode}}'"
+      ],
+      "out": "true \n\nworker is privileged (all capabilities, all devices, no seccomp or AppArmor)."
+    },
+    {
+      "cmd": [
+        "docker inspect shop-monitor-1 --format '{{.HostConfig.Privileged}} {{.HostConfig.PidMode}}'"
+      ],
+      "out": "false host\n\nNot privileged, but it shares the host's process list."
+    },
+    {
+      "cmd": [
+        "docker inspect shop-monitor-1 --format '{{json .HostConfig.Binds}}'",
+        "docker inspect shop-monitor-1 --format '{{json .Mounts}}'"
+      ],
+      "out": "[\"/var/run/docker.sock:/var/run/docker.sock:rw\",\"/:/hostfs:ro\"]\n\nThe Docker socket, read-write: whoever controls monitor controls the daemon, so the host. The read-only `/` mount still exposes host files such as /etc/shadow to it."
+    },
+    {
+      "cmd": [
+        "docker inspect shop-db-1 --format '{{json .HostConfig.PortBindings}}'"
+      ],
+      "out": "{\"5432/tcp\":[{\"HostIp\":\"\",\"HostPort\":\"5432\"}]}\n\nEmpty HostIp: PostgreSQL listens on every host address."
+    },
+    {
+      "cmd": [
+        "docker inspect shop-app-1 --format '{{.Config.User}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}'"
+      ],
+      "out": " false 0 <no value>\n\nNo user (runs as the image default, root), writable root filesystem, no memory limit, no PID limit."
+    },
+    {
+      "cmd": [
+        "docker inspect shop-app-1 --format '{{json .HostConfig.SecurityOpt}}'"
+      ],
+      "out": "[\"seccomp=unconfined\"]\n\nThe default seccomp profile is switched off for app."
+    },
+    {
+      "cmd": [
+        "docker inspect shop-worker-1 --format '{{json .Config.Env}}'",
+        "docker inspect shop-worker-1 --format '{{.Config.Env}}'",
+        "docker exec shop-worker-1 env"
+      ],
+      "out": "[\"QUEUE_URL=redis://cache:6379\",\"PAYMENTS_API_KEY=CSL{env-vars-are-not-a-secret-store}\",\"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\"NODE_VERSION=22.12.0\"]\n\nThe live payments key sits in the container's environment: anyone who can run docker inspect, or any process in worker, can read it."
+    },
+    {
+      "cmd": [
+        "docker inspect shop-worker-1 --format '{{json .Config.Labels}}'"
+      ],
+      "out": "{\"com.docker.compose.project\":\"shop\",\"com.docker.compose.service\":\"worker\",\"com.docker.compose.oneoff\":\"False\",\"com.docker.compose.version\":\"2.40.3\",\"com.shop.team\":\"payments\"}\n\nNothing secret in the labels."
+    },
+    {
+      "cmd": [
+        "ls -la secrets",
+        "ls secrets"
+      ],
+      "out": "ls: cannot open directory 'secrets': Permission denied\n\nThe db password file is mode 700 and owned by the deploy user: the right way round."
+    }
+  ]
+}

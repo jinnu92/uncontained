@@ -1,0 +1,120 @@
+{
+  "hostname": "ci-03",
+  "prompt": "assessor@ci-03:~/payments-api$ ",
+  "boot": [
+    "[lab] ssh assessor@10.50.0.33 (ci-03, GitLab runner host, Docker Engine 29.1, Buildx 0.30)",
+    "[lab] checked out payments-api; images 1.4.0 (released) and 1.4.1 (rebuilt by the team) are pulled locally (mock mode)"
+  ],
+  "hints": [
+    "An image carries the record of how it was built. Which command shows each step that created its layers?",
+    "`docker history shop/payments-api:1.4.0` shows the steps, but the CREATED BY column is cut off. Find the option that stops truncation.",
+    "Look for a RUN line that starts with `|1 NAME=value`: that is a build argument recorded with its value.",
+    "Compare with `docker image inspect ... --format '{{json .Config.Env}}'`: the token is not in the environment, only in the history.",
+    "Exact command: docker history --no-trunc shop/payments-api:1.4.0  (submit the NPM_TOKEN value, then read Dockerfile.hardened and build-hardened.sh)"
+  ],
+  "commands": [
+    {
+      "cmd": [
+        "ls -la",
+        "ls -a",
+        "ls"
+      ],
+      "out": "total 64\ndrwxr-xr-x 4 assessor assessor  4096 Dec 20 10:02 .\ndrwxr-x--- 6 assessor assessor  4096 Dec 20 10:01 ..\n-rw-r--r-- 1 assessor assessor    58 Dec 20 10:02 .dockerignore\n-rw-r--r-- 1 assessor assessor   247 Dec 20 10:02 Dockerfile\n-rw-r--r-- 1 assessor assessor   452 Dec 20 10:02 Dockerfile.hardened\n-rwxr-xr-x 1 assessor assessor   417 Dec 20 10:02 build.sh\n-rwxr-xr-x 1 assessor assessor   561 Dec 20 10:02 build-hardened.sh\n-rw-r--r-- 1 assessor assessor 17203 Dec 20 10:02 package-lock.json\n-rw-r--r-- 1 assessor assessor   611 Dec 20 10:02 package.json\n-rw-r--r-- 1 assessor assessor  2318 Dec 20 10:02 server.js"
+    },
+    {
+      "cmd": [
+        "docker images",
+        "docker image ls"
+      ],
+      "out": "REPOSITORY          TAG       IMAGE ID       CREATED          SIZE\nshop/payments-api   1.4.1     8c2d4e6f1a3b   40 minutes ago   181MB\nshop/payments-api   1.4.0     3f9c1a7e2b40   2 days ago       265MB\nnode                22-bookworm-slim   0d1b6e4a9c27   3 weeks ago   226MB"
+    },
+    {
+      "cmd": [
+        "docker history shop/payments-api:1.4.0",
+        "docker image history shop/payments-api:1.4.0"
+      ],
+      "out": "IMAGE          CREATED        CREATED BY                                      SIZE      COMMENT\n3f9c1a7e2b40   2 days ago     CMD [\"node\" \"server.js\"]                        0B        buildkit.dockerfile.v0\n<missing>      2 days ago     USER node                                       0B        buildkit.dockerfile.v0\n<missing>      2 days ago     COPY . . # buildkit                             412kB     buildkit.dockerfile.v0\n<missing>      2 days ago     RUN |1 NPM_TOKEN=CSL{bu… /bin/sh -c echo \"//…   38.6MB    buildkit.dockerfile.v0\n<missing>      2 days ago     ARG NPM_TOKEN                                   0B        buildkit.dockerfile.v0\n<missing>      2 days ago     COPY package.json package-lock.json ./ # bui…   296kB     buildkit.dockerfile.v0\n<missing>      2 days ago     WORKDIR /app                                    0B        buildkit.dockerfile.v0\n<missing>      3 weeks ago    CMD [\"node\"]                                    0B        buildkit.dockerfile.v0\n<missing>      3 weeks ago    ENV NODE_VERSION=22.12.0                        0B        buildkit.dockerfile.v0\n<missing>      3 weeks ago    # debian.sh --arch 'amd64' out/ 'bookworm' '…   74.8MB    debuerreotype 0.15\n\nThe RUN line mentions NPM_TOKEN, but the column is cut off. Show the full commands."
+    },
+    {
+      "cmd": [
+        "docker history --no-trunc shop/payments-api:1.4.0",
+        "docker image history --no-trunc shop/payments-api:1.4.0",
+        "docker history shop/payments-api:1.4.0 --no-trunc"
+      ],
+      "out": "IMAGE          CREATED        CREATED BY                                                                                                                              SIZE      COMMENT\n3f9c1a7e2b40   2 days ago     CMD [\"node\" \"server.js\"]                                                                                                                0B        buildkit.dockerfile.v0\n<missing>      2 days ago     USER node                                                                                                                               0B        buildkit.dockerfile.v0\n<missing>      2 days ago     COPY . . # buildkit                                                                                                                     412kB     buildkit.dockerfile.v0\n<missing>      2 days ago     RUN |1 NPM_TOKEN=CSL{build-args-stay-in-the-history} /bin/sh -c echo \"//npm.shop.internal/:_authToken=${NPM_TOKEN}\" > .npmrc  && npm ci --omit=dev  && rm .npmrc # buildkit   38.6MB    buildkit.dockerfile.v0\n<missing>      2 days ago     ARG NPM_TOKEN                                                                                                                           0B        buildkit.dockerfile.v0\n<missing>      2 days ago     COPY package.json package-lock.json ./ # buildkit                                                                                       296kB     buildkit.dockerfile.v0\n<missing>      2 days ago     WORKDIR /app                                                                                                                            0B        buildkit.dockerfile.v0\n<missing>      3 weeks ago    CMD [\"node\"]                                                                                                                            0B        buildkit.dockerfile.v0\n<missing>      3 weeks ago    ENTRYPOINT [\"docker-entrypoint.sh\"]                                                                                                     0B        buildkit.dockerfile.v0\n<missing>      3 weeks ago    ENV NODE_VERSION=22.12.0                                                                                                                0B        buildkit.dockerfile.v0\n<missing>      3 weeks ago    # debian.sh --arch 'amd64' out/ 'bookworm' '@1733097600'                                                                                74.8MB    debuerreotype 0.15\n\n(base image steps shortened)\n\nThe RUN step was recorded with the build argument and its value: |1 NPM_TOKEN=..."
+    },
+    {
+      "cmd": [
+        "docker history --no-trunc --format '{{.CreatedBy}}' shop/payments-api:1.4.0",
+        "docker history --no-trunc --format \"{{.CreatedBy}}\" shop/payments-api:1.4.0"
+      ],
+      "out": "CMD [\"node\" \"server.js\"]\nUSER node\nCOPY . . # buildkit\nRUN |1 NPM_TOKEN=CSL{build-args-stay-in-the-history} /bin/sh -c echo \"//npm.shop.internal/:_authToken=${NPM_TOKEN}\" > .npmrc  && npm ci --omit=dev  && rm .npmrc # buildkit\nARG NPM_TOKEN\nCOPY package.json package-lock.json ./ # buildkit\nWORKDIR /app\nCMD [\"node\"]\nENTRYPOINT [\"docker-entrypoint.sh\"]\nENV NODE_VERSION=22.12.0\n# debian.sh --arch 'amd64' out/ 'bookworm' '@1733097600'"
+    },
+    {
+      "cmd": [
+        "docker image inspect shop/payments-api:1.4.0 --format '{{json .Config.Env}}'",
+        "docker inspect shop/payments-api:1.4.0 --format '{{json .Config.Env}}'"
+      ],
+      "out": "[\"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\"NODE_VERSION=22.12.0\",\"YARN_VERSION=1.22.22\"]\n\nNo NPM_TOKEN here: an ARG is not an ENV. Checking only the environment would have missed the leak."
+    },
+    {
+      "cmd": [
+        "cat Dockerfile"
+      ],
+      "out": "FROM node:22-bookworm-slim\nWORKDIR /app\nCOPY package.json package-lock.json ./\nARG NPM_TOKEN\nRUN echo \"//npm.shop.internal/:_authToken=${NPM_TOKEN}\" > .npmrc \\\n && npm ci --omit=dev \\\n && rm .npmrc\nCOPY . .\nUSER node\nCMD [\"node\", \"server.js\"]\n\nThe .npmrc is deleted in the same RUN, so it is not in a layer. The build argument is still recorded in the history."
+    },
+    {
+      "cmd": [
+        "cat build.sh"
+      ],
+      "out": "#!/bin/sh\n# CI job \"image\" for payments-api. NPM_TOKEN is a masked CI variable (publish rights on npm.shop.internal).\nset -eu\ndocker build \\\n  --build-arg NPM_TOKEN=\"$NPM_TOKEN\" \\\n  --cache-from type=registry,ref=registry.shop.internal/payments-api:buildcache \\\n  --cache-to type=registry,ref=registry.shop.internal/payments-api:buildcache,mode=max \\\n  -t registry.shop.internal/shop/payments-api:\"$VERSION\" .\ndocker push registry.shop.internal/shop/payments-api:\"$VERSION\"\n\nThe token has publish rights, and the build cache is exported in max mode too."
+    },
+    {
+      "cmd": [
+        "docker build --check .",
+        "docker buildx build --check ."
+      ],
+      "out": "[+] Building 0.4s (3/3) FINISHED\n => [internal] load build definition from Dockerfile\n => [internal] load metadata for docker.io/library/node:22-bookworm-slim\n => [internal] load .dockerignore\nCheck complete, 1 warning has been found!\n\nWARNING: SecretsUsedInArgOrEnv - https://docs.docker.com/go/dockerfile/rule/secrets-used-in-arg-or-env/\nDo not use ARG or ENV instructions for sensitive data (ARG \"NPM_TOKEN\")\nDockerfile:4\n--------------------\n   2 |     WORKDIR /app\n   3 |     COPY package.json package-lock.json ./\n   4 | >>> ARG NPM_TOKEN\n   5 |     RUN echo \"//npm.shop.internal/:_authToken=${NPM_TOKEN}\" > .npmrc \\\n--------------------"
+    },
+    {
+      "cmd": [
+        "docker build --check -f Dockerfile.hardened .",
+        "docker buildx build --check -f Dockerfile.hardened ."
+      ],
+      "out": "[+] Building 0.5s (4/4) FINISHED\n => [internal] load build definition from Dockerfile.hardened\n => resolve image config for docker-image://docker.io/docker/dockerfile:1\n => [internal] load metadata for gcr.io/distroless/nodejs22-debian12\n => [internal] load metadata for docker.io/library/node:22-bookworm-slim\nCheck complete, no warnings found."
+    },
+    {
+      "cmd": [
+        "cat Dockerfile.hardened"
+      ],
+      "out": "# syntax=docker/dockerfile:1\nFROM node:22-bookworm-slim AS deps\nWORKDIR /app\nCOPY package.json package-lock.json ./\n# The .npmrc exists only while this one RUN executes: no layer, no history entry.\nRUN --mount=type=secret,id=npmrc,target=/root/.npmrc \\\n    npm ci --omit=dev\n\nFROM gcr.io/distroless/nodejs22-debian12\nWORKDIR /app\nCOPY --from=deps /app/node_modules ./node_modules\nCOPY . .\nUSER nonroot\nCMD [\"server.js\"]"
+    },
+    {
+      "cmd": [
+        "cat build-hardened.sh"
+      ],
+      "out": "#!/bin/sh\n# CI job \"image\" for payments-api, hardened. The CI writes the npm config to a temp file outside the build context.\nset -eu\ndocker build \\\n  --secret id=npmrc,src=\"$NPMRC_FILE\" \\\n  --cache-from type=registry,ref=registry.shop.internal/payments-api:buildcache \\\n  --cache-to type=registry,ref=registry.shop.internal/payments-api:buildcache,mode=max \\\n  -f Dockerfile.hardened \\\n  -t registry.shop.internal/shop/payments-api:\"$VERSION\" .\ndocker push registry.shop.internal/shop/payments-api:\"$VERSION\"\n# max cache mode is acceptable now: no stage ever writes the secret into a layer."
+    },
+    {
+      "cmd": [
+        "cat .dockerignore"
+      ],
+      "out": ".git\nnode_modules\n.npmrc\n.env\n*.pem\nDockerfile*\nbuild*.sh\n\nGood: a stray .npmrc in the folder is never sent as build context."
+    },
+    {
+      "cmd": [
+        "docker history --no-trunc shop/payments-api:1.4.1",
+        "docker history shop/payments-api:1.4.1",
+        "docker image history --no-trunc shop/payments-api:1.4.1"
+      ],
+      "out": "IMAGE          CREATED          CREATED BY                                               SIZE      COMMENT\n8c2d4e6f1a3b   40 minutes ago   CMD [\"server.js\"]                                        0B        buildkit.dockerfile.v0\n<missing>      40 minutes ago   USER nonroot                                             0B        buildkit.dockerfile.v0\n<missing>      40 minutes ago   COPY . . # buildkit                                      412kB     buildkit.dockerfile.v0\n<missing>      40 minutes ago   COPY /app/node_modules ./node_modules # buildkit         38.5MB    buildkit.dockerfile.v0\n<missing>      40 minutes ago   WORKDIR /app                                             0B        buildkit.dockerfile.v0\n<missing>      N/A              bazel build ...                                          (distroless base layers shortened)\n\nNo RUN with build arguments, no .npmrc: the deps stage and its npm ci step are not part of the final image at all."
+    },
+    {
+      "cmd": [
+        "docker image inspect shop/payments-api:1.4.1 --format '{{json .Config.Env}}'",
+        "docker inspect shop/payments-api:1.4.1 --format '{{json .Config.Env}}'"
+      ],
+      "out": "[\"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\"SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt\"]"
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+## The risk in one paragraph
+
+Three things on a Docker host are easy to forget until an incident: the **logs** (applications print
+secrets, and Docker stores every line on disk), the **detection** layer (something has to notice a shell in
+a production container), and the **runtime** (runc, the small program that actually starts every container,
+has had several container-escape bugs). An assessor checks all three, and a responder reads all three in
+the first hour.
+
+## Why it matters
+
+This closes the loop on **Container escape & privileged flags** (runc bugs are escapes that need no
+privileged flag), **Network policies & runtime defense** (where Falco first appeared) and
+**Docker host & daemon review** (who can reach the daemon, and so the logs). The Kubernetes track does the
+same work in a cluster in **Audit logs: detection and response** and **Container escape to the node**.
+
+## Secrets in container logs
+
+By default Docker uses the `json-file` logging driver: it captures each container's stdout and stderr and
+writes them to a JSON file on the host. `docker inspect -f '{{.LogPath}}' NAME` prints the path, normally
+`/var/lib/docker/containers/<id>/<id>-json.log`. Two defaults matter:
+
+- **No rotation.** `max-size` is unlimited unless you set it, so logs grow until the disk fills. Docker's
+  docs recommend the `local` driver, which rotates by default.
+- **No redaction.** Whatever the app prints stays: a startup "config dump" with `DATABASE_URL`, a debug line
+  with an `Authorization` header, a stack trace with a connection string.
+
+Who can read them? `docker logs` needs the daemon, which is root-equivalent anyway. The wider paths are the
+copies: the files under `/var/lib/docker` (root, but also every backup and every support bundle), and the
+log shipper that sends them to a central search tool where far more people have read access than have root
+on the host. A secret in a log has escaped its secret store.
+
+<Callout type="tip" title="The shop's CCTV">
+Logs are the CCTV in a shop. Useful after a break-in, but if the camera points at the safe while it is
+open, everyone who can watch the recordings knows the combination.
+</Callout>
+
+## Runtime detection with Falco
+
+Falco watches system calls on the host (through eBPF or a kernel module) and matches them against rules.
+Out of the box only the **stable** rules load. Three rules matter here:
+
+| Rule | Maturity | Priority | Fires when |
+|---|---|---|---|
+| Terminal shell in container | stable | Notice | a shell starts with a terminal attached, e.g. `docker exec -it ... sh` |
+| Write below etc | sandbox | Error | a file under `/etc` is opened for writing by a process not on the exclusion list |
+| Launch Sensitive Mount Container | sandbox | Info | a container starts with a sensitive mount, including `/var/run/docker.sock` |
+
+Sandbox rules must be enabled explicitly, so an assessor asks which rule files are loaded, not just "is Falco
+running?". Each alert is one line: time, priority, a message, then fields such as `user`, `process`,
+`command`, `container_name` and `file`. Read the `command` field first: it is what the attacker typed.
+
+Triage by context. A shell in a container during a change window, run by an admin, is expected. A shell in
+`payments-api` at 02:14, followed seconds later by a write to `/etc/cron.d`, is an intrusion. A
+`docker.sock` mount on a monitoring agent is a known risk to record, not an incident.
+
+## Runtime CVEs: when the container runtime is the hole
+
+Docker hands every container to containerd, which calls **runc** to set up namespaces, mounts and
+cgroups. A bug in runc can let a container reach the host even with no dangerous flags set.
+
+| Advisory | Published | What it allowed | Fixed in |
+|---|---|---|---|
+| CVE-2019-5736 | Feb 2019 | a malicious container overwrites the host's runc binary through `/proc/self/exe` and gains host root | runc after 1.0-rc6; Docker 18.09.2 |
+| CVE-2024-21626 ("Leaky Vessels") | 31 Jan 2024 | a leaked file descriptor gives a working directory (`process.cwd`) in the host's filesystem | runc 1.1.12; Docker 25.0.2 and 24.0.9 |
+| CVE-2025-31133 | 5 Nov 2025 | a race swaps the container's `/dev/null` for a symlink, so masking a path bind-mounts a host path instead | runc 1.2.8, 1.3.3, 1.4.0-rc.3 |
+| CVE-2025-52565 | 5 Nov 2025 | the `/dev/console` bind-mount happens before masked and read-only paths are applied | runc 1.2.8, 1.3.3, 1.4.0-rc.3 |
+| CVE-2025-52881 | 5 Nov 2025 | racing containers with shared mounts redirect runc's writes to `/proc` | runc 1.2.8, 1.3.3, 1.4.0-rc.3 |
+
+Leaky Vessels was a set: alongside the runc bug, BuildKit (CVE-2024-23651, -23652, -23653, fixed in 0.12.5)
+and the classic builder (CVE-2024-24557) were fixed the same day. Advisories keep coming: runc published
+GHSA-g2c3-j8g3-7gpw (checkpoint/restore, November 2026) and GHSA-xvf6-j2xc-68w3 (`tmpcopyup`, December
+2026). Don't memorise a "safe" version; check the advisory list each time.
+
+<Callout type="warn" title="Patch the host, not the image">
+runc runs on the host, so rebuilding images fixes nothing. Upgrade the package that ships runc (on hosts
+installed from Docker's repositories that is `containerd.io`), then check again with `runc --version`.
+Rootless mode and user namespaces can limit what an escape gains, but they are not a substitute for the
+patch.
+</Callout>
+
+## How an assessor checks for it
+
+```bash title="Logs, detection and runtime on one host"
+docker logs payments-api 2>&1 | grep -iE 'password|secret|token|DATABASE_URL'
+sudo grep -lE 'password|token' /var/lib/docker/containers/*/*-json.log
+docker info --format '{{.LoggingDriver}}'          # json-file? rotation set in daemon.json?
+systemctl list-units 'falco*'                       # is Falco running, and which driver?
+sudo journalctl -u falco-modern-bpf --since yesterday --no-pager
+docker version                                      # Server: containerd and runc versions
+runc --version                                      # compare with the advisory's patched versions
+```
+
+## Vulnerable vs hardened
+
+<Compare>
+
+```json title="/etc/docker/daemon.json"
+{
+  "log-driver": "json-file"
+}
+```
+
+```json title="/etc/docker/daemon.json"
+{
+  "log-driver": "local",
+  "log-opts": { "max-size": "10m", "max-file": "3" }
+}
+```
+
+</Compare>
+
+The setting only fixes rotation. The real fix for leaked secrets is in the application: never log
+configuration or headers, and rotate any secret that has been printed, because every copy of the log
+already has it. Pair that with Falco's sandbox rules turned on deliberately and its alerts sent somewhere a
+person reads them, and a patch process that tracks runc and containerd advisories.
+
+## How to rate and report it
+
+Write three findings, not one:
+
+- **Secret in container logs**: High when the secret is live and the logs are shipped to a shared tool;
+  Medium when only host root can read them. Rotate first, then fix the logging.
+- **Runc older than the advisory's fixed version**: High for container escapes on a host that runs
+  untrusted or internet-facing workloads; it maps to the host section (§1) of the CIS Docker Benchmark 1.9.1
+  (keep the host and container runtime up to date). Quote `runc --version` as evidence.
+- **Detection gaps**: if Falco runs only stable rules, or its alerts go nowhere, rate it Medium: it
+  does not open a door, but it lets every other attack run longer unseen. On build hosts map it to OWASP
+  **CICD-SEC-10** (Insufficient Logging and Visibility).
+
+In ATT&CK terms the runc bugs are Escape to Host (T1611); the cron write is Scheduled Task/Job (T1053.003).
+
+## What you will do
+
+1. List the running containers on `app-03`
+2. Find the secret `payments-api` printed to its logs, and the file on disk that holds it
+3. Find the Falco service and read last night's alerts
+4. Work out what the attacker ran in the container; the flag is in the alert
+5. Check the host's Docker and runc versions
+6. Compare them with the runc advisory in your home folder

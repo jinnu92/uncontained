@@ -1,0 +1,133 @@
+<Callout type="note" title="Docker security · Build">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in the lab terminal.
+
+</Callout>
+
+## The risk
+
+Builds need secrets: a token for a private npm or PyPI registry, an SSH key to clone a private repository,
+cloud credentials to fetch an artefact. The easy ways to hand them to a Dockerfile, `ARG`, `ENV` and
+`COPY`, all write them somewhere that outlives the build. Docker's own documentation says build arguments
+and environment variables are "inappropriate for passing secrets" because they persist in the final
+image. Every person and system that can pull the image, from the registry, a developer's laptop or a
+customer's cluster, can read the token back.
+
+## Why it matters
+
+**Secrets management & supply chain** showed what happens once a secret leaks; this module is about the
+most common way it leaks in the first place. **Image hardening & distroless** taught multi-stage builds to
+shrink an image; here they also keep build-time files out of the final image, with one catch: the build
+cache. And a leaked registry or Git token is a supply-chain foothold: whoever holds it may publish
+packages or push code that your next build trusts.
+
+<Callout type="tip" title="Notes in the margin">
+An image is a book printed from your Dockerfile, and its history is the printer's log stapled to the back.
+Writing the password in the margin and then rubbing it out on the next page (`rm .npmrc` in a later step)
+does not help: the earlier page is still in the book. A secret mount is reading the password over the phone
+to the printer: it is used, and never printed.
+</Callout>
+
+## How secrets leak
+
+| Mechanism | Where the value ends up |
+|---|---|
+| `ARG TOKEN` used in a `RUN` | the image history: a `RUN` step that runs with the argument in scope is recorded with its value, as `RUN \|1 TOKEN=... /bin/sh -c ...`; also in max-mode provenance attestations |
+| `ENV TOKEN=...` | the image configuration: `docker image inspect` shows it, and every container inherits it |
+| `COPY .npmrc` then `RUN rm .npmrc` | the layer created by `COPY` still contains the file; deleting it adds a new layer, it doesn't change the old one |
+| Multi-stage: secret only in the builder stage | not in the final image, but in the builder's cache, and in any cache exported with `--cache-to ...,mode=max` |
+
+The last row surprises teams. `--cache-to` exports build cache to a registry or other backend so later CI
+runs are faster. In the default `min` mode only layers that end up in the final image are exported; in
+`max` mode "all layers are cached, even those of intermediate steps". A builder-stage layer that contains a
+copied `.npmrc` is then sitting in the cache image, readable by anyone who can pull the cache reference.
+
+## The fix: secret and SSH mounts
+
+BuildKit, the default builder, mounts a secret into one `RUN` instruction for the duration of that
+instruction only. It is not written to a layer, to the history or to the image configuration.
+
+```bash title="Pass the secret at build time"
+docker build --secret id=npmrc,src=$HOME/.npmrc -t shop/payments-api:1.4.1 .
+docker build --secret id=npm_token,env=NPM_TOKEN -t shop/payments-api:1.4.1 .   # from an env variable
+docker build --ssh default -t shop/payments-api:1.4.1 .                          # forward the SSH agent
+```
+
+In the Dockerfile, `RUN --mount=type=secret,id=npmrc,target=/root/.npmrc` mounts it as a file (by default
+at `/run/secrets/<id>`, mode `0400`). Since Dockerfile syntax 1.10 you can mount it as an environment
+variable for that one command instead, with `env=NPM_TOKEN`. `RUN --mount=type=ssh` gives one command
+access to the forwarded SSH agent, so `git clone` over SSH works without a key file in the build.
+
+## How an assessor checks it
+
+```bash title="Look for build-time secrets in an image"
+docker history --no-trunc shop/payments-api:1.4.0                          # RUN |1 NAME=value ...
+docker history --no-trunc --format '{{.CreatedBy}}' shop/payments-api:1.4.0
+docker image inspect shop/payments-api:1.4.0 --format '{{json .Config.Env}}'
+docker build --check .                                                     # SecretsUsedInArgOrEnv
+```
+
+Then read the build: the Dockerfile for `ARG`/`ENV` names like `TOKEN`, `PASSWORD`, `KEY`, and `COPY` of
+`.npmrc`, `.pypirc`, `.netrc`, `id_rsa` or `.env`; the CI job for `--build-arg` values and `--cache-to`
+targets and modes. Build checks, available since Dockerfile 1.8 and Buildx 0.15, flag the obvious
+`ARG`/`ENV` names with the rule `SecretsUsedInArgOrEnv`, but only by name: a token in `ARG CONFIG` passes.
+
+## Vulnerable vs hardened
+
+<Compare>
+
+```dockerfile title="Dockerfile: token as a build argument"
+FROM node:22-bookworm-slim
+WORKDIR /app
+COPY package.json package-lock.json ./
+ARG NPM_TOKEN
+RUN echo "//npm.shop.internal/:_authToken=${NPM_TOKEN}" > .npmrc \
+ && npm ci --omit=dev \
+ && rm .npmrc
+COPY . .
+USER node
+CMD ["node", "server.js"]
+# CI: docker build --build-arg NPM_TOKEN=$NPM_TOKEN \
+#       --cache-to type=registry,ref=registry.shop.internal/payments-api:cache,mode=max ...
+```
+
+```dockerfile title="Dockerfile: secret mount, multi-stage"
+# syntax=docker/dockerfile:1
+FROM node:22-bookworm-slim AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
+    npm ci --omit=dev
+
+FROM gcr.io/distroless/nodejs22-debian12
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+USER nonroot
+CMD ["server.js"]
+# CI: docker build --secret id=npmrc,src=$HOME/.npmrc ...
+```
+
+</Compare>
+
+## How to rate and report it
+
+Rate by what the token can do and who can pull the image:
+
+- **Critical or High**: a token that can publish packages, push code or read production data, in an image
+  on a registry many people or systems can pull, or in a public image.
+- **Medium**: a read-only token for an internal registry, image limited to a small team.
+- Always: the token is compromised from the first push. **Rotate it first**, then fix the build, then
+  remove the old image tags and any exported cache from the registry. Rebuilding alone does not un-leak it.
+
+Evidence: the `docker history --no-trunc` line with the value redacted, the image digest, and the CI line
+that passed it. Map it to OWASP Docker Security Cheat Sheet rule #12, "Utilize Docker Secrets for Sensitive
+Data Management", and to your client's secrets policy.
+
+## What you will do
+
+1. List the images on the CI runner and read the history of `shop/payments-api:1.4.0`
+2. Show the full commands with `--no-trunc` and find the build argument's value (the flag)
+3. Confirm it is not in the image's `Env`: the history is where it leaked
+4. Read the build script, the original Dockerfile and the hardened one with a secret mount
+5. Check the history of the rebuilt image `1.4.1`

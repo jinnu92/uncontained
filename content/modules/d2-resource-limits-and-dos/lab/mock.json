@@ -1,0 +1,134 @@
+{
+  "hostname": "shared-02",
+  "prompt": "assessor@shared-02:~$ ",
+  "boot": [
+    "[lab] ssh assessor@10.20.7.40 (shared-02, Ubuntu 24.04, Docker Engine 29.1, 16 GiB RAM, 8 CPUs)",
+    "[lab] incident: at 02:14 UTC the orders database stopped and the shop went down",
+    "[lab] account: assessor (docker and adm groups, read-only review agreed with the client)",
+    "[lab] host shell ready (mock mode)"
+  ],
+  "hints": [
+    "Start with the victim: which container stopped, with what exit code? (`docker ps -a`)",
+    "Exit code 137 means SIGKILL. `docker inspect` shows whether it was OOM-killed, and the kernel log (`journalctl -k`) shows whether the whole host ran out of memory and which process asked for it.",
+    "Compare limits across every container: `HostConfig.Memory`, `NanoCpus` and `PidsLimit` (0 or <no value> = none). `docker stats --no-stream` shows the same from usage: a LIMIT equal to the host's RAM means no limit.",
+    "The container with no limits is your culprit. Its labels record the owner and a reference for the finding.",
+    "Exact command: docker inspect --format '{{json .Config.Labels}}' reports-worker"
+  ],
+  "commands": [
+    {
+      "cmd": [
+        "free -h"
+      ],
+      "out": "               total        used        free      shared  buff/cache   available\nMem:            15Gi        13Gi       412Mi        41Mi       1.9Gi       1.6Gi\nSwap:             0B          0B          0B"
+    },
+    {
+      "cmd": [
+        "docker ps -a",
+        "docker ps --all"
+      ],
+      "out": "CONTAINER ID   IMAGE                 COMMAND                  STATUS                       NAMES\n9f3c7b21d0e4   acme/reports:3.2      \"python3 -m reports.…\"   Up 9 hours                   reports-worker\n4b1e88a0c2f7   postgres:17           \"docker-entrypoint.s…\"   Exited (137) 7 hours ago     orders-db\n1d07e6f5a3b9   acme/orders-api:5.4   \"/app/orders-api\"        Up 3 days (unhealthy)        orders-api\n6a2c90e4f1d8   nginx:1.27            \"/docker-entrypoint.…\"   Up 3 days                    nginx-edge"
+    },
+    {
+      "cmd": [
+        "docker ps"
+      ],
+      "out": "CONTAINER ID   IMAGE                 COMMAND                  STATUS                  NAMES\n9f3c7b21d0e4   acme/reports:3.2      \"python3 -m reports.…\"   Up 9 hours              reports-worker\n1d07e6f5a3b9   acme/orders-api:5.4   \"/app/orders-api\"        Up 3 days (unhealthy)   orders-api\n6a2c90e4f1d8   nginx:1.27            \"/docker-entrypoint.…\"   Up 3 days               nginx-edge\n\n`docker ps -a` also shows stopped containers."
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' orders-db",
+        "docker inspect -f '{{.State.OOMKilled}} {{.State.ExitCode}}' orders-db",
+        "docker inspect --format '{{.State.OOMKilled}}' orders-db"
+      ],
+      "out": "true 137\n\nThe kernel's OOM killer stopped the database (137 = 128 + SIGKILL)."
+    },
+    {
+      "cmd": [
+        "docker events --since 12h --filter event=oom",
+        "docker events --since 24h --filter event=oom",
+        "docker events --since 12h --until 0s --filter event=oom"
+      ],
+      "out": "2026-12-22T02:14:06.918204511Z container oom 4b1e88a0c2f7d93e6a15b0c48e72f9a1d3b5c7e9f0a2b4c6d8e0f1a3b5c7d9e1 (image=postgres:17, name=orders-db)\n2026-12-22T02:14:07.102397215Z container die 4b1e88a0c2f7d93e6a15b0c48e72f9a1d3b5c7e9f0a2b4c6d8e0f1a3b5c7d9e1 (exitCode=137, image=postgres:17, name=orders-db)\n\n(Output stops here; press Ctrl+C in a real terminal.)"
+    },
+    {
+      "cmd": [
+        "journalctl -k | grep -i oom",
+        "journalctl -k --since today | grep -i oom",
+        "journalctl -k | grep -i 'out of memory'",
+        "dmesg | grep -i oom"
+      ],
+      "out": "Dec 22 02:14:06 shared-02 kernel: python3 invoked oom-killer: gfp_mask=0x140cca(GFP_HIGHUSER_MOVABLE|__GFP_COMP), order=0, oom_score_adj=0\nDec 22 02:14:06 shared-02 kernel: oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=docker-9f3c7b21d0e4a6b8c2d4e6f8a0b2c4d6e8f0a2b4c6d8e0f2a4b6c8d0e2f4a6b8.scope,mems_allowed=0,global_oom,task_memcg=/system.slice/docker-4b1e88a0c2f7d93e6a15b0c48e72f9a1d3b5c7e9f0a2b4c6d8e0f1a3b5c7d9e1.scope,task=postgres,pid=2211,uid=999\nDec 22 02:14:06 shared-02 kernel: Out of memory: Killed process 2211 (postgres) total-vm:4410236kB, anon-rss:3120412kB, file-rss:0kB, shmem-rss:131072kB, UID:999 pgtables:6912kB oom_score_adj:0\n\nCONSTRAINT_NONE + global_oom: the whole host ran out, not a container's own limit. The process asking for memory (python3) was in cpuset docker-9f3c7b21d0e4…; the victim was postgres in docker-4b1e88a0c2f7…"
+    },
+    {
+      "cmd": [
+        "docker stats --no-stream",
+        "docker stats --no-stream --all"
+      ],
+      "out": "CONTAINER ID   NAME             CPU %     MEM USAGE / LIMIT     MEM %     NET I/O          BLOCK I/O        PIDS\n9f3c7b21d0e4   reports-worker   612.40%   11.2GiB / 15.6GiB     71.79%    1.2GB / 38MB     2.1GB / 9.8GB    1873\n1d07e6f5a3b9   orders-api       0.31%     148MiB / 1GiB         14.45%    9.4GB / 11GB     41MB / 0B        23\n6a2c90e4f1d8   nginx-edge       0.05%     12.7MiB / 512MiB      2.48%     21GB / 22GB      8MB / 4MB        5\n\nreports-worker's LIMIT is the host's RAM (no memory limit), it uses six CPUs and has 1873 processes."
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{.Name}} mem={{.HostConfig.Memory}} cpus={{.HostConfig.NanoCpus}} pids={{.HostConfig.PidsLimit}}' $(docker ps -aq)",
+        "docker inspect -f '{{.Name}} mem={{.HostConfig.Memory}} cpus={{.HostConfig.NanoCpus}} pids={{.HostConfig.PidsLimit}}' $(docker ps -aq)"
+      ],
+      "out": "/nginx-edge mem=536870912 cpus=500000000 pids=128\n/orders-api mem=1073741824 cpus=1000000000 pids=256\n/reports-worker mem=0 cpus=0 pids=<no value>\n/orders-db mem=4294967296 cpus=2000000000 pids=512\n\n0 and <no value> mean no limit. One container has none at all."
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}} {{.HostConfig.PidsLimit}}' reports-worker",
+        "docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}} {{.HostConfig.PidsLimit}}' reports-worker"
+      ],
+      "out": "0 0 <no value>\n\nNo memory, CPU or PID limit."
+    },
+    {
+      "cmd": [
+        "docker inspect reports-worker"
+      ],
+      "out": "[\n    {\n        \"Id\": \"9f3c7b21d0e4a6b8c2d4e6f8a0b2c4d6e8f0a2b4c6d8e0f2a4b6c8d0e2f4a6b8\",\n        \"Name\": \"/reports-worker\",\n        \"HostConfig\": {\n            \"LogConfig\": { \"Type\": \"json-file\", \"Config\": {} },\n            \"CpuShares\": 0,\n            \"Memory\": 0,\n            \"NanoCpus\": 0,\n            \"CpuQuota\": 0,\n            \"MemorySwap\": 0,\n            \"PidsLimit\": null,\n            \"Ulimits\": [],\n            \"OomKillDisable\": null,\n            ...\n        },\n        \"Config\": {\n            \"Image\": \"acme/reports:3.2\",\n            \"Labels\": {\n                \"com.acme.owner\": \"bi-team\",\n                \"com.acme.risk-ref\": \"CSL{unlimited-neighbour-ate-the-ram}\",\n                \"com.acme.service\": \"reports\",\n                \"com.docker.compose.project\": \"reports\",\n                \"com.docker.compose.service\": \"worker\"\n            },\n            ...\n        }\n    }\n]"
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{json .Config.Labels}}' reports-worker",
+        "docker inspect -f '{{json .Config.Labels}}' reports-worker",
+        "docker inspect --format '{{.Config.Labels}}' reports-worker",
+        "docker inspect reports-worker --format '{{json .Config.Labels}}'"
+      ],
+      "out": "{\"com.acme.owner\":\"bi-team\",\"com.acme.service\":\"reports\",\"com.acme.risk-ref\":\"CSL{unlimited-neighbour-ate-the-ram}\",\"com.docker.compose.project\":\"reports\",\"com.docker.compose.service\":\"worker\"}"
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{json .Config.Labels}}' orders-db",
+        "docker inspect --format '{{json .Config.Labels}}' orders-api",
+        "docker inspect --format '{{json .Config.Labels}}' nginx-edge"
+      ],
+      "out": "{\"com.acme.owner\":\"shop-team\",\"com.docker.compose.project\":\"shop\"}\n\nNothing unusual. This container has limits; the culprit doesn't."
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{.HostConfig.LogConfig}}' reports-worker",
+        "docker inspect -f '{{.HostConfig.LogConfig}}' reports-worker"
+      ],
+      "out": "{json-file map[]}\n\njson-file with no max-size: the log never rotates. A second finding for the same container."
+    },
+    {
+      "cmd": [
+        "docker logs --tail 5 reports-worker",
+        "docker logs reports-worker --tail 5",
+        "docker logs --tail 20 reports-worker"
+      ],
+      "out": "2026-12-22T02:03:41Z [reports] quarterly export requested by user 2231 (range: all time)\n2026-12-22T02:03:42Z [reports] loading 48,113,902 order rows into memory\n2026-12-22T02:09:15Z [reports] spawning render workers: 1800\n2026-12-22T02:14:06Z [reports] still loading... rss=11.4GiB\n2026-12-22T02:20:33Z [reports] export 'all-time' written: 9.6GB"
+    },
+    {
+      "cmd": [
+        "cat /srv/reports/compose.yaml"
+      ],
+      "out": "services:\n  worker:\n    image: acme/reports:3.2\n    container_name: reports-worker\n    restart: unless-stopped\n    labels:\n      com.acme.owner: bi-team\n      com.acme.service: reports\n    env_file: .env\n\nNo deploy.resources limits, no pids_limit, no logging options.\n(The risk-ref label was added at run time and is not in this file.)"
+    },
+    {
+      "cmd": [
+        "cat /etc/docker/daemon.json"
+      ],
+      "out": "{\n  \"live-restore\": true\n}\n\nNo default log-opts either."
+    }
+  ]
+}

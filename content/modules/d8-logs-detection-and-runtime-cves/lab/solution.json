@@ -1,0 +1,46 @@
+[
+  {
+    "title": "See what runs on the host",
+    "cmd": "docker ps",
+    "explain": "Two containers: `payments-api` (published on 8080) and `portainer_agent`, which you will meet again in the Falco alerts."
+  },
+  {
+    "title": "Search the app's logs for secrets",
+    "cmd": "docker logs payments-api 2>&1 | grep -iE 'password|secret|token|DATABASE_URL'",
+    "explain": "The app dumps its configuration at startup, including the database password. Run plain `docker logs payments-api` too: at 02:13:58 someone fetched `/actuator/env` from outside."
+  },
+  {
+    "title": "Find the same secret on disk",
+    "cmd": "docker inspect -f '{{.LogPath}}' payments-api",
+    "explain": "The `json-file` driver keeps every line under `/var/lib/docker/containers/`. Backups and log shippers copy it, so the password must be rotated, not just the line deleted."
+  },
+  {
+    "title": "Find the Falco service",
+    "cmd": "systemctl list-units 'falco*'",
+    "explain": "Falco runs as `falco-modern-bpf.service` (the modern eBPF probe), with `falcoctl` keeping its rules up to date."
+  },
+  {
+    "title": "Check which rules are loaded",
+    "cmd": "sudo grep -E 'rules_files|rules_file' -A4 /etc/falco/falco.yaml",
+    "explain": "The sandbox ruleset is enabled. That is why this host has \"Write below etc\" and \"Launch Sensitive Mount Container\" alerts at all."
+  },
+  {
+    "title": "Read last night's alerts",
+    "cmd": "sudo journalctl -u falco-modern-bpf --no-pager",
+    "explain": "02:14:07 a shell in `payments-api` (Notice), 02:14:22 a write to `/etc/cron.d/backup` (Error), and at 06:30 the expected `docker.sock` mount of `portainer_agent` (Informational). The `command` field of the Error alert is the attacker's cron line."
+  },
+  {
+    "title": "Check the runtime version",
+    "cmd": "runc --version",
+    "explain": "runc 1.2.5. `docker version` shows the same under Server → runc. Engine version alone is not enough: check runc itself."
+  },
+  {
+    "title": "Compare with the advisory",
+    "cmd": "cat ~/advisories/runc-GHSA-9493-h29p-rfm2.txt",
+    "explain": "The fix on the 1.2 branch is 1.2.8, so this host is affected by CVE-2025-31133 and its two sister CVEs. Report it separately and patch the host's runc package."
+  },
+  {
+    "title": "Submit the flag",
+    "explain": "The CSL{...} value at the end of the `command` field in the \"File below /etc opened for writing\" alert is the flag. Paste it into the **Submit flag** box."
+  }
+]

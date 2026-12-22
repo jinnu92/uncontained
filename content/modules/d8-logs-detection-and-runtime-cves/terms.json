@@ -1,0 +1,65 @@
+[
+  {
+    "term": "`json-file` logging driver",
+    "group": "Logs",
+    "definition": "Docker's default logging driver. It captures each container's stdout and stderr and writes them as JSON to a file on the host, with no rotation unless `max-size` is set.",
+    "example": "A shop's CCTV recorder that never overwrites old tapes.",
+    "inPractice": "`docker inspect -f '{{.LogPath}}' NAME` prints the file; `docker info` shows the default driver."
+  },
+  {
+    "term": "`local` logging driver",
+    "group": "Logs",
+    "definition": "A Docker logging driver with a compact format that rotates by default. Docker recommends it to prevent disk exhaustion.",
+    "example": "The same CCTV, set to keep the last week only.",
+    "inPractice": "`\"log-driver\": \"local\"` in `daemon.json`; it applies to containers created afterwards."
+  },
+  {
+    "term": "Secret in logs",
+    "group": "Logs",
+    "definition": "A password, token or connection string printed by an application to stdout or stderr. Every copy of the log (files, backups, the central log tool) now holds it.",
+    "example": "The camera that happened to film the safe's combination.",
+    "inPractice": "Rotate the secret first; deleting the log line does not recall the copies."
+  },
+  {
+    "term": "Falco",
+    "group": "Detection",
+    "definition": "A CNCF runtime security tool that watches system calls through eBPF or a kernel module and raises alerts when they match rules.",
+    "example": "A guard who watches what people do inside the building, not just who comes through the door.",
+    "inPractice": "On package installs, `systemctl list-units 'falco*'` shows the service, e.g. `falco-modern-bpf.service`."
+  },
+  {
+    "term": "Rule maturity (stable, incubating, sandbox)",
+    "group": "Detection",
+    "definition": "Falco groups its rules by maturity. Only stable rules load by default; incubating and sandbox rules must be enabled explicitly.",
+    "example": "The guard's standing orders versus the extra checks a manager has to sign off.",
+    "inPractice": "\"Write below etc\" and \"Launch Sensitive Mount Container\" are sandbox rules: check whether they are loaded."
+  },
+  {
+    "term": "Falco alert fields",
+    "group": "Detection",
+    "definition": "Each alert line has a time, a priority (e.g. Notice, Error), the rule's message and fields such as `user`, `process`, `command`, `file` and `container_name`.",
+    "example": "A guard's log entry: when, how serious, who, what they did, and where.",
+    "inPractice": "Read `command` first: it is what was typed."
+  },
+  {
+    "term": "runc",
+    "group": "Runtime",
+    "definition": "The OCI runtime that containerd calls to create every container: it sets up namespaces, mounts and cgroups, then starts the process. It runs on the host as root.",
+    "example": "The builder who puts up the walls of every flat; a mistake in one wall opens every flat.",
+    "inPractice": "`runc --version` or the runc line in `docker version` gives the version to compare with advisories."
+  },
+  {
+    "term": "Leaky Vessels",
+    "group": "Runtime",
+    "definition": "The name given to the January 2024 set of container-escape bugs: runc CVE-2024-21626 plus BuildKit and Moby fixes released the same day.",
+    "example": "A batch of faulty locks from one supplier, recalled together.",
+    "inPractice": "Hosts need runc 1.1.12 or later, Docker 25.0.2 / 24.0.9 or later, and BuildKit 0.12.5 or later."
+  },
+  {
+    "term": "Escape to Host (T1611)",
+    "group": "Runtime",
+    "definition": "The MITRE ATT&CK technique for breaking out of a container to the host, whether through privileged settings or a runtime bug.",
+    "example": "Leaving a flat through a hole in the shared wall.",
+    "inPractice": "Use it to label runc CVE findings and escape detections in the report."
+  }
+]

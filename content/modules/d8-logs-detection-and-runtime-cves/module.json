@@ -1,0 +1,29 @@
+{
+  "title": "Logs, runtime detection and runtime CVEs",
+  "track": "docker",
+  "order": 8,
+  "summary": "Containers print secrets to stdout more often than anyone admits, and Docker keeps every line on the host. Learn where container logs live and who can read them, how Falco spots a shell in a container, writes below `/etc` and `docker.sock` mounts, and how to check a host's runc against advisories from CVE-2019-5736 and Leaky Vessels to the 2025 runc escapes. Then investigate a host and find the flag in a Falco alert.",
+  "objectives": [
+    "Find secrets in container logs with `docker logs` and in the log files Docker keeps on the host",
+    "Read Falco alerts for shells in containers, writes below `/etc` and `docker.sock` mounts, and triage them",
+    "Check the runc and Docker versions on a host against a runc security advisory",
+    "Rate and report leaked log secrets, a detection and an unpatched runtime as separate findings"
+  ],
+  "difficulty": "Advanced",
+  "minutes": 45,
+  "tags": [
+    "Container logs",
+    "Falco",
+    "runc CVEs",
+    "OWASP CICD-SEC-10",
+    "CIS Docker §1"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "You are the responder on `app-03`, a Docker host that runs the `payments-api` container. Falco raised alerts overnight. With your sudo login, find the secret that `payments-api` printed to its logs, read the Falco alerts and work out what happened inside the container, and check the host's runc version against the runc advisory in your home folder. The flag is in one of the Falco alerts.",
+    "verify": "flag",
+    "flagSha256": "911fd15ba84242ba276a599e27fad1a9f23bed6c23a0df31b13e0025ed481750",
+    "flagHint": "In a Falco alert from last night, CSL{...}",
+    "isolation": "standard"
+  }
+}

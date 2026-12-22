@@ -1,0 +1,57 @@
+[
+  {
+    "question": "`/home/ci/.docker/config.json` contains only an `auths` block with an `auth` value, and no `credsStore` or `credHelpers`. What is in that value?",
+    "options": [
+      "A hash of the password, so it can't be turned back into the password",
+      "The registry's session cookie, which expires when the daemon restarts",
+      "The username and password or token, base64-encoded: one `base64 -d` reveals them",
+      "An encrypted copy of the password that only the `ci` user's key can open"
+    ],
+    "answer": 2,
+    "explanation": "Without a credential store, `docker login` writes base64 of `user:password` into `config.json`. Base64 is reversible by anyone; it is not a hash and not encryption."
+  },
+  {
+    "question": "You decode a robot account with push rights to `release/` from a world-readable `config.json` on a build server. Production pulls `payments-api:1.8.2` by tag and does not verify signatures. How do you rate it?",
+    "options": [
+      "Critical or High: any local user can repoint release tags that production runs, so this is a supply-chain compromise",
+      "Low: only users with a shell on the build server can read the file, and they are trusted staff",
+      "Medium: the token only works against the internal registry, which is not reachable from the internet",
+      "Informational: Docker stores logins this way by default, so it is expected behaviour"
+    ],
+    "answer": 0,
+    "explanation": "A push token lets the holder replace what production deploys. With tag-based pulls and no signature check nothing would stop it. 'Default' and 'internal' do not lower the impact."
+  },
+  {
+    "question": "A client's hardening guide says \"set `DOCKER_CONTENT_TRUST=1` on every host\". What do you advise?",
+    "options": [
+      "Keep it: Docker Content Trust is still the recommended way to verify images in Docker Engine 29",
+      "Remove it and pin every image by tag instead, which gives the same guarantee",
+      "Keep it, but only for Docker Official Images, which Docker will keep signing with Notary v1",
+      "Replace it: DCT and Notary v1 are being retired; sign in CI and verify with cosign or Notation"
+    ],
+    "answer": 3,
+    "explanation": "Docker is retiring DCT and the Notary v1 service at `notary.docker.io` and points to Sigstore/cosign and Notation. A tag is a movable name and proves nothing, and Official Images get no special exception."
+  },
+  {
+    "question": "Why does pinning `FROM python@sha256:...` not replace signature verification?",
+    "options": [
+      "Digests can be repointed by anyone with push rights, just like tags",
+      "A digest proves which bytes you got, not who built them; the pinned image could itself be malicious",
+      "Docker ignores digests in `FROM` lines unless BuildKit is turned off",
+      "Digests change every time the registry restarts, so pins break builds"
+    ],
+    "answer": 1,
+    "explanation": "A digest is immutable, so it stops silent swaps. But if the digest you pinned was pushed by an attacker, you have pinned the attacker's image. A signature ties the digest to a trusted publisher."
+  },
+  {
+    "question": "Which change stops a copied `config.json` from giving an attacker a working registry login?",
+    "options": [
+      "Changing the file's mode to 640 so only the `docker` group can read it",
+      "Adding `registry-mirrors` to `/etc/docker/daemon.json`",
+      "Configuring a credential helper, so `auths` only holds empty entries and the secret lives elsewhere",
+      "Running `docker logout` once a week from cron"
+    ],
+    "answer": 2,
+    "explanation": "With `credsStore` or `credHelpers` the file no longer contains the secret. Tighter permissions help but still leave it on disk (and the docker group is root-equivalent anyway). Mirrors are unrelated, and a weekly logout leaves the token on disk most of the time."
+  }
+]

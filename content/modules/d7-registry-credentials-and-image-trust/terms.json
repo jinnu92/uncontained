@@ -1,0 +1,58 @@
+[
+  {
+    "term": "`~/.docker/config.json`",
+    "group": "Credentials",
+    "definition": "The Docker client's config file. `docker login` records each registry under `auths`, and without a credential helper it stores the login there too.",
+    "example": "The address book where, without a key safe, the house keys are taped to the page.",
+    "inPractice": "`jq '{credsStore, credHelpers, auths}' ~/.docker/config.json` shows at a glance whether secrets are in the file."
+  },
+  {
+    "term": "`auth` entry",
+    "group": "Credentials",
+    "definition": "The base64 encoding of `username:password` (or token) that `docker login` writes under `auths` when no credential store is configured. Base64 is an encoding, not encryption.",
+    "example": "A note written in capital letters: harder to skim, just as easy to read.",
+    "inPractice": "`echo <value> | base64 -d` prints the username and token in clear."
+  },
+  {
+    "term": "Credential helper (`credsStore`, `credHelpers`)",
+    "group": "Credentials",
+    "definition": "A `docker-credential-*` program that keeps logins in an OS store (`osxkeychain`, `wincred`, `pass`, `secretservice`) or fetches short-lived tokens. `credsStore` sets one helper for all registries; `credHelpers` sets one per registry.",
+    "example": "A key safe by the door: the address book only says which safe to open.",
+    "inPractice": "With a helper set, `auths` holds empty `{}` entries and a copied file is useless on its own."
+  },
+  {
+    "term": "Robot account / access token",
+    "group": "Credentials",
+    "definition": "A non-human registry login for automation. Harbor robot accounts are scoped to a project, can be pull-only and can expire; Docker Hub has personal and organization access tokens.",
+    "example": "A delivery driver's badge that opens the loading dock only, and only this month.",
+    "inPractice": "Check the robot's permissions and expiry in the registry UI before you rate a leak."
+  },
+  {
+    "term": "Tag vs digest",
+    "group": "Image trust",
+    "definition": "A tag (`:1.8.2`) is a movable name that anyone with push rights can repoint. A digest (`@sha256:...`) is the hash of the manifest and always names the same content.",
+    "example": "A shelf label versus the serial number stamped on the box.",
+    "inPractice": "`FROM image@sha256:...` in Dockerfiles stops silent swaps; an update bot keeps the pins fresh."
+  },
+  {
+    "term": "Image signature (cosign, Notation)",
+    "group": "Image trust",
+    "definition": "A signature over an image digest that proves who published it. Sigstore cosign and the Notary Project's Notation store signatures in the registry next to the image.",
+    "example": "A wax seal: the box may look right, but only the sender's seal proves who packed it.",
+    "inPractice": "`cosign verify --key release.pub IMAGE` before deploy; fail the pipeline when it errors."
+  },
+  {
+    "term": "Docker Content Trust (DCT)",
+    "group": "Image trust",
+    "definition": "Docker's older signing feature (`DOCKER_CONTENT_TRUST=1`, `docker trust`), built on Notary v1. It is being retired; Docker recommends Sigstore/cosign or Notation instead.",
+    "example": "A seal from a notary office that is closing its doors.",
+    "inPractice": "If a hardening guide still relies on DCT, report that the control no longer works."
+  },
+  {
+    "term": "Registry mirror (`registry-mirrors`)",
+    "group": "Image trust",
+    "definition": "A `daemon.json` setting that sends Docker Hub pulls through a pull-through cache. Only Docker Hub can be mirrored this way.",
+    "example": "A local warehouse that stocks one supplier's goods.",
+    "inPractice": "A mirror logged in to Docker Hub exposes that account's private images, so put authentication in front of it."
+  }
+]

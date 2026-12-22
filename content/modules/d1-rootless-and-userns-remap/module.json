@@ -1,0 +1,27 @@
+{
+  "title": "Rootless Docker and user-namespace remapping",
+  "track": "docker",
+  "order": 1,
+  "summary": "By default, root in a container is UID 0 on the host, held back only by capabilities, seccomp and AppArmor. Learn how userns-remap and rootless mode change that, what each protects and what it doesn't, then turn on remapping and prove it from the host.",
+  "objectives": [
+    "Explain why container root is host root by default and what userns-remap and rootless mode each change",
+    "Check a host with `docker info`, `ps` and `/proc/<pid>/uid_map` to see who container root really is",
+    "Enable userns-remap in `daemon.json` and prove container root now maps to an unprivileged host UID",
+    "Rate a missing user namespace finding and name the limits of both fixes in the report"
+  ],
+  "difficulty": "Intermediate",
+  "minutes": 40,
+  "tags": [
+    "user namespaces",
+    "userns-remap",
+    "rootless Docker",
+    "CIS Docker §2",
+    "OWASP K01:2025"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "You are the admin of `app-03`. A test container, `probe`, runs as root, and on the host its process belongs to UID 0. Show that, enable userns-remap with Docker's `default` mapping, restart the daemon and the probe, and prove from the host that container root is now a high, unprivileged UID. Then verify your fix.",
+    "verify": "fix",
+    "isolation": "standard"
+  }
+}

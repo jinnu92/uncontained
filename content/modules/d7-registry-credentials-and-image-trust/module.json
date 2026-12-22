@@ -1,0 +1,29 @@
+{
+  "title": "Registry credentials and image trust",
+  "track": "docker",
+  "order": 7,
+  "summary": "`docker login` writes a registry password into `~/.docker/config.json` as base64 unless a credential helper is set up, so a copied file is a working credential. Learn where those credentials live, why tags can't be trusted, how to verify signatures now that Docker Content Trust is being retired, and how mirrors and allow-lists limit what a host may pull. Then find a robot account's token on a build server and prove what it opens.",
+  "objectives": [
+    "Find registry credentials in `config.json` and tell a base64 `auth` entry from a credential helper",
+    "Explain why a stolen robot token is a supply-chain risk and how scoped, short-lived tokens limit it",
+    "Pin images by digest and verify signatures with cosign or Notation instead of Docker Content Trust",
+    "Rate and report plaintext registry credentials on a build server with a clear fix"
+  ],
+  "difficulty": "Intermediate",
+  "minutes": 40,
+  "tags": [
+    "Registry credentials",
+    "Image signing",
+    "OWASP CICD-SEC-6",
+    "OWASP CICD-SEC-9",
+    "CIS Docker §4"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "You have an unprivileged SSH login (`assessor`) on the CI build server `build-02`. The `ci` account that runs the pipelines pushes release images to the internal registry `registry.acme.internal`. Find out how its registry login is stored, decode it, and prove impact: use the robot account's credentials to inspect the private release image `release/payments-api:1.8.2`, which anonymous users can't read. The flag is in one of the image's labels.",
+    "verify": "flag",
+    "flagSha256": "0f67a1d02036bcf936e5787fada1ad7ac124d51f37e11e3b67c65d7bacc94fec",
+    "flagHint": "A label on the private release image, CSL{...}",
+    "isolation": "standard"
+  }
+}

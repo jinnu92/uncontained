@@ -1,0 +1,51 @@
+[
+  {
+    "kind": "guide",
+    "title": "Build secrets",
+    "url": "https://docs.docker.com/build/building/secrets/",
+    "publisher": "Docker",
+    "supports": "Build args and env vars are inappropriate for secrets because they persist in the final image; --secret from a file or env variable; default path /run/secrets/<id>; secret mounts exist only for the build instruction; --ssh default for SSH mounts."
+  },
+  {
+    "kind": "guide",
+    "title": "Build variables",
+    "url": "https://docs.docker.com/build/building/variables/",
+    "publisher": "Docker",
+    "supports": "Build arguments may persist in image metadata, provenance attestations and image history, so they are not suitable for secrets."
+  },
+  {
+    "kind": "guide",
+    "title": "Dockerfile reference: RUN --mount and ARG",
+    "url": "https://docs.docker.com/reference/dockerfile/",
+    "publisher": "Docker",
+    "supports": "Secret mount options (id, target, env since Dockerfile 1.10.0, mode 0400 default); SSH mount options; build arguments are visible in docker history and in max-mode provenance attestations."
+  },
+  {
+    "kind": "guide",
+    "title": "Cache storage backends",
+    "url": "https://docs.docker.com/build/cache/backends/",
+    "publisher": "Docker",
+    "supports": "min cache mode (default) exports only layers in the resulting image; max mode caches all layers, even those of intermediate steps."
+  },
+  {
+    "kind": "tool",
+    "title": "Build checks and the SecretsUsedInArgOrEnv rule",
+    "url": "https://docs.docker.com/build/checks/",
+    "publisher": "Docker",
+    "supports": "Build checks were introduced in Dockerfile 1.8 and are supported from Buildx 0.15.0; docker build --check runs them; SecretsUsedInArgOrEnv flags secrets set with ARG or ENV."
+  },
+  {
+    "kind": "guide",
+    "title": "Multi-stage builds",
+    "url": "https://docs.docker.com/build/building/multi-stage/",
+    "publisher": "Docker",
+    "supports": "Copying artifacts from one stage to another leaves behind everything you don't want in the final image."
+  },
+  {
+    "kind": "guide",
+    "title": "Docker Security Cheat Sheet",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html",
+    "publisher": "OWASP",
+    "supports": "Rule #12: Utilize Docker Secrets for Sensitive Data Management."
+  }
+]

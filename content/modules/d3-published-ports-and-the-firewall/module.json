@@ -1,0 +1,29 @@
+{
+  "title": "Published ports and the host firewall",
+  "track": "docker",
+  "order": 3,
+  "summary": "`-p 6379:6379` publishes a port to every address on the host, and Docker's NAT rules send that traffic past ufw and firewalld. Learn how the DOCKER and DOCKER-USER chains work, what changed in Docker Engine 28 and 29, then prove a \"blocked\" database is open to the network.",
+  "objectives": [
+    "Explain why a published port can bypass ufw or firewalld rules on the same host",
+    "Trace a published port from `docker ps` to the nat `DOCKER` chain and the `FORWARD` chain",
+    "Restrict exposure by binding to 127.0.0.1, filtering in DOCKER-USER or not publishing at all",
+    "State what Docker Engine 28 and 29 changed about direct routing and nftables, and report the finding"
+  ],
+  "difficulty": "Intermediate",
+  "minutes": 40,
+  "tags": [
+    "published ports",
+    "ufw",
+    "DOCKER-USER",
+    "iptables",
+    "CIS Docker §5"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "The admins of `db-host-01` say their Redis session cache is safe because ufw denies port 6379. You have a shell on the host (with sudo) and on a second LAN machine, `scanner`. Prove whether 6379 is reachable from the network, find which container publishes it and why ufw doesn't stop it, then read the flag from the exposed service.",
+    "verify": "flag",
+    "flagSha256": "061cef8d358cc6782f0fdd40ca619cd3522d214e86d4c00fc4e1adc9ccd4f998",
+    "flagHint": "A key in the exposed Redis, CSL{...}",
+    "isolation": "standard"
+  }
+}

@@ -1,0 +1,57 @@
+[
+  {
+    "question": "`compose.yaml` shows `PAYMENTS_API_KEY: ${PAYMENTS_API_KEY}` and no value. Why is that still a finding?",
+    "options": [
+      "It isn't: the value is not in the file, so it cannot leak",
+      "Compose refuses to start a service when a variable has no default",
+      "The value is interpolated from `.env` or the shell, then sits in the container's environment, visible in `docker inspect`",
+      "Environment variables are encrypted only when they are set with `secrets:`"
+    ],
+    "answer": 2,
+    "explanation": "The placeholder is filled at `docker compose up`, so the running container holds the real key in its environment. `docker compose config` and `docker inspect` both show it. Use `secrets:` and a file read from `/run/secrets/`."
+  },
+  {
+    "question": "Which of these lines is the most serious on its own?",
+    "options": [
+      "`- /var/run/docker.sock:/var/run/docker.sock` on a monitoring service",
+      "`image: shop/web:latest`",
+      "`restart: always`",
+      "No `mem_limit` on the database"
+    ],
+    "answer": 0,
+    "explanation": "The Docker socket is the daemon's API, and the daemon is root. Anyone who controls that container can start a privileged container that mounts the host's `/`. The others are hardening gaps that make an incident worse."
+  },
+  {
+    "question": "`db` has `ports: [\"5432:5432\"]`. What does that bind to on the host, and what is the usual fix?",
+    "options": [
+      "Only the Compose network; nothing to fix",
+      "Only `127.0.0.1`, because Compose defaults to loopback",
+      "All host addresses; bind `127.0.0.1:5432:5432` or drop `ports:` if only other containers need it",
+      "All host addresses, but the host firewall always blocks it, so it is informational"
+    ],
+    "answer": 2,
+    "explanation": "Without a host IP, Docker publishes on all host addresses. Docker also manages its own firewall rules, so published ports can bypass tools such as UFW. Containers on the same network don't need `ports:` at all."
+  },
+  {
+    "question": "The YAML sets `deploy.resources.limits.memory: 512M`. How do you confirm the limit is real?",
+    "options": [
+      "`docker compose config --services`",
+      "`docker inspect <container> --format '{{.HostConfig.Memory}}'` shows a non-zero value",
+      "`docker compose ps` shows a MEM column",
+      "You can't; Compose limits are only visible to Swarm"
+    ],
+    "answer": 1,
+    "explanation": "Check what the engine applied. `HostConfig.Memory` is in bytes; `0` means no limit. The same habit applies to `PidsLimit`, `ReadonlyRootfs` and `Privileged`: the YAML is a plan, inspect shows what was built."
+  },
+  {
+    "question": "Your review found 14 issues across five services. How should the report present them?",
+    "options": [
+      "Fourteen findings, one per line, each rated separately",
+      "One finding called \"Compose file insecure\", rated by the worst issue",
+      "Only the Critical ones; the rest go in an appendix without ratings",
+      "A few findings grouped by impact (host takeover, exposed secrets, exposure, missing hardening), each with evidence and the fixed YAML"
+    ],
+    "answer": 3,
+    "explanation": "Group by what an attacker gains. A client can act on four clear findings with evidence and replacement YAML; fourteen near-duplicates get triaged away, and one vague finding gets ignored."
+  }
+]

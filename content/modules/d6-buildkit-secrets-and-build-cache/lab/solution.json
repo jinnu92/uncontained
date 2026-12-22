@@ -1,0 +1,41 @@
+[
+  {
+    "title": "See which images are here",
+    "cmd": "docker images",
+    "explain": "`1.4.0` is the released image built by the old job; `1.4.1` is the team's rebuild."
+  },
+  {
+    "title": "Read the build history",
+    "cmd": "docker history shop/payments-api:1.4.0",
+    "explain": "One `RUN` line starts with `|1 NPM_TOKEN=`, but the column is truncated."
+  },
+  {
+    "title": "Show the full commands",
+    "cmd": "docker history --no-trunc shop/payments-api:1.4.0",
+    "explain": "The `RUN` step was recorded with its build argument and the value. Anyone who can pull this image can read it."
+  },
+  {
+    "title": "Check the environment too",
+    "cmd": "docker image inspect shop/payments-api:1.4.0 --format '{{json .Config.Env}}'",
+    "explain": "The token is not in `Env`: an `ARG` is not an `ENV`. A review that only looked here would miss it."
+  },
+  {
+    "title": "Find out how it got there",
+    "cmd": "cat build.sh\ncat Dockerfile",
+    "explain": "CI passes a publish-rights token with `--build-arg`, and exports cache with `mode=max`. Deleting `.npmrc` in the same `RUN` keeps it out of the layer but not out of the history."
+  },
+  {
+    "title": "Read the hardened build",
+    "cmd": "cat Dockerfile.hardened\ncat build-hardened.sh",
+    "explain": "`RUN --mount=type=secret,id=npmrc` mounts the file for one instruction only; CI passes it with `--secret id=npmrc,src=...`. The final stage is distroless and copies only `node_modules`."
+  },
+  {
+    "title": "Check the rebuilt image",
+    "cmd": "docker history --no-trunc shop/payments-api:1.4.1",
+    "explain": "No build arguments and no `npm ci` step in the final image's history. The old token must still be rotated: 1.4.0 and its cache are already out there."
+  },
+  {
+    "title": "Submit",
+    "explain": "Submit the value of `NPM_TOKEN` from the 1.4.0 history (`CSL{...}`). In a report, redact it and lead with: revoke and rotate the token."
+  }
+]

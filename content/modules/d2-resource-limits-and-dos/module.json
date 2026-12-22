@@ -1,0 +1,29 @@
+{
+  "title": "Resource limits and denial of service",
+  "track": "docker",
+  "order": 2,
+  "summary": "A container with no limits can use all of a host's memory, CPU and process slots, and take its neighbours down with it. Learn the limits Docker and Compose offer, find unlimited containers with `docker inspect` and `docker stats`, then trace a real outage to the container that caused it.",
+  "objectives": [
+    "Explain how missing memory, CPU and PID limits let one container deny service to the whole host",
+    "Find unlimited containers from `HostConfig` fields, `docker stats` and OOM events in the kernel log",
+    "Set memory, CPU, PID, ulimit and log limits with `docker run` flags and their Compose equivalents",
+    "Rate a missing-limits finding by blast radius and map it to the CIS Docker 1.9.1 recommendations"
+  ],
+  "difficulty": "Intermediate",
+  "minutes": 40,
+  "tags": [
+    "resource limits",
+    "denial of service",
+    "OOM killer",
+    "pids-limit",
+    "CIS Docker §5"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "Last night the orders database on the shared host `shared-02` died and the shop went down. You are in the docker group and the adm group for a read-only review. Find out what killed the database, which container on the host runs without limits and caused it, and submit the flag from that container's labels.",
+    "verify": "flag",
+    "flagSha256": "13ea130046f77e36d79416ea46bfd55bffb03204c9602e2d99d13a30e4da1cfa",
+    "flagHint": "In the unlimited container's labels (`docker inspect`), CSL{...}",
+    "isolation": "standard"
+  }
+}

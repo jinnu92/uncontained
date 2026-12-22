@@ -1,0 +1,115 @@
+## Why it matters
+
+Out of the box, Docker does not give a container its own user IDs. UID 0 inside the container is UID 0 on
+the host kernel. Capabilities, seccomp and AppArmor trim what that root may do, but the identity is real:
+if a process escapes, or writes through a mounted host folder, it acts as host root. You saw the escape
+side in **Container escape & privileged flags** and the trimming side in **Seccomp, AppArmor &
+capabilities**. **Docker host & daemon review** touched on rootless mode and userns-remap as daemon
+settings. This module shows how each one works, how to check for it on a real host, and what it does and
+does not fix.
+
+<Callout type="tip" title="A forwarding address">
+A user namespace is like a forwarding address. Inside the container, post goes to "root". At the
+host's sorting office, the label is rewritten to "flat 165536", an ordinary resident with no keys to
+anything else. The container never sees the rewrite.
+</Callout>
+
+## How it works
+
+A **user namespace** gives a process its own table of user IDs. The kernel keeps a map from the IDs inside
+to the real IDs outside. You can read it in `/proc/<pid>/uid_map` as three numbers: first ID inside,
+first ID outside, how many.
+
+| Mode | Daemon runs as | Container root on the host | Turn on with |
+|---|---|---|---|
+| Default | root | UID **0** (map `0 0 4294967295`, no remapping) | nothing |
+| **userns-remap** | root | a high UID from `/etc/subuid`, e.g. **165536** | `"userns-remap": "default"` in `/etc/docker/daemon.json`, then restart |
+| **Rootless** | your user | a UID from *your* subordinate range | `dockerd-rootless-setuptool.sh install` as that user |
+
+**userns-remap.** The daemon stays root, but it starts every container in a user namespace. With the value
+`default`, Docker creates a `dockremap` user and uses its ranges in `/etc/subuid` and `/etc/subgid`
+(format `user:start:count`, e.g. `dockremap:165536:65536`). Container UID 0 becomes host UID 165536, UID 1
+becomes 165537, and so on. Docker keeps remapped images and containers in a separate folder,
+`/var/lib/docker/165536.165536/`, so after you turn it on, existing images and containers seem to vanish
+until you pull and start them again.
+
+**Rootless mode.** The daemon itself, containerd and the containers all run as an ordinary user, inside a
+user namespace that RootlessKit creates. It needs `newuidmap`/`newgidmap` (the `uidmap` package) and at
+least 65,536 subordinate IDs for the user. The socket moves to `/run/user/<uid>/docker.sock`, and
+`docker info` lists `rootless` under Security Options.
+
+## What each one protects, and what it doesn't
+
+| | userns-remap | Rootless |
+|---|---|---|
+| Container breakout lands as | an unprivileged host UID | the user who runs Docker |
+| Host files mounted with `-v` | readable only if "others" may read them | only what that user can read |
+| A bug in dockerd or containerd | still root on the host | runs as the user |
+| Who can use the Docker API | unchanged: the docker group is still root-equivalent | that user only |
+| Opt-out per container | `--userns=host` (also needed for `--privileged`) | none |
+| Main limits | no `--pid=host` or `--network=host`; host volumes need ownership set up; no `mknod` | no AppArmor; no overlay networks; ports below 1024 need extra setup; `--memory`, `--cpus` and `--pids-limit` work only on cgroup v2 with systemd |
+
+Neither one is a reason to skip the basics. A remapped root still owns everything inside the container,
+including its secrets, and kernel bugs reachable from a user namespace remain a risk.
+
+## How an assessor checks
+
+```bash title="on the Docker host"
+docker info --format '{{.SecurityOptions}}'   # look for name=userns or name=rootless
+docker info --format '{{.DockerRootDir}}'     # /var/lib/docker/<uid>.<gid> = remapped
+cat /etc/docker/daemon.json                   # "userns-remap" set?
+ps -eo user,pid,cmd | grep dockerd            # root or an ordinary user?
+docker inspect --format '{{.State.Pid}}' web  # host PID of the container's main process
+cat /proc/<pid>/uid_map                       # "0 0 4294967295" = no remapping
+docker inspect --format '{{.HostConfig.UsernsMode}}' web   # "host" = opted out
+```
+
+Inside-out evidence is weak: `id` in the container says `uid=0(root)` in every mode. Always prove the
+mapping from the host side, with `ps` or `uid_map`.
+
+<Compare>
+
+```json title="/etc/docker/daemon.json"
+{}
+```
+
+```json title="/etc/docker/daemon.json"
+{
+  "userns-remap": "default"
+}
+```
+
+</Compare>
+
+After the change, run `sudo systemctl restart docker`. Then check `/etc/subuid` and `/etc/subgid` for a
+`dockremap` line with a range that doesn't overlap any other user. For host volumes, give the folder to
+the mapped UID (for example `chown 165536:165536`) rather than reaching for `--userns=host`.
+
+## How to rate and report it
+
+Severity depends on what else is true. On its own, "user namespace remapping not enabled" is usually
+**Low to Medium**: it doesn't open a door, it decides how bad things are once a door opens. Raise it when
+the host runs containers with host mounts, extra capabilities or untrusted code (CI runners, customer
+workloads), because then one container bug becomes host root. Lower it if the daemon already runs
+rootless.
+
+Map it to the CIS Docker Benchmark 1.9.1 recommendation titled "Enable user namespace support", and
+mention "Ensure that the host's user namespace is not shared" for any container started with
+`--userns=host`. Where rootless mode is an option, cite "Run the Docker daemon as a non-root user, if
+possible". As **From lab to finding** stresses, put the host-side evidence in the finding (`ps` output or
+`uid_map`), not the container's `id`.
+
+<Callout type="warn" title="Check before you switch it on">
+Turning on remapping hides every existing image and container, and some workloads (privileged
+containers, `--network=host`, volume plugins) stop working. Plan it as a change with a rollback, not a
+quick fix during an assessment.
+</Callout>
+
+## What you will do
+
+1. Show that the `probe` container's root is UID 0 on the host (`ps`, `uid_map`), and that it can read a
+   root-only host file through a mount
+2. Enable userns-remap with the `default` mapping in `/etc/docker/daemon.json`
+3. Restart the daemon and start the probe again
+4. Prove from the host that container root is now UID 165536, and that the same mount is refused
+5. Press **Verify fix**

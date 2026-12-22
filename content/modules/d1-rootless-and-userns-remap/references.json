@@ -1,0 +1,45 @@
+[
+  {
+    "kind": "guide",
+    "title": "Isolate containers with a user namespace",
+    "url": "https://docs.docker.com/engine/security/userns-remap/",
+    "publisher": "Docker",
+    "supports": "userns-remap in daemon.json, the `default`/dockremap value, /etc/subuid format, the <uid>.<gid> root dir, --userns=host and the known restrictions."
+  },
+  {
+    "kind": "guide",
+    "title": "Rootless mode",
+    "url": "https://docs.docker.com/engine/security/rootless/",
+    "publisher": "Docker",
+    "supports": "Daemon and containers run as a non-root user; prerequisites (newuidmap, 65,536 subordinate IDs); setup tool; socket path; `rootless` in docker info."
+  },
+  {
+    "kind": "guide",
+    "title": "Rootless mode: troubleshooting and known limitations",
+    "url": "https://docs.docker.com/engine/security/rootless/troubleshoot/",
+    "publisher": "Docker",
+    "supports": "No AppArmor or overlay networks, ports below 1024, and resource limits only on cgroup v2 with systemd."
+  },
+  {
+    "kind": "guide",
+    "title": "user_namespaces(7)",
+    "url": "https://man7.org/linux/man-pages/man7/user_namespaces.7.html",
+    "publisher": "Linux man-pages",
+    "supports": "How uid_map works: inside ID, outside ID, length."
+  },
+  {
+    "kind": "standard",
+    "title": "CIS Docker Benchmark v1.9.1",
+    "url": "https://www.cisecurity.org/benchmark/docker",
+    "publisher": "Center for Internet Security",
+    "supports": "\"Enable user namespace support\", \"Run the Docker daemon as a non-root user, if possible\" and \"Ensure that the host's user namespace is not shared\"."
+  },
+  {
+    "kind": "standard",
+    "title": "OWASP Kubernetes Top 10 K01:2025 Insecure Workload Configurations",
+    "url": "https://kubernetes-top10.owasp.org/2025/en/src/K01-Insecure-Workload-Configurations.html",
+    "publisher": "OWASP Foundation",
+    "supports": "Running workloads as root is a core insecure configuration.",
+    "year": 2025
+  }
+]

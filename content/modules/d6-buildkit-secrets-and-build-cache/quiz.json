@@ -1,0 +1,57 @@
+[
+  {
+    "question": "A Dockerfile does `ARG NPM_TOKEN`, writes it into `.npmrc`, runs `npm ci` and deletes `.npmrc` in the same `RUN`. Where can someone who pulls the image find the token?",
+    "options": [
+      "In `docker history --no-trunc`, on the `RUN` line that used the argument",
+      "Nowhere: the file was deleted in the same layer it was created in",
+      "Only in `docker image inspect` under `Config.Env`",
+      "Only in the registry's access logs"
+    ],
+    "answer": 0,
+    "explanation": "Deleting the file in the same `RUN` keeps it out of the layer, but the step itself is recorded with its build arguments, as `RUN |1 NPM_TOKEN=... /bin/sh -c ...`. ARG values are not in `Config.Env` unless an `ENV` copies them."
+  },
+  {
+    "question": "The team moved `.npmrc` into a builder stage of a multi-stage build. The final image is clean. CI uses `--cache-to type=registry,ref=reg/app:cache,mode=max`. Is the token safe?",
+    "options": [
+      "Yes: multi-stage builds discard everything not copied into the final stage",
+      "Yes: build cache is encrypted in the registry",
+      "No: max mode exports layers of every stage, so the builder layer with `.npmrc` is in the cache image",
+      "No: the token is copied into the final image's history by multi-stage builds"
+    ],
+    "answer": 2,
+    "explanation": "In `max` cache mode all layers are cached, including intermediate stages. Anyone who can pull `reg/app:cache` can extract the builder layer. Use a secret mount, which never creates a layer."
+  },
+  {
+    "question": "Which Dockerfile line uses a secret without writing it to any layer?",
+    "options": [
+      "`COPY --chmod=0400 .npmrc /root/.npmrc`",
+      "`ENV NPM_TOKEN=${NPM_TOKEN}`",
+      "`ARG NPM_TOKEN` with the value passed by `--build-arg`",
+      "`RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci`"
+    ],
+    "answer": 3,
+    "explanation": "A secret mount exists only for that instruction and is supplied at build time with `docker build --secret id=npmrc,src=...`. The others put the value in a layer, the configuration or the history."
+  },
+  {
+    "question": "You found a live publish token in a pushed image's history. What do you recommend first?",
+    "options": [
+      "Rebuild the image with a secret mount and push it under the same tag",
+      "Revoke and rotate the token, then fix the build and remove the old tags and exported cache",
+      "Delete the image from the registry; that removes every copy",
+      "Add the token to `.dockerignore`"
+    ],
+    "answer": 1,
+    "explanation": "The token was exposed from the first push: every host and mirror that pulled the image has a copy. Only rotation makes it useless. Fixing the build prevents the next leak; deleting tags and cache limits further exposure."
+  },
+  {
+    "question": "`docker build --check .` passes, with no `SecretsUsedInArgOrEnv` warning. What does that tell you?",
+    "options": [
+      "No ARG or ENV has a secret-looking name; a secret under another name can still be there",
+      "No secret is passed to the build in any way",
+      "The image history has been scanned and is clean",
+      "The build uses secret mounts for every credential"
+    ],
+    "answer": 0,
+    "explanation": "The rule matches names such as `*_TOKEN` or `*_PASSWORD`. A token passed as `ARG CONFIG`, or copied in with `COPY`, is not flagged. Read the Dockerfile and CI job, and the history of the built image."
+  }
+]

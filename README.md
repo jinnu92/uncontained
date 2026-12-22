@@ -26,7 +26,8 @@ No prior security experience is needed. Every module explains its terms with key
 |---|---|---|---|
 | **0. Foundations** (optional) | 8 | nothing but the app | What Docker, images, Compose, Kubernetes, kubectl, kind and Helm are, plus the platform tools (Kubernetes Goat, Gatekeeper, Flux, Argo CD, Gitea, a registry) and security tools (trivy, kube-bench, kubescape, cosign, syft, Falco) the labs use |
 | **1. Container security** | 7 | Docker only | Container escapes and privileged flags, image hardening, seccomp/AppArmor/capabilities, secrets and supply chain, network and runtime defence, reviewing a Docker host, writing findings |
-| **2. Kubernetes assessment** | 20 | A local practice cluster (see below) | Scoping, recon, pod security, admission control, RBAC and privilege escalation, secrets, control plane, registries, assume-breach, network, cloud, node escape, GitOps (Flux, Argo CD), CI/CD, audit logs and detection, tools, reporting, and a blind capstone |
+| **2. Docker security** (optional, advanced) | 8 | nothing but the app | Rootless Docker and user-namespace remapping, resource limits and DoS, published ports and the host firewall, Docker networks, reviewing Compose files, BuildKit secrets and build-cache leaks, registry credentials and image trust, logs, runtime detection and runtime CVEs |
+| **3. Kubernetes assessment** | 20 | A local practice cluster (see below) | Scoping, recon, pod security, admission control, RBAC and privilege escalation, secrets, control plane, registries, assume-breach, network, cloud, node escape, GitOps (Flux, Argo CD), CI/CD, audit logs and detection, tools, reporting, and a blind capstone |
 
 Each module has:
 - learning objectives (what you can do by the end)
@@ -38,7 +39,9 @@ Each track also has a review quiz: 10 random questions from all its modules, to 
 
 **Where to start:** new to containers or Kubernetes? Do **Foundations** first: plain-language lessons and simulated
 labs, no setup beyond the app. Already know Docker and kubectl? Skip it and start the **container security**
-track, then the **Kubernetes assessment** track. Foundations is optional and not needed for the certificate.
+track, then the **Kubernetes assessment** track. Want more depth on Docker hosts? Take the optional **Docker
+security** track after the container track. Foundations and Docker security are optional and not needed for the
+certificate.
 
 ## Track your progress, then get a certificate
 
@@ -49,7 +52,8 @@ track, then the **Kubernetes assessment** track. Foundations is optional and not
   a reinstall: progress is kept in your browser only.
 - **Certificate:** finish all 27 security modules and you get a **self-paced certificate of completion** with
   your name, your stats, the date, a reference number and a link to this course. Finished the optional
-  Foundations track too? It appears on the certificate and the count goes up to 35 modules. Choose a light or dark style, then **download it as a PNG**,
+  Foundations or the advanced Docker security track too? Each one you finish is listed on the certificate and
+  counted (up to 43 modules). Choose a light or dark style, then **download it as a PNG**,
   print it or save it as a PDF, **share it on LinkedIn** (a ready-made post with a link to this repo) or **add it
   to your LinkedIn profile** under Licenses & certifications.
 

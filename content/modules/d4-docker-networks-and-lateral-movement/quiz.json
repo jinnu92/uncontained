@@ -1,0 +1,57 @@
+[
+  {
+    "question": "A Compose file declares three services and no `networks:` block. Only `web` publishes a port. What can `web` reach?",
+    "options": [
+      "Only the internet, because the other services publish no ports to the host",
+      "Every port on `api` and `db`, because all three join `<project>_default`",
+      "Only ports listed under `expose:` on the other services",
+      "Nothing until icc is enabled in the daemon configuration"
+    ],
+    "answer": 1,
+    "explanation": "Compose creates `<project>_default` and attaches every service. Containers on the same user-defined bridge expose all ports to each other; publishing and `expose:` only document or open ports towards the host."
+  },
+  {
+    "question": "The client set `\"icc\": false` in `daemon.json` and says containers can no longer talk to each other. Your test from `web` to `db` on the Compose network still succeeds. Why?",
+    "options": [
+      "The daemon was not restarted, so the option never took effect",
+      "icc only blocks traffic by IP; Docker's DNS names bypass it",
+      "The daemon's icc setting applies to the default bridge, not to user-defined networks",
+      "Compose re-enables icc for every service that has a healthcheck"
+    ],
+    "answer": 2,
+    "explanation": "The daemon's `--icc` maps to the default `docker0` bridge. User-defined networks have their own `com.docker.network.bridge.enable_icc` option, which defaults to true. Segmentation with separate networks is the usual fix."
+  },
+  {
+    "question": "After the fix, `docker exec web getent hosts db` returns nothing. What else should you test before you call reach removed?",
+    "options": [
+      "Nothing: if the name doesn't resolve, the container can't connect",
+      "Whether `db` still answers on port 5432 from the host's loopback address",
+      "Whether `web` restarts cleanly after the network change",
+      "A connection from `web` to `db`'s old IP address on port 5432"
+    ],
+    "answer": 3,
+    "explanation": "DNS only answers for networks the two containers share, so a missing name is a good sign, not proof. An attacker who noted the IP earlier would try it directly. Test the IP too: on separate networks the connection should time out."
+  },
+  {
+    "question": "Which statement about an internal network (`internal: true`) is correct?",
+    "options": [
+      "Members can reach each other, but it has no default route and traffic to or from other networks is dropped",
+      "Members cannot reach each other; each container is isolated from the rest",
+      "The host can no longer reach the containers' IP addresses",
+      "Published ports on its members stay reachable from the internet"
+    ],
+    "answer": 0,
+    "explanation": "Docker's reference: containers on an internal network may talk to each other but not to any other network, and no default route is set. The host can still reach container IPs directly, so it is not a host firewall."
+  },
+  {
+    "question": "A monitoring container runs with `network_mode: host`. What is the main concern?",
+    "options": [
+      "It gets its own DNS server and can spoof other containers' names",
+      "It can reach services bound to the host's `127.0.0.1` and every network the host can reach",
+      "It is automatically given the `NET_ADMIN` capability",
+      "It is attached to every user-defined network on the host"
+    ],
+    "answer": 1,
+    "explanation": "Host networking removes network isolation: the container shares the host's network stack. Admin interfaces that only listen on the host's loopback, which nobody expected to be reachable, are now reachable from inside the container."
+  }
+]

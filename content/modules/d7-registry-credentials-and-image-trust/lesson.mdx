@@ -1,0 +1,147 @@
+## The risk in one paragraph
+
+A build server pulls base images and pushes release images, so it holds a registry login. If that login
+sits in a readable file, anyone who copies the file can push an image under your release name, and every
+host that pulls by tag will run it. Pulling the right bytes needs two separate controls: **who may push**
+(credentials) and **what you accept** (digests and signatures). This module covers both, from the
+assessor's chair.
+
+## Why it matters
+
+This builds on **Secrets management & supply chain** (where secrets leak in images) and on
+**Docker host & daemon review** (what an assessor reads on a build server). The Kubernetes track takes
+the same ideas into a cluster in **Supply chain: registries and images** and
+**Registries and image trust**.
+
+## Where `docker login` keeps the password
+
+`docker login` saves credentials in the client's config file, `~/.docker/config.json` (or the folder named
+by `DOCKER_CONFIG` or `--config`). What it writes depends on one thing: is a **credential helper**
+configured?
+
+| Setting in `config.json` | Where the secret lives | What a copied file gives an attacker |
+|---|---|---|
+| none (only `"auths"`) | in the file: `"auth"` is base64 of `user:password` | the password, one `base64 -d` away |
+| `"credsStore": "pass"` (or `osxkeychain`, `wincred`, `secretservice`) | in that store; `"auths"` holds empty entries | nothing usable on its own |
+| `"credHelpers": {"<id>.dkr.ecr.<region>.amazonaws.com": "ecr-login"}` | a helper per registry; the Amazon ECR helper fetches short-lived tokens | nothing, or a token that expires soon |
+
+Base64 is an encoding, not encryption. Docker's own reference says that without a credential store the
+login is stored in `config.json` "in a base64-encoded format". On desktops Docker looks for `osxkeychain` on macOS, `wincred` on Windows and `pass` on Linux
+(then `secretservice`). Headless build servers often have none of these installed, so the file fallback is
+what you usually find.
+
+<Callout type="tip" title="The spare key under the doormat">
+A base64 `auth` entry is a house key under the doormat with a sticky note saying "front door". A
+credential helper is a key safe: the file only says a key exists and where to ask for it.
+</Callout>
+
+## Why one token is a supply-chain risk
+
+A release pipeline usually logs in as a **robot account** (Harbor's name; Docker Hub has personal and
+organization access tokens). Whoever holds it can:
+
+- **push** a new image under an existing tag such as `payments-api:1.8.2`, so every host that pulls by tag
+  runs the attacker's build;
+- **pull** private images, which often contain internal code, configuration and more secrets;
+- do both from anywhere the registry is reachable, long after the build server is rebuilt, unless the token
+  expires or is rotated.
+
+So scope it. Harbor robot accounts are limited to their project, can be pull-only, and can have an expiry
+date. A
+build job that only pulls base images should never hold a push token.
+
+## Tags move, digests don't
+
+A tag is a name that points at a manifest, and whoever can push can point it somewhere else. A digest
+(`@sha256:...`) names exact content: Docker's reference calls it an "immutable identifier". Pinning by
+digest stops a silent swap, at a cost: you stop receiving fixes until you update the digest yourself, so
+pair pins with an update bot.
+
+Digests prove *what* you pulled, not *who* built it. For that you verify a **signature**:
+
+- **Sigstore cosign**: `cosign verify --key cosign.pub IMAGE`, or keyless with
+  `--certificate-identity` and `--certificate-oidc-issuer` tied to your CI's identity.
+- **Notation** (the CNCF Notary Project): `notation verify IMAGE` against a trust policy.
+
+<Callout type="warn" title="Docker Content Trust is being retired">
+Docker Content Trust (`DOCKER_CONTENT_TRUST=1`, `docker trust`) was built on Notary v1. Docker is
+retiring it completely, and the Notary v1 service at `notary.docker.io` was scheduled to go offline on
+8 December 2026. Docker points to
+Sigstore/cosign and Notation instead. If a client's hardening guide still says "enable DCT", report that the
+control no longer protects them.
+</Callout>
+
+## Mirrors and allow-lists
+
+`registry-mirrors` in `daemon.json` sends Docker Hub pulls through a pull-through cache. Only Docker Hub
+can be mirrored this way, and a mirror configured with a Hub login exposes whatever that account can see,
+so put authentication in front of it. To limit *which* registries a host may use, Docker Desktop has
+Registry Access Management (Docker Business only). Docker Engine on a Linux server has no such switch, so
+enforce it with egress rules that let build hosts reach only the internal registry and mirror, plus a
+policy check in CI.
+
+## How an assessor checks for it
+
+```bash title="On the build server"
+ls -la ~/.docker/ /home/*/.docker/ 2>/dev/null       # whose config files exist, and who can read them?
+jq '{credsStore, credHelpers, auths}' /home/ci/.docker/config.json
+jq -r '.auths[].auth // empty' /home/ci/.docker/config.json | base64 -d   # user:token in clear
+grep -rn "FROM " /srv/ci/*/Dockerfile                # tags or digests?
+cosign verify --key /etc/cosign/release.pub registry.acme.internal/release/payments-api:1.8.2
+```
+
+Prove impact with a read, not a write: inspect a private image with the found credential
+(`skopeo inspect --creds ...`). Never push to a client's registry to "prove" a push token works; the
+robot's permissions in the registry UI, or the client's word, are enough.
+
+## Vulnerable vs hardened
+
+<Compare>
+
+```json title="/home/ci/.docker/config.json (mode 644)"
+{
+  "auths": {
+    "registry.acme.internal": {
+      "auth": "cm9ib3QkcmVsZWFzZStwdXNoZXI6...base64 of user:token..."
+    }
+  }
+}
+```
+
+```json title="/home/ci/.docker/config.json (mode 600)"
+{
+  "auths": {
+    "registry.acme.internal": {}
+  },
+  "credsStore": "pass"
+}
+```
+
+</Compare>
+
+Better still for CI: don't keep a long-lived login on the server at all. Inject a short-lived, pull-only or
+push-only token per job (from the CI system's secret store or an OIDC exchange), log out at the end of the
+job, sign images in the pipeline and verify the signature before deploy.
+
+## How to rate and report it
+
+- **Plaintext push token, readable by other local users**: High. Any local user, or anyone who later
+  compromises one, can replace release images that production pulls by tag. Critical if production pulls
+  by tag with no signature check and the token never expires.
+- **Plaintext token readable only by its owner**: Medium. Still one step from a CI compromise to the
+  registry, and the token outlives the server.
+- **No digest pinning or signature verification**: Medium, as a separate finding.
+
+Map them to OWASP Top 10 CI/CD Security Risks **CICD-SEC-6** (Insufficient Credential Hygiene) and
+**CICD-SEC-9** (Improper Artifact Integrity Validation), and to the image section (§4) of the CIS Docker
+Benchmark 1.9.1. In the report, show the file's permissions and the decoded *username* only; write the token
+as `[REDACTED]` and ask the client to rotate it.
+
+## What you will do
+
+1. Check who you are and which Docker config files exist on `build-02`
+2. Read the `ci` account's `config.json` and see that it has no credential helper
+3. Decode the `auth` value to get the robot account and its token
+4. Show that the private release image refuses anonymous access
+5. Inspect it with the robot's credentials and read the flag from its labels
+6. Compare with a correctly configured account that uses a credential helper

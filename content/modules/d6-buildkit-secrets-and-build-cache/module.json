@@ -1,0 +1,29 @@
+{
+  "title": "BuildKit secrets and build-cache leaks",
+  "track": "docker",
+  "order": 6,
+  "summary": "Build arguments, ENV and COPY carry secrets straight into image metadata, history and layers, and exported build cache can carry them further. Find a token in an image's history, then read a hardened Dockerfile that uses a BuildKit secret mount instead.",
+  "objectives": [
+    "Explain how ARG, ENV, COPY and exported build cache leak secrets into images and registries",
+    "Find leaked build-time secrets with `docker history --no-trunc`, image inspection and `docker build --check`",
+    "Rewrite a build to use `RUN --mount=type=secret` with `--secret`, SSH mounts and a multi-stage final image",
+    "Rate a leaked build secret and write the finding, starting with rotation"
+  ],
+  "difficulty": "Intermediate",
+  "minutes": 35,
+  "tags": [
+    "BuildKit",
+    "build secrets",
+    "docker history",
+    "supply chain",
+    "OWASP Docker Cheat Sheet"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "On the CI runner `ci-03`, the image `shop/payments-api:1.4.0` was built with an npm registry token passed as a build argument and pushed to the internal registry. Find the token in the image's history and submit it as the flag. Then read the hardened Dockerfile and build script that use a secret mount, and check the rebuilt image.",
+    "verify": "flag",
+    "flagSha256": "9e81d7278ac636d66a04d891ac40dffece5fcb828967850373107f536c21812f",
+    "flagHint": "The value of the leaked build argument, CSL{...}",
+    "isolation": "standard"
+  }
+}

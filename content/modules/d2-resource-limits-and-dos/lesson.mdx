@@ -1,0 +1,120 @@
+## Why it matters
+
+Docker sets **no resource limits** by default. A container may use as much memory, CPU and as many
+processes as the kernel allows. On a host shared by several services, one runaway or hostile container
+can starve the rest: a memory leak wakes the kernel's OOM killer, which may pick your database; a fork
+bomb fills the process table so nothing new can start, not even an SSH login. Availability is part of
+security: **Network policies & runtime defense** watched for hostile behaviour, and this module makes sure
+one container can't take the whole host down while you watch. **Docker host & daemon review** covered
+the daemon; here you review what each container is allowed to consume.
+
+<Callout type="tip" title="A shared kitchen">
+A shared host is an office kitchen with one fridge. Without shelves, one person can fill it and
+everyone else's lunch goes in the bin. Limits are the shelves: each service gets its share, and a greedy
+one only overflows its own.
+</Callout>
+
+## How it works
+
+Limits are enforced by Linux **cgroups**. Docker writes them when the container starts.
+
+| Resource | `docker run` flag | What happens at the limit | Compose |
+|---|---|---|---|
+| Memory | `--memory 1g` (hard cap) | the kernel OOM-kills a process **inside that container** | `deploy.resources.limits.memory` (or `mem_limit`) |
+| Swap | `--memory-swap 1g` (same as `--memory` = no swap) | no swapping past the cap | `memswap_limit` |
+| CPU | `--cpus 1.5` | the container is throttled, not killed | `deploy.resources.limits.cpus` (or `cpus`) |
+| Processes | `--pids-limit 256` | `fork` fails inside the container: a fork bomb stays contained | `deploy.resources.limits.pids` (or `pids_limit`) |
+| Open files etc. | `--ulimit nofile=1024:2048` | per-process limit | `ulimits:` |
+| Logs | `--log-opt max-size=10m --log-opt max-file=3` | the log file is rotated | `logging.options` |
+| Writable layer | `--storage-opt size=10G` | writes fail | `storage_opt` |
+
+A few details that catch people out:
+
+- **Without `--memory`, an OOM is a host OOM.** The kernel picks a victim from the whole machine. It may be
+  the database next door, not the container that used the memory. Docker lowers the daemon's own OOM
+  priority, but not the containers'.
+- `--cpu-shares` is only a relative weight, applied when CPUs are busy. It is not a cap; `--cpus` is.
+- `--ulimit nproc` counts processes **per user across the host**, not per container. Use `--pids-limit`
+  for processes.
+- The default `json-file` log driver does **not** rotate: `max-size` defaults to unlimited, so a chatty
+  container can fill the disk.
+- `--storage-opt size` only works with some storage drivers (for `overlay2`, only on XFS with `pquota`).
+- `--oom-kill-disable` without `--memory` lets the host run out of memory. Treat it as a finding.
+- In Compose, `mem_limit`, `cpus` and `pids_limit` must agree with `deploy.resources.limits` if you set both.
+- In rootless mode, limits work only on cgroup v2 with systemd (see **Rootless Docker and user-namespace
+  remapping**).
+
+## How an assessor checks
+
+```bash title="on the Docker host"
+# 0 / <no value> = no limit
+docker inspect --format '{{.Name}} mem={{.HostConfig.Memory}} cpus={{.HostConfig.NanoCpus}} pids={{.HostConfig.PidsLimit}}' $(docker ps -aq)
+docker stats --no-stream                    # LIMIT = host RAM means no memory limit
+docker inspect --format '{{.State.OOMKilled}} {{.State.ExitCode}}' db   # true 137 = OOM-killed
+docker events --since 24h --filter event=oom
+journalctl -k | grep -i oom                 # global_oom vs a container's own limit
+docker inspect --format '{{.HostConfig.LogConfig}}' app   # no max-size = no rotation
+```
+
+In the kernel log, `constraint=CONSTRAINT_MEMCG` means a container hit its own memory limit (contained).
+`CONSTRAINT_NONE` with `global_oom` means the whole host ran out, and the victim may not be the culprit.
+The line `<process> invoked oom-killer` and its `cpuset=docker-<id>.scope` tell you which container was
+asking for memory at the time.
+
+<Compare>
+
+```yaml title="compose.yaml"
+services:
+  reports:
+    image: acme/reports:3.2
+```
+
+```yaml title="compose.yaml"
+services:
+  reports:
+    image: acme/reports:3.2
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 3g
+          pids: 256
+    ulimits:
+      nofile: { soft: 1024, hard: 2048 }
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+```
+
+</Compare>
+
+You can set log rotation for every container at once in `/etc/docker/daemon.json` with `"log-opts"`.
+Memory, CPU and PID limits are per container, so they belong in each service's run or Compose file. A
+cgroup parent (`--cgroup-parent`) can cap a group of containers together.
+
+## How to rate and report it
+
+Rate by **blast radius**, not by the setting alone:
+
+- **High:** a shared host where an unlimited container runs untrusted or user-driven work (CI jobs,
+  report builders, customer code) next to production services. One request can take down the rest.
+- **Medium:** unlimited containers on a host that runs only one service, or where a host-level limit
+  (a cgroup parent, a dedicated VM) contains the damage.
+- **Low:** a missing CPU limit alone on a lightly used host.
+
+If an outage already happened, the evidence writes itself: the OOM kill in the kernel log, the victim's
+`OOMKilled: true`, and the culprit's `Memory=0` and `PidsLimit` empty.
+
+Map it to the CIS Docker Benchmark 1.9.1 recommendations titled "Ensure that the memory usage for
+containers is limited", "Ensure that CPU priority is set appropriately on containers" and "Ensure that the
+PIDs cgroup limit is used". Quote the titles, as **From lab to finding** recommends, because the numbers
+shift between editions. Recommend limits sized from real usage (`docker stats` over a busy period plus
+headroom), not guessed.
+
+## What you will do
+
+1. List the containers on `shared-02` and spot the one that died
+2. Confirm it was OOM-killed (`OOMKilled`, exit code 137, `docker events`)
+3. Read the kernel log: was it a host-wide OOM, and who asked for the memory?
+4. Compare every container's memory, CPU and PID limits and find the one with none
+5. Read that container's labels and submit the flag

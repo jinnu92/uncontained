@@ -1,0 +1,120 @@
+## Why it matters
+
+Many admins add `ufw deny 6379` and believe the port is closed. If a container publishes that port with
+`-p 6379:6379`, it usually isn't. Docker writes its own iptables rules, and traffic to a published port is
+rewritten and forwarded to the container **before** ufw's input rules ever see it. Docker's own guide says
+it plainly: publishing container ports is insecure by default. The result is the classic "firewalled"
+database open to the whole network. **Docker host & daemon review** looked at what listens on the host;
+**Network policies & runtime defense** looked at traffic between containers. This module covers the
+path from the network into a container, and how to prove and fix it.
+
+<Callout type="tip" title="A side entrance">
+ufw is the receptionist at the front door, checking names against a list. Docker's published port is a
+delivery entrance round the side that leads straight to the stockroom. The receptionist's list is right;
+the visitors simply never pass the front desk.
+</Callout>
+
+## How it works
+
+When you run `docker run -p 6379:6379 redis`:
+
+1. With no host IP, Docker publishes to **every** host address (`0.0.0.0` and `[::]`).
+2. In the **nat** table, the `DOCKER` chain gets a DNAT rule: traffic to host port 6379 is rewritten to the
+   container, e.g. `172.17.0.3:6379`.
+3. Because the destination is now a container, the packet is **forwarded**: it goes through the
+   `FORWARD` chain, not `INPUT`. ufw's "deny 6379" lives on the `INPUT` path, so it never matches.
+4. In `FORWARD`, Docker jumps first to `DOCKER-USER` (yours, empty by default), then to its own
+   `DOCKER-FORWARD` and related chains, which accept traffic to published ports.
+
+With **firewalld**, Docker creates a `docker` zone with target `ACCEPT` and a `docker-forwarding` policy,
+so the effect is the same.
+
+| Option | What it does | When to use it |
+|---|---|---|
+| Don't publish | Other containers on the same Docker network still reach it by name | databases and caches used only by other containers |
+| `-p 127.0.0.1:6379:6379` | Only the host itself can connect | local admin tools, an SSH tunnel |
+| `"ip": "127.0.0.1"` in daemon.json | Changes the default bind address for the default bridge | a safety net, not a substitute |
+| `DOCKER-USER` rules | Filter forwarded traffic before Docker's own rules | when a port must be published to some sources |
+
+Rules in `DOCKER-USER` see the packet **after** DNAT, so the destination is the container's IP and
+port. To match the host port the client used, use conntrack:
+`iptables -I DOCKER-USER -p tcp -m conntrack --ctorigdstport 6379 ! -s 10.20.5.10 -j DROP`.
+Rules you append to `FORWARD` yourself run after Docker's and won't help.
+
+### What changed recently
+
+- **Engine 28.0 (February 2025)** blocked two long-standing leaks: hosts on the same network could reach
+  a container's IP directly, and neighbours could reach ports published only to `127.0.0.1`. Docker now
+  drops direct-routed traffic in the `raw` table. It also added a `nat-unprotected` gateway mode for the
+  old behaviour, and Engine **28.2** added the `allow-direct-routing` daemon option.
+- **Engine 28.3.3** fixed **CVE-2025-54388** (affected 28.2.0 to 28.3.2): after a firewalld reload,
+  Docker did not restore those blocking rules, so hosts with a route to a Docker bridge network could
+  reach published ports again, even ones bound to `127.0.0.1`.
+- **Engine 29.0** added an **nftables** firewall backend (`"firewall-backend": "nftables"`). It is
+  experimental, doesn't work with Swarm, and **does not create a DOCKER-USER chain**: you write your own
+  nftables table and chains with the right hook and priority instead.
+
+None of this changes the main point: a port published to `0.0.0.0` is still open to the network, whatever
+ufw says. So on any host, check the Docker version, the firewall backend and the bindings together.
+
+## How an assessor checks
+
+```bash title="on the Docker host"
+docker ps --format 'table {{.Names}}\t{{.Ports}}'   # 0.0.0.0: or [::]: = every interface
+sudo ss -lntp                                      # docker-proxy listeners
+sudo ufw status                                    # what the admins think is blocked
+sudo iptables -t nat -L DOCKER -n                  # DNAT rules for published ports
+sudo iptables -L FORWARD -n --line-numbers         # DOCKER-USER first?
+sudo iptables -L DOCKER-USER -n                    # any filtering at all?
+docker info --format '{{.ServerVersion}}'          # 28.0+ for the direct-routing fixes
+```
+
+Then prove it from **another machine**. A test from the host itself takes a different path and proves
+nothing about the network: `nmap -Pn -p 6379 <host>` and `redis-cli -h <host> ping`.
+
+<Compare>
+
+```yaml title="compose.yaml"
+services:
+  cache:
+    image: redis:7.4
+    ports:
+      - "6379:6379"
+```
+
+```yaml title="compose.yaml"
+services:
+  cache:
+    image: redis:7.4
+    command: ["redis-server", "--aclfile", "/run/secrets/redis_users.acl"]
+    # no ports: the app reaches it as cache:6379 on the shared network
+    # if the host itself needs it: - "127.0.0.1:6379:6379"
+```
+
+</Compare>
+
+Note the hardened file also turns on authentication (an ACL file with users and passwords). Never rely on the network alone for a data store.
+
+## How to rate and report it
+
+Rate by **what is exposed and to whom**. An unauthenticated Redis, Elasticsearch, MongoDB or database
+reachable from a corporate LAN is **High**: anyone on the network can read sessions and often write data.
+If it is reachable from the internet, it is **Critical**. A service that requires strong authentication
+and holds nothing sensitive may be **Medium**, mainly because the firewall policy is not doing what the
+owners believe.
+
+Write the finding so the false sense of safety is clear: show `ufw status` saying DENY next to the
+`nmap` result from another host saying open, plus the `DOCKER` DNAT rule and the container's port
+binding. Map it to the CIS Docker Benchmark 1.9.1 recommendations titled "Ensure that incoming container
+traffic is bound to a specific host interface" and "Ensure that only needed ports are open on the
+container", as **From lab to finding** recommends: titles, not numbers. Recommend removing the publish
+(or binding to 127.0.0.1), adding a password, and filtering in `DOCKER-USER` where a port must stay
+public.
+
+## What you will do
+
+1. Read the host's ufw rules: port 6379 is denied
+2. From the `scanner` machine, show that 6379 is open anyway
+3. Find the container that publishes it and the bind address
+4. Trace the DNAT rule and the empty `DOCKER-USER` chain that explain the bypass
+5. Read the flag from the exposed Redis

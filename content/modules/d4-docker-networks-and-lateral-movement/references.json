@@ -1,0 +1,44 @@
+[
+  {
+    "kind": "guide",
+    "title": "Bridge network driver",
+    "url": "https://docs.docker.com/engine/network/drivers/bridge/",
+    "publisher": "Docker",
+    "supports": "User-defined bridges give DNS between containers; on the default bridge containers reach each other by IP only; containers on the same user-defined bridge effectively expose all ports to each other; enable_icc maps to the daemon's --icc flag."
+  },
+  {
+    "kind": "guide",
+    "title": "docker network create (--internal)",
+    "url": "https://docs.docker.com/reference/cli/docker/network/create/",
+    "publisher": "Docker",
+    "supports": "Containers on an internal network may communicate with each other but not with other networks; no default route; the host can still reach container IPs directly."
+  },
+  {
+    "kind": "guide",
+    "title": "Networking in Compose",
+    "url": "https://docs.docker.com/compose/how-tos/networking/",
+    "publisher": "Docker",
+    "supports": "Compose creates <project>_default and attaches all services; service names resolve through DNS; internal: true; the frontend/backend example where app joins both networks."
+  },
+  {
+    "kind": "guide",
+    "title": "Networking overview",
+    "url": "https://docs.docker.com/engine/network/",
+    "publisher": "Docker",
+    "supports": "Containers without --network join the default bridge; the host driver removes network isolation between the container and the host."
+  },
+  {
+    "kind": "guide",
+    "title": "Docker Security Cheat Sheet",
+    "url": "https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html",
+    "publisher": "OWASP",
+    "supports": "Rule #5: Be mindful of Inter-Container Connectivity."
+  },
+  {
+    "kind": "standard",
+    "title": "CIS Docker Benchmark",
+    "url": "https://www.cisecurity.org/benchmark/docker",
+    "publisher": "Center for Internet Security",
+    "supports": "Recommendations to restrict network traffic between containers on the default bridge and not to share the host's network namespace."
+  }
+]

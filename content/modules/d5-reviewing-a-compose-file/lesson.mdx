@@ -1,0 +1,147 @@
+<Callout type="note" title="Docker security · Configuration review">
+
+Theory is on this side: read it, check the keywords, then answer the questions. The **practical steps are in the lab pane** on the right (the **Lab** tab on a phone). Type each command yourself in the lab terminal.
+
+</Callout>
+
+## The risk
+
+Most Docker hosts are not run with long `docker run` lines any more: they run a `compose.yaml`. That one
+file decides, for every service, whether it is privileged, which host folders it mounts, which ports face
+the network, where its passwords live and how much of the machine it may use. One careless line, such as
+`/var/run/docker.sock:/var/run/docker.sock` on a monitoring sidecar, hands the host to whoever compromises
+that service. Reviewing the Compose file is often the fastest, cheapest assessment you can do.
+
+## Why it matters
+
+This module pulls the container track together into one review. Each checklist row below is a module you
+have done: **Container escape & privileged flags** (privileged, host namespaces, the socket),
+**Seccomp, AppArmor & capabilities** (`cap_add`, `security_opt`), **Image hardening & distroless**
+(`user:`, `read_only`), **Secrets management & supply chain** (secrets and image pinning) and
+**From lab to finding** (writing it up). The Compose file is where you find all of them in one place.
+
+<Callout type="tip" title="Reading the building plans">
+Walking every floor of a building to find fire risks takes a day. Reading the plans takes an hour and shows
+you every door that was drawn without a lock. A Compose review is reading the plans; `docker inspect` is
+then walking to the doors that worry you to check they were built as drawn.
+</Callout>
+
+## How it works: what the file can grant
+
+Compose turns each service's keys into the same container options you know from `docker run`. The
+dangerous ones fall into five groups:
+
+| Check | Look for | Why it matters |
+|---|---|---|
+| Isolation removed | `privileged: true`, `cap_add` (especially `SYS_ADMIN`, `NET_ADMIN`, `SYS_PTRACE`), `security_opt: [seccomp:unconfined]` or `apparmor:unconfined`, `pid: host`, `ipc: host`, `network_mode: host` | each one removes a layer between the container and the host |
+| Host mounts | volumes of `/`, `/etc`, `/root`, `/var/run/docker.sock`, `/proc`, `/sys` | the socket is root on the host; system folders are the host's configuration |
+| Exposure | `ports: ["5432:5432"]` with no host IP | binds to all host addresses; published ports can bypass host firewalls such as UFW |
+| Secrets | passwords and keys under `environment:`, in `.env`, or in `labels:` | visible to anyone who can `docker inspect`, and in every process's environment |
+| Missing hardening | no `user:`, no `read_only: true`, no `no-new-privileges`, no memory or PID limit, `:latest` tags, `restart: always` | not exploitable alone, but they turn a small bug into a big one |
+
+Secrets deserve their own line. Docker's Compose guide warns that passing passwords and keys as environment
+variables risks "unintentional information exposure": environment variables are often available to all processes,
+are easy to leak into logs and debug output, and appear in full in `docker inspect`. The `secrets:` key mounts each one
+as a file at `/run/secrets/<name>` instead, which only the service that declares it receives. Many official
+images, such as `postgres`, accept a `_FILE` variant of their password variable for exactly this reason.
+
+## How an assessor checks it
+
+Read the file, then render what Compose will actually apply. `.env` interpolation, `extends`, overrides
+and profiles mean the raw file is not the whole story.
+
+```bash title="Review the file"
+docker compose config                  # merged, interpolated, canonical: what the engine gets
+docker compose config --no-interpolate # same, with ${VARS} left as written
+docker compose config --services       # one service per line, for your checklist
+docker compose config --images         # tags vs digests
+grep -nE 'privileged|cap_add|security_opt|_mode|pid:|ipc:|docker.sock' compose.yaml
+```
+
+```bash title="Confirm on the running containers"
+docker compose ps
+docker inspect shop-worker-1 --format '{{.HostConfig.Privileged}} {{.HostConfig.PidMode}}'
+docker inspect shop-db-1 --format '{{json .HostConfig.PortBindings}}'
+docker inspect shop-app-1 --format '{{.Config.User}} {{.HostConfig.ReadonlyRootfs}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}'
+docker inspect shop-worker-1 --format '{{json .Config.Env}}'
+```
+
+<Callout type="warn" title="Your evidence contains secrets">
+`docker compose config` prints interpolated values, so its output contains every secret that came from
+`.env`. Treat your notes as sensitive: in the report, show the variable name and the first few characters,
+and tell the client to rotate the value rather than pasting it.
+</Callout>
+
+Resource limits (`mem_limit`, `pids_limit`, or `deploy.resources.limits`) are a good example of why you
+check the running container: confirm `HostConfig.Memory` and `HostConfig.PidsLimit` are set instead of
+trusting the YAML. A value of `0` means no memory limit.
+
+## Vulnerable vs hardened
+
+<Compare>
+
+```yaml title="compose.yaml: worker as found"
+services:
+  worker:
+    image: shop/worker:latest
+    privileged: true
+    pid: host
+    environment:
+      PAYMENTS_API_KEY: ${PAYMENTS_API_KEY}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: always
+  db:
+    image: postgres:17
+    ports: ["5432:5432"]
+```
+
+```yaml title="compose.yaml: worker hardened"
+services:
+  worker:
+    image: shop/worker:2.4.1@sha256:<digest>
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    secrets: [payments_api_key]   # read /run/secrets/payments_api_key
+    mem_limit: 512m
+    pids_limit: 200
+    restart: on-failure:5
+  db:
+    image: postgres:17
+    ports: ["127.0.0.1:5432:5432"]  # or no ports: at all
+secrets:
+  payments_api_key:
+    file: ./secrets/payments_api_key.txt
+```
+
+</Compare>
+
+## How to rate and report it
+
+A review produces a dozen observations; a report should hold a handful of findings. Group by impact:
+
+1. **Host takeover paths** (privileged, docker.sock, host PID with privileges): one finding, usually
+   **Critical** or **High**, because compromise of the service is root on the host.
+2. **Exposed secrets** (API key in `environment:` or `.env`): **High** if the key is live and powerful.
+   Recommend rotation first, then `secrets:`.
+3. **Unneeded exposure** (database published on all interfaces): **Medium**, higher if the host is
+   reachable from untrusted networks.
+4. **Missing hardening** (no `user:`, no limits, `:latest`, `restart: always`): one grouped
+   **Low** finding with a table per service.
+
+For each finding give the service, the line, the `docker inspect` evidence, the impact in one sentence and
+the replacement YAML. Map to the CIS Docker Benchmark 1.9.1 section 5 (Container Runtime) by title, for
+example "Ensure that privileged containers are not used", "Ensure that the Docker socket is not mounted
+inside any containers", "Ensure that incoming container traffic is bound to a specific host interface" and
+"Ensure that the memory usage for containers is limited". The OWASP Docker Security Cheat Sheet rules #1
+to #8 and #12 cover the same ground.
+
+## What you will do
+
+1. List the project's files and read `compose.yaml`
+2. Render the effective configuration with `docker compose config`
+3. Check the risky services on the running containers with `docker inspect`
+4. Find the API key that is in the wrong place and submit its value as the flag
+5. Note the other findings you would report, grouped and rated

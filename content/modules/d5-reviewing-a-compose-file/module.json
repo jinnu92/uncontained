@@ -1,0 +1,29 @@
+{
+  "title": "Reviewing a Compose file for security",
+  "track": "docker",
+  "order": 5,
+  "summary": "A compose.yaml is a security policy written in YAML. Review a multi-service file the way an assessor does: render it with `docker compose config`, check each service against a short checklist, confirm what is really running with `docker inspect`, and turn the results into a few rated findings.",
+  "objectives": [
+    "Review each service in a Compose file against a checklist of risky settings and missing hardening",
+    "Render the effective configuration with `docker compose config` and confirm it on running containers with `docker inspect`",
+    "Tell a secret passed through `environment:` from one passed through `secrets:`, and explain why it matters",
+    "Turn a review into a short report: grouped findings, severity, evidence and the fix"
+  ],
+  "difficulty": "Intermediate",
+  "minutes": 40,
+  "tags": [
+    "Docker Compose",
+    "configuration review",
+    "secrets",
+    "CIS Docker §5",
+    "OWASP Docker Cheat Sheet"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "The `shop` team on `stage-02` asked for a review of their Compose project before it goes to production. Read `compose.yaml`, render the effective configuration, check the running containers, and list what you would report. One service carries a live API key in the wrong place: find it and submit it as the flag.",
+    "verify": "flag",
+    "flagSha256": "10a9395a74b950b871b723e03c004c66a401ded903da72301f171a28ba7b7750",
+    "flagHint": "The value of the misplaced key, CSL{...}",
+    "isolation": "standard"
+  }
+}
