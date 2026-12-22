@@ -54,13 +54,16 @@ gate() {
 preflight() {
   local missing=()
   for t in docker kind kubectl helm git; do command -v "$t" >/dev/null || missing+=("$t"); done
-  command -v jq >/dev/null || warn "jq is not installed. The audit-log lesson needs it: brew install jq"
+  command -v jq >/dev/null || warn "jq is not installed. The audit-log lesson needs it (macOS: brew install jq; Linux/WSL: sudo apt install jq)."
   if ((${#missing[@]})); then
     die "Missing tools: ${missing[*]}
-     Install them yourself, for example on macOS:  brew install ${missing[*]/docker/docker colima}
-     Then start Docker (for example: colima start --cpu 6 --memory 12 --disk 80) and re-run ./setup.sh"
+     Install them, then re-run ./setup.sh. Step-by-step instructions for macOS, Linux and Windows (WSL2)
+     are in docs/install.md. For example, on macOS:  brew install ${missing[*]/docker/docker colima}"
   fi
-  docker info >/dev/null 2>&1 || die "Docker is not running. Start it (for example: colima start) and re-run."
+  docker info >/dev/null 2>&1 || die "Docker is not running or you can't reach it.
+     macOS: colima start --cpu 6 --memory 12 --disk 80
+     Linux: sudo systemctl start docker, and add yourself to the docker group (see docs/install.md)
+     Windows: start Docker Desktop with WSL integration on, or the Docker service inside WSL2"
 }
 
 arch() {
@@ -152,7 +155,8 @@ apply_vendor() {
 deploy_platform() {
   gate
   say "Checking vendored install manifests"
-  (cd "$ROOT/lab/vendor" && shasum -a 256 -c SHA256SUMS >/dev/null) || die "lab/vendor checksum mismatch: refusing to apply."
+  local sumcmd="sha256sum"; command -v sha256sum >/dev/null || sumcmd="shasum -a 256"   # Linux / macOS
+  (cd "$ROOT/lab/vendor" && $sumcmd -c SHA256SUMS >/dev/null) || die "lab/vendor checksum mismatch: refusing to apply."
   say "Installing Gatekeeper, Flux and Argo CD (pinned releases)"
   apply_vendor gatekeeper/v3.24.0/gatekeeper.yaml
   # Gatekeeper's webhook checks every new namespace and fails closed until its pods are up.
