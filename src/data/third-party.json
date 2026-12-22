@@ -1022,6 +1022,13 @@
   "direct": false
  },
  {
+  "name": "html-to-image",
+  "version": "2.2.4",
+  "license": "MIT",
+  "url": "https://github.com/bubkoo/html-to-image#readme",
+  "direct": true
+ },
+ {
   "name": "html-void-elements",
   "version": "3.0.0",
   "license": "MIT",

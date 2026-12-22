@@ -89,6 +89,12 @@ cluster() {
     say "Reusing existing kind cluster '$CLUSTER'"
     kind export kubeconfig --name "$CLUSTER" --kubeconfig "$KCFG" >/dev/null
   else
+    # kind mounts lab/kind/audit from this folder into the node. Docker must be able to see the folder:
+    # Colima shares only your home folder by default, Docker Desktop only the folders in its settings.
+    docker run --rm -v "$ROOT/lab/kind/audit:/a:ro" docker.io/library/alpine:3.23 test -f /a/audit-policy.yaml 2>/dev/null \
+      || die "Docker can't see this folder ($ROOT), so the cluster's audit policy can't be mounted.
+     Move the project under your home folder (macOS with Colima), or share this folder with Docker
+     (Docker Desktop: Settings > Resources > File sharing), then re-run ./setup.sh."
     say "Creating kind cluster '$CLUSTER' with audit logging (one node, a few minutes the first time)"
     sed "s#__AUDIT_DIR__#$ROOT/lab/kind/audit#" "$ROOT/lab/kind/cluster.yaml.tmpl" >"$LAB/kind-cluster.yaml"
     kind create cluster --name "$CLUSTER" --config "$LAB/kind-cluster.yaml" --kubeconfig "$KCFG" --wait 180s

@@ -35,7 +35,7 @@ async function readJson<S extends z.ZodType>(file: string, schema: S, optional =
   return parsed.data;
 }
 
-export type ModuleSummary = ModuleMeta & { slug: string; hasQuiz: boolean };
+export type ModuleSummary = ModuleMeta & { slug: string; hasQuiz: boolean; /** Steps in lab/steps.json (cluster labs), for progress tracking. */ stepCount: number };
 
 export async function getTracks(): Promise<Track[]> {
   return (await readJson(path.join(CONTENT_DIR, "tracks.json"), tracksSchema))!;
@@ -52,7 +52,8 @@ export async function listModules(): Promise<ModuleSummary[]> {
     const meta = (await readJson(path.join(dir, "module.json"), moduleSchema))!;
     if (!trackIds.has(meta.track)) throw new ContentError(`modules/${e.name}/module.json: unknown track "${meta.track}"`);
     const hasQuiz = await fs.access(path.join(dir, "quiz.json")).then(() => true, () => false);
-    mods.push({ ...meta, slug: e.name, hasQuiz });
+    const stepCount = (await readJson(path.join(dir, "lab", "steps.json"), stepsSchema, true))?.length ?? 0;
+    mods.push({ ...meta, slug: e.name, hasQuiz, stepCount });
   }
   const order = new Map(tracks.map((t, i) => [t.id, i]));
   return mods.sort((a, b) => order.get(a.track)! - order.get(b.track)! || a.order - b.order);

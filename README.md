@@ -36,7 +36,25 @@ Each module has:
 Each track also has a review quiz: 10 random questions from all its modules, to check what has stuck.
 
 **Where to start:** do the container track first, in order. It runs on any laptop and teaches the
-building blocks the Kubernetes track relies on. Progress is saved in your browser.
+building blocks the Kubernetes track relies on.
+
+## Track your progress, then get a certificate
+
+- **As you go:** module cards show how far you are (*In progress*, *Done*), Kubernetes labs have a tick-box per
+  step with a progress bar, and the dashboard's **Continue** button takes you back to where you left off.
+- **Your progress page** (`/progress`) lists every module: status, lab steps, best quiz score, flag and
+  whether you opened the solution. **Export** a backup file and **import** it in another browser or after
+  a reinstall: progress is kept in your browser only.
+- **Certificate:** finish all 27 modules and you get a **self-paced certificate of completion** with your
+  name, your stats, the date and a certificate ID. Choose a light or dark style, then **download it as a PNG**,
+  print it or save it as a PDF, **share it on LinkedIn** (a ready-made post with a link to this repo) or **add it
+  to your LinkedIn profile** under Licenses & certifications.
+
+![Self-paced certificate of completion: learner name, course, modules completed, flags, quiz score, date and certificate ID](docs/images/certificate.png)
+
+> The certificate is self-paced: progress is recorded by you, in your own browser. It shows you completed the
+> course material, not that you passed a supervised exam. For assessing people, see
+> [docs/instructors.md](docs/instructors.md).
 
 ## What a module looks like
 
@@ -66,22 +84,33 @@ that explains each answer:
 | Free disk | ~5 GB | **~80 GB** |
 | First setup time | a few minutes | **15–25 minutes** |
 
-- **macOS:** developed and tested here. Use [Colima](https://github.com/abiosoft/colima) as your Docker engine:
-  some Kubernetes lessons give `colima` commands for tuning the Docker VM. Apple Silicon is supported.
-- **Linux:** should work with Docker Engine and the Compose plugin. Skip the `colima` steps and replace `open`
-  with your browser. Not regularly tested.
-- **Windows:** use WSL2 with Docker inside it. Not tested.
+**Step-by-step install for each OS: [docs/install.md](docs/install.md)** (with a check command at the end).
+
+| | macOS | Linux | Windows 10/11 |
+|---|---|---|---|
+| Docker | [Colima](https://github.com/abiosoft/colima) (`brew install colima docker docker-compose`) | Docker Engine + Compose plugin | Docker Desktop (WSL 2 backend) or Docker Engine in WSL2 |
+| Where to run commands | Terminal | Terminal | **Ubuntu (WSL2) terminal** |
+| Where to clone | under your home folder | anywhere | **inside WSL** (`cd ~`), not on `C:` |
+| Open the app | `open http://127.0.0.1:3000` | `xdg-open http://127.0.0.1:3000` | <http://localhost:3000> in your Windows browser |
+| Tested | yes, Intel and Apple Silicon | follows Docker's and kind's official steps | follows Microsoft's and Docker's official steps |
 
 ## Quick start: container track
 
-You need git and Docker with Compose.
+You need git and Docker with Compose ([install guide](docs/install.md)). The same commands work on macOS,
+Linux and Windows (in the Ubuntu/WSL2 terminal):
 
 ```bash
+cd ~
 git clone https://github.com/jinnu92/container-security-lab.git
 cd container-security-lab
-docker compose up -d --build        # builds and starts the web app on 127.0.0.1 only
-open http://127.0.0.1:3000          # Linux: xdg-open, or paste the URL into your browser
+docker compose up -d --build        # first build takes a minute or two; the app listens on 127.0.0.1 only
 ```
+
+Then open the app:
+
+- macOS: `open http://127.0.0.1:3000`
+- Linux: `xdg-open http://127.0.0.1:3000`
+- Windows: go to <http://localhost:3000> in your browser
 
 Click **Start learning** and begin with Module 01.
 
@@ -94,8 +123,9 @@ Stop the app with `docker compose down`.
 
 ## Kubernetes track: one-command practice cluster
 
-Install `kind`, `kubectl`, `helm` and `jq` (macOS: `brew install kind kubectl helm jq`), give Docker enough room
-(macOS: `colima start --cpu 6 --memory 12 --disk 80`), then:
+Install `kind`, `kubectl`, `helm` and `jq` and give Docker 6 CPU, 12 GB memory and ~80 GB disk
+([install guide](docs/install.md); macOS: `colima start --cpu 6 --memory 12 --disk 80`; Linux and WSL2 also need the
+file-watch limits from the guide). Then, from the project folder:
 
 ```bash
 ./setup.sh                      # practice cluster + the app (safe to re-run)
@@ -132,6 +162,7 @@ be used there, and some modules put most of their material in the app's interact
 
 ## More documentation
 
+- [docs/install.md](docs/install.md): installing on macOS, Linux and Windows (WSL2), and common problems
 - [docs/cheatsheet-container.md](docs/cheatsheet-container.md) and [docs/cheatsheet-kubernetes.md](docs/cheatsheet-kubernetes.md): one-page command references to take into a real assessment
 - [docs/kubernetes-setup.md](docs/kubernetes-setup.md): what `setup.sh` does, options, corporate proxies
 - [docs/instructors.md](docs/instructors.md): running this course for a team and assessing learners

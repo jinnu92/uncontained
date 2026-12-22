@@ -10,7 +10,7 @@ Notes:
 - Platform-specific optional packages that are not installed on the machine that generated this file are listed
   without licence text.
 
-Licences: MIT (252), Apache-2.0 (21), LGPL-3.0-or-later (10), ISC (8), Apache-2.0 AND LGPL-3.0-or-later (3), BSD-3-Clause (3), OFL-1.1 (2), Apache-2.0 AND LGPL-3.0-or-later AND MIT (1), CC-BY-4.0 (1), BSD-2-Clause (1), MPL-2.0 (1), 0BSD (1).
+Licences: MIT (253), Apache-2.0 (21), LGPL-3.0-or-later (10), ISC (8), Apache-2.0 AND LGPL-3.0-or-later (3), BSD-3-Clause (3), OFL-1.1 (2), Apache-2.0 AND LGPL-3.0-or-later AND MIT (1), CC-BY-4.0 (1), BSD-2-Clause (1), MPL-2.0 (1), 0BSD (1).
 
 | Package | Version | Licence |
 |---|---|---|
@@ -160,6 +160,7 @@ Licences: MIT (252), Apache-2.0 (21), LGPL-3.0-or-later (10), ISC (8), Apache-2.
 | [hast-util-whitespace](syntax-tree/hast-util-whitespace) | 3.0.0 | MIT |
 | [hastscript](syntax-tree/hastscript) | 9.0.3 | MIT |
 | [hls.js](https://github.com/video-dev/hls.js) | 1.7.5 | Apache-2.0 |
+| [html-to-image](https://github.com/bubkoo/html-to-image#readme) | 2.2.4 | MIT |
 | [html-void-elements](wooorm/html-void-elements) | 3.0.0 | MIT |
 | [ieee754](https://github.com/feross/ieee754) | 1.2.1 | BSD-3-Clause |
 | [immediate](https://github.com/calvinmetcalf/immediate) | 3.0.6 | MIT |
@@ -4351,6 +4352,32 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+```
+
+### html-to-image 2.2.4 (MIT)
+
+```text
+MIT License
+
+Copyright (c) 2017-2026 W.Y.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### html-void-elements 3.0.0 (MIT)

@@ -12,13 +12,16 @@ export type CardModule = {
   minutes: number;
   hasFlag: boolean;
   labType: "mock-terminal" | "external";
+  stepCount: number;
+  hasQuiz: boolean;
 };
 
 type Props = {
   mod: CardModule;
   status: Status;
   accent: "cyan" | "violet";
-  quizPct: number | null;
+  /** 0–100, from moduleProgress(). */
+  pct: number;
   flagCaptured: boolean;
 };
 
@@ -44,7 +47,7 @@ const DIFF: Record<string, string> = {
   Advanced: "text-danger border-danger/40",
 };
 
-export default function ModuleCard({ mod, status, accent, quizPct, flagCaptured }: Props) {
+export default function ModuleCard({ mod, status, accent, pct, flagCaptured }: Props) {
   const reduce = useReducedMotion();
   const mx = useMotionValue(0.5);
   const my = useMotionValue(0.5);
@@ -52,7 +55,6 @@ export default function ModuleCard({ mod, status, accent, quizPct, flagCaptured 
   const ry = useSpring(useTransform(mx, [0, 1], [-9, 9]), { stiffness: 220, damping: 18 });
   const color = accent === "cyan" ? "#00f0ff" : "#8b5cf6";
   const locked = status === "locked";
-  const pct = status === "completed" ? 100 : quizPct ?? 0;
 
   const body = (
     <motion.div
@@ -81,7 +83,9 @@ export default function ModuleCard({ mod, status, accent, quizPct, flagCaptured 
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
           </span>
         ) : (
-          <Ring pct={pct} color={status === "completed" ? "#34d399" : color} />
+          <span className="shrink-0" role="img" aria-label={`${pct}% done`} title={`${pct}% done`}>
+            <Ring pct={pct} color={status === "completed" ? "#34d399" : color} />
+          </span>
         )}
       </div>
       <p className="mt-3 line-clamp-3 text-[13.5px] leading-relaxed text-slate-400">{mod.summary}</p>
@@ -97,6 +101,9 @@ export default function ModuleCard({ mod, status, accent, quizPct, flagCaptured 
       </div>
       {status === "completed" && (
         <span className="absolute -top-2 left-5 rounded-full bg-ok px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink">Done</span>
+      )}
+      {status === "in-progress" && (
+        <span className="absolute -top-2 left-5 rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink">In progress</span>
       )}
     </motion.div>
   );

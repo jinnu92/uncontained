@@ -240,3 +240,13 @@ pre.code {
 .prose-lab details[open] > summary {
   margin-bottom: 0.5rem;
 }
+
+/* Certificate: print only the A4 landscape sheet, at full size. */
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  body > header, .cert-controls { display: none !important; }
+  html, body { background: #fff !important; }
+  .cert-page { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  .cert-frame { height: auto !important; margin: 0 !important; }
+  .cert-sheet { transform: none !important; }
+}

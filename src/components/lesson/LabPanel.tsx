@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 import type { Solution, Steps } from "@/lib/schema";
 import SolutionPanel from "./SolutionPanel";
 import CopyButton from "./CopyButton";
+import { toggleStep, useProgress } from "@/lib/progress";
 import Inline from "@/components/Inline";
 
 const Terminal = dynamic(() => import("./Terminal"), { ssr: false });
@@ -103,7 +104,9 @@ function MockLab({ slug, onSession }: { slug: string; onSession: (id: string | n
   );
 }
 
-function ExternalLab({ steps }: { steps: Steps }) {
+function ExternalLab({ slug, steps }: { slug: string; steps: Steps }) {
+  const ticked = new Set(useProgress().steps[slug] ?? []);
+  const doneCount = steps.filter((_, i) => ticked.has(i)).length;
   const gate = 'export KUBECONFIG="$PWD/.lab/kubeconfig-local"\nkubectl config current-context   # must print kind-seclab';
   return (
     <div className="space-y-3">
@@ -119,13 +122,32 @@ function ExternalLab({ steps }: { steps: Steps }) {
         </div>
         <p className="mt-2 text-[12.5px] text-amber-200/90">If the context is not kind-seclab, stop. Never point these commands at a real cluster.</p>
       </div>
+      <div className="glass sticky top-0 z-10 rounded-xl px-4 py-3" aria-live="polite">
+        <div className="flex items-center justify-between font-mono text-[12px]">
+          <span className="eyebrow">your progress</span>
+          <span className="text-slate-300">{doneCount} of {steps.length} steps done</span>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+          <div className="h-full rounded-full bg-violet" style={{ width: `${steps.length ? (doneCount / steps.length) * 100 : 0}%`, transition: "width .4s ease" }} />
+        </div>
+        <p className="mt-1.5 text-[11.5px] text-muted">Tick each step when you have run it. Saved in this browser.</p>
+      </div>
       <ol className="space-y-3">
         {steps.map((st, i) => (
-          <li key={i} className="glass rounded-xl p-4">
+          <li key={i} className={`glass rounded-xl p-4 transition ${ticked.has(i) ? "opacity-70" : ""}`}>
             <div className="flex items-start gap-3">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full border border-violet/50 bg-violet/15 font-mono text-[11px] text-violet-200">{i + 1}</span>
+              <input
+                type="checkbox"
+                checked={ticked.has(i)}
+                onChange={() => toggleStep(slug, i)}
+                aria-label={`Step ${i + 1} done`}
+                className="mt-0.5 size-5 shrink-0 cursor-pointer accent-violet"
+              />
               <div className="min-w-0 flex-1">
-                <h4 className="text-[14.5px] font-semibold text-white"><Inline text={st.title} /></h4>
+                <h4 className="text-[14.5px] font-semibold text-white">
+                  <span className="mr-1.5 font-mono text-[12px] text-violet-300">{i + 1}.</span>
+                  <Inline text={st.title} />
+                </h4>
                 {st.cmd && (
                   <div className="relative mt-2">
                     <pre className="code whitespace-pre-wrap break-all pr-14 text-slate-200">{st.cmd}</pre>
@@ -188,7 +210,7 @@ export default function LabPanel({ slug, lab, steps, solution, done, onVerified 
         )}
       </div>
 
-      {lab.type === "mock-terminal" ? <MockLab slug={slug} onSession={setSessionId} /> : <ExternalLab steps={steps} />}
+      {lab.type === "mock-terminal" ? <MockLab slug={slug} onSession={setSessionId} /> : <ExternalLab slug={slug} steps={steps} />}
 
       {lab.verify !== "none" && (
         <form
@@ -231,7 +253,7 @@ export default function LabPanel({ slug, lab, steps, solution, done, onVerified 
           </AnimatePresence>
         </form>
       )}
-      <SolutionPanel solution={solution} mock={lab.type === "mock-terminal"} />
+      <SolutionPanel slug={slug} solution={solution} mock={lab.type === "mock-terminal"} />
     </div>
   );
 }

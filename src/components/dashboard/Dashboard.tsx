@@ -3,6 +3,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { resetProgress, updateProgress, useModuleStatus, useProgress } from "@/lib/progress";
+import { moduleProgress } from "@/lib/tracking";
 import HeroScene3D from "./HeroScene3D";
 import ModuleCard, { type CardModule } from "./ModuleCard";
 
@@ -32,6 +33,10 @@ export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
   const flagMods = all.filter((m) => m.hasFlag);
   const flags = flagMods.filter((m) => p.flags[m.slug]).length;
   const track = tracks.find((t) => t.id === tab) ?? tracks[0];
+  // "Continue": the module opened last if it isn't finished, else the first unfinished module.
+  const lastMod = p.last ? all.find((m) => m.slug === p.last!.slug && !p.completed[m.slug]) : undefined;
+  const nextMod = lastMod ?? all.find((m) => !p.completed[m.slug]);
+  const trackPct = (t: DashTrack) => Math.round(t.modules.reduce((a, m) => a + moduleProgress(p, m), 0) / Math.max(1, t.modules.length));
 
   return (
     <main className="mx-auto max-w-[1440px] px-5 pb-24">
@@ -60,7 +65,16 @@ export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
             <Stat label="flags" value={String(flags)} sub={`/ ${flagMods.length}`} />
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a href="#modules" className="btn btn-primary">Start learning →</a>
+            {done > 0 || Object.keys(p.started).length > 0 ? (
+              nextMod ? (
+                <Link href={`/modules/${nextMod.slug}`} className="btn btn-primary">Continue: {nextMod.title} →</Link>
+              ) : (
+                <Link href="/certificate" className="btn btn-primary">Get your certificate →</Link>
+              )
+            ) : (
+              <a href="#modules" className="btn btn-primary">Start learning →</a>
+            )}
+            <Link href="/progress" className="btn btn-ghost">Your progress</Link>
           </div>
         </div>
         <motion.div className="min-w-0" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.15, duration: 0.6 }}>
@@ -83,7 +97,9 @@ export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
                   <motion.span layoutId="tab-pill" className={`absolute inset-0 rounded-lg ${t.accent === "cyan" ? "bg-cyan/12 glow-cyan" : "bg-violet/15 glow-violet"}`} />
                 )}
                 <span className="relative">{t.title}</span>
-                <span className="relative ml-2 font-mono text-[11px] text-muted">{t.modules.length}</span>
+                <span className="relative ml-2 font-mono text-[11px] text-muted">
+                  {t.modules.filter((m) => p.completed[m.slug]).length}/{t.modules.length}
+                </span>
               </button>
             ))}
           </div>
@@ -106,7 +122,13 @@ export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
             </button>
           </div>
         </div>
-        <p className="mt-4 max-w-3xl text-[14px] text-slate-400">{track.summary}</p>
+        <div className="mt-4 flex max-w-3xl items-center gap-3" aria-label={`${track.title}: ${trackPct(track)}% done`}>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+            <div className={`h-full rounded-full ${track.accent === "cyan" ? "bg-cyan" : "bg-violet"}`} style={{ width: `${trackPct(track)}%`, transition: "width .6s ease" }} />
+          </div>
+          <span className="font-mono text-[12px] text-slate-400">{trackPct(track)}%</span>
+        </div>
+        <p className="mt-3 max-w-3xl text-[14px] text-slate-400">{track.summary}</p>
         <p className="mt-2 text-[13.5px]">
           <Link href={`/review/${track.id}`} className="text-cyan underline-offset-4 hover:underline">
             Review quiz for this track →
@@ -127,7 +149,7 @@ export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
                 mod={m}
                 accent={track.accent}
                 status={statusOf(m.slug, track.modules[i - 1]?.slug ?? null)}
-                quizPct={p.quiz[m.slug] ? (p.quiz[m.slug].score / p.quiz[m.slug].total) * 100 : null}
+                pct={moduleProgress(p, m)}
                 flagCaptured={!!p.flags[m.slug]}
               />
             </motion.div>

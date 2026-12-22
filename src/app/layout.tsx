@@ -24,7 +24,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="ml-auto flex items-center gap-1 text-sm text-muted">
               <Link href="/" className="hidden rounded-md px-3 py-1.5 hover:bg-white/5 hover:text-white sm:inline">Dashboard</Link>
               <Link href="/#modules" className="hidden rounded-md px-3 py-1.5 hover:bg-white/5 hover:text-white sm:inline">Modules</Link>
-              <Link href="/credits" className="rounded-md px-3 py-1.5 hover:bg-white/5 hover:text-white">Credits</Link>
+              <Link href="/progress" className="rounded-md px-3 py-1.5 hover:bg-white/5 hover:text-white">Progress</Link>
+              <Link href="/credits" className="hidden rounded-md px-3 py-1.5 hover:bg-white/5 hover:text-white sm:inline">Credits</Link>
               <span className="ml-2 hidden rounded-full border border-ok/30 bg-ok/10 px-2.5 py-1 font-mono text-[11px] text-ok sm:inline">
                 local · offline
               </span>

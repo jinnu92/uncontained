@@ -1,0 +1,8 @@
+# For course authors only: serve content/ live from this folder, so lesson edits show on refresh.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+# Learners don't need this: the app image already contains content/.
+# macOS with Colima: the project folder must be under your home folder, which Colima shares by default.
+services:
+  web:
+    volumes:
+      - ./content:/app/content:ro

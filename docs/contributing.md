@@ -61,7 +61,14 @@ You don't need to change any code: copy a module folder and edit the files.
    use current editions: OWASP Kubernetes Top 10 **2025** numbering, CIS Docker 1.9.1, CIS Kubernetes 2.1.0.
 7. Run `npm run validate`, then open a pull request.
 
-Content is read on every request. With `docker compose up`, `content/` is mounted, so edits appear when you refresh.
+Content is read on every request. To see edits on refresh, start the app with the dev override, which
+serves `content/` live from your folder (on macOS with Colima, keep the project under your home folder):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+```
+
+Plain `docker compose up` uses the lessons built into the image, so rebuild (`--build`) to see changes.
 
 ## Development
 

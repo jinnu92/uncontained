@@ -1,13 +1,14 @@
 "use client";
 import type { Solution } from "@/lib/schema";
 import CopyButton from "./CopyButton";
+import { markSolutionViewed } from "@/lib/progress";
 import Inline from "@/components/Inline";
 
 /** Opt-in full walkthrough, collapsed by default so it never spoils the lab by accident. */
-export default function SolutionPanel({ solution, mock }: { solution: Solution; mock: boolean }) {
+export default function SolutionPanel({ slug, solution, mock }: { slug: string; solution: Solution; mock: boolean }) {
   if (!solution.length) return null;
   return (
-    <details className="glass group rounded-xl p-4">
+    <details className="glass group rounded-xl p-4" onToggle={(e) => e.currentTarget.open && markSolutionViewed(slug)}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[14px] font-medium text-slate-200 [&::-webkit-details-marker]:hidden">
         <span>
           Stuck? Show the solution

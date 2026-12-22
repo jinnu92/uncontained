@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useRef, useState, type ReactNode } from "react";
-import { markComplete, updateProgress, useHydrated, useModuleStatus, useProgress } from "@/lib/progress";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { markComplete, markVisited, updateProgress, useHydrated, useModuleStatus, useProgress } from "@/lib/progress";
 import type { Quiz as QuizData, Solution, Steps } from "@/lib/schema";
 import Celebration from "./Celebration";
 import LabPanel, { type LabInfo } from "./LabPanel";
@@ -71,9 +71,14 @@ export default function LessonView(p: Props) {
     window.addEventListener("pointerup", up);
   };
 
+  const locked = hydrated && status === "locked";
+  useEffect(() => {
+    if (hydrated && !locked) markVisited(p.slug);
+  }, [hydrated, locked, p.slug]);
+
   const accentText = p.accent === "cyan" ? "text-cyan" : "text-violet-300";
 
-  if (hydrated && status === "locked") {
+  if (locked) {
     return (
       <main className="mx-auto grid min-h-[70dvh] max-w-lg place-items-center px-5 text-center">
         <div className="glass rounded-2xl p-8">

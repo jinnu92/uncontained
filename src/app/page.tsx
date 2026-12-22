@@ -18,6 +18,8 @@ export default async function Home() {
         minutes: m.minutes,
         hasFlag: m.lab.verify === "flag",
         labType: m.lab.type,
+        stepCount: m.stepCount,
+        hasQuiz: m.hasQuiz,
       })),
   }));
   return <Dashboard tracks={data} />;

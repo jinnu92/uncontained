@@ -27,7 +27,6 @@ services:
       DOCKER_TLS_VERIFY: "1"
       DOCKER_CERT_PATH: /certs/client
     volumes:
-      - ./content:/app/content:ro
       - lab-certs-client:/certs/client:ro
     read_only: true
     tmpfs:
