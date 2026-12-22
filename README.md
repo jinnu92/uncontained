@@ -5,6 +5,8 @@ Learn container and Kubernetes security by breaking things on your own laptop, t
 Each module pairs a short lesson with a hands-on lab: find the weakness, capture the flag, apply the fix. It all
 runs locally in your browser at `http://127.0.0.1:3000`, works offline, and nothing leaves your machine.
 
+![Dashboard: two tracks, progress, and a 3D model of a container host](docs/images/dashboard.png)
+
 ## Who this is for
 
 - Security engineers, pentesters and auditors who need to assess containers or Kubernetes
@@ -29,6 +31,26 @@ Each module has a lesson, keyword cards, a quiz with explanations, a lab, and li
 
 **Where to start:** do the container track first, in order. It runs on any laptop and teaches the
 building blocks the Kubernetes track relies on. Progress is saved in your browser.
+
+## What a module looks like
+
+Theory on the left, a hands-on lab on the right:
+
+![Module 1 lesson next to its lab, before the lab starts](docs/images/lesson.png)
+
+The lab terminal: investigate, get progressive hints, then submit the flag you find.
+
+![Lab terminal showing capability checks inside a privileged container](docs/images/lab-terminal.png)
+
+Every module also has keyword cards (definition, real-life comparison, what it means in practice) and a quiz
+that explains each answer:
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/keywords.png" alt="Keyword cards for Container, Kernel and Namespace"></td>
+    <td width="50%"><img src="docs/images/quiz.png" alt="Quiz question answered, with its explanation"></td>
+  </tr>
+</table>
 
 ## Hardware and platform
 

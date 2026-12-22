@@ -8,3 +8,4 @@ certs/*
 !certs/.gitkeep
 .DS_Store
 .lab/
+.playwright-mcp/
