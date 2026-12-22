@@ -1,0 +1,41 @@
+# Security policy
+
+Uncontained is a training course. Parts of it are **deliberately vulnerable on purpose**: the practice cluster
+runs Kubernetes Goat, and lab scenarios plant weak settings and fake secrets for learners to find. Those are not
+security bugs. Please don't report them.
+
+## What to report
+
+- A way for the app itself (the web app on `127.0.0.1:3000`) to be attacked: for example cross-site scripting,
+  reaching the lab API from another site, reading a flag or answer key without solving the lab, or escaping the
+  app container's restrictions.
+- `setup.sh` or the lab manifests doing something unsafe on the learner's machine beyond what the lessons
+  describe (for example exposing a vulnerable service beyond `127.0.0.1`, or touching a cluster other than
+  `kind-seclab`).
+- A real secret (not a lab flag or lab password) committed to the repository.
+- A vulnerable dependency that actually affects the app.
+
+## How to report
+
+Please **don't open a public issue** for a security problem.
+
+- Use GitHub's **private vulnerability reporting**: the repository's **Security** tab → **Report a
+  vulnerability**.
+- Include what you found, how to reproduce it, and the impact you expect.
+
+You should get a first reply within 7 days. We'll agree a fix and a disclosure date with you, and credit you
+in the release notes unless you'd rather stay anonymous.
+
+## Supported versions
+
+Only the latest version on the `main` branch is supported.
+
+## How the project protects itself
+
+- The app runs as a non-root user on a read-only filesystem with all Linux capabilities dropped, listens on
+  `127.0.0.1` only and has no access to your Docker socket ([security model](docs/security-model.md)).
+- npm install scripts never run (`.npmrc`), and dependency versions are pinned.
+- CI lints, type-checks, validates the course content, builds the app, audits production dependencies and scans
+  the app's container image with Trivy on every push. CodeQL code scanning and OpenSSF Scorecard run on the
+  public repository.
+- Dependabot watches npm, Docker and GitHub Actions dependencies. GitHub Actions are pinned to commit SHAs.

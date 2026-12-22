@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import LogoMark from "@/components/LogoMark";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
@@ -16,9 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-ink/70 backdrop-blur-xl">
           <nav className="mx-auto flex h-14 max-w-[1440px] items-center gap-6 px-5">
             <Link href="/" className="group flex items-center gap-2.5 whitespace-nowrap font-semibold tracking-tight text-white">
-              <span aria-hidden className="grid size-7 place-items-center rounded-md border border-cyan/40 bg-cyan/10 font-mono text-xs text-cyan transition group-hover:glow-cyan">
-                {"//"}
-              </span>
+              <LogoMark size={30} className="rounded-lg ring-1 ring-cyan/30 transition group-hover:ring-cyan/70" />
               Uncontained
             </Link>
             <div className="ml-auto flex items-center gap-1 text-sm text-muted">

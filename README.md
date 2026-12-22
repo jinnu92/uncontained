@@ -1,4 +1,14 @@
-# Uncontained
+<h1 align="center">
+  <img src="docs/images/brand/banner.png" alt="Uncontained: hands-on container and Kubernetes security labs" width="100%">
+</h1>
+
+<p align="center">
+  <a href="https://github.com/jinnu92/uncontained/actions/workflows/ci.yml"><img alt="CI: lint, build, audit and image scan" src="https://github.com/jinnu92/uncontained/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/jinnu92/uncontained/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/jinnu92/uncontained/actions/workflows/codeql.yml/badge.svg"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/jinnu92/uncontained"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/jinnu92/uncontained/badge"></a>
+  <a href="SECURITY.md"><img alt="Security policy" src="https://img.shields.io/badge/security-policy-brightgreen"></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
 
 **Hands-on container and Kubernetes security labs.** Learn container and Kubernetes security by breaking things on your own laptop, then fixing them.
 
@@ -183,6 +193,19 @@ be used there, and some modules put most of their material in the app's interact
 - [docs/instructors.md](docs/instructors.md): running this course for a team and assessing learners
 - [docs/contributing.md](docs/contributing.md): adding or changing a module, development, repository layout, roadmap
 - [docs/security-model.md](docs/security-model.md): how the app itself is hardened
+
+## Security
+
+Found a security problem in the app itself (not in the deliberately vulnerable labs)? Please report it privately:
+see [SECURITY.md](SECURITY.md).
+
+How the project checks itself:
+- **On every push:** lint, typecheck, content validation, a production build, `npm audit` of production
+  dependencies, and a **Trivy** scan of the app's Docker image that fails on fixable high or critical issues.
+- **CodeQL** code scanning and the **OpenSSF Scorecard** (security practices score).
+- **Dependabot** for npm, Docker and GitHub Actions updates. All GitHub Actions are pinned to commit SHAs.
+- The app runs as a non-root user on a read-only filesystem with no Linux capabilities and no package manager in
+  the image ([security model](docs/security-model.md)).
 
 ## Credits
 

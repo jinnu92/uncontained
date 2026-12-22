@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useHydrated, useProgress } from "@/lib/progress";
 import { REPO_URL } from "@/lib/site";
+import LogoMark from "@/components/LogoMark";
 
 export type CertModule = { slug: string; title: string; track: string; hasFlag: boolean; minutes: number };
 type Track = { id: string; title: string; required: boolean; accent: "cyan" | "violet" };
@@ -267,7 +268,7 @@ export default function CertificateView({ tracks: allTracks, modules: allModules
 
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 9, border: `1.5px solid ${c.logo[0]}`, background: c.logo[1], display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--font-mono)", fontSize: 15, fontWeight: 500, color: c.logo[2] }}>{"//"}</div>
+                  <LogoMark size={38} />
                   <div style={{ fontSize: 20, fontWeight: 650, letterSpacing: "-0.01em", color: c.strong }}>Uncontained</div>
                 </div>
                 <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, letterSpacing: "0.18em", textTransform: "uppercase", color: c.muted }}>Self-paced · hands-on training</div>
