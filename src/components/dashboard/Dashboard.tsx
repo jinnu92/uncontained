@@ -7,7 +7,7 @@ import { moduleProgress } from "@/lib/tracking";
 import HeroScene3D from "./HeroScene3D";
 import ModuleCard, { type CardModule } from "./ModuleCard";
 
-export type DashTrack = { id: string; title: string; summary: string; accent: "cyan" | "violet"; modules: CardModule[] };
+export type DashTrack = { id: string; title: string; summary: string; accent: "cyan" | "violet"; required: boolean; modules: CardModule[] };
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -36,6 +36,8 @@ export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
   // "Continue": the module opened last if it isn't finished, else the first unfinished module.
   const lastMod = p.last ? all.find((m) => m.slug === p.last!.slug && !p.completed[m.slug]) : undefined;
   const nextMod = lastMod ?? all.find((m) => !p.completed[m.slug]);
+  const certMods = tracks.filter((t) => t.required).flatMap((t) => t.modules);
+  const certReady = certMods.length > 0 && certMods.every((m) => p.completed[m.slug]);
   const trackPct = (t: DashTrack) => Math.round(t.modules.reduce((a, m) => a + moduleProgress(p, m), 0) / Math.max(1, t.modules.length));
 
   return (
@@ -74,6 +76,7 @@ export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
             ) : (
               <a href="#modules" className="btn btn-primary">Start learning →</a>
             )}
+            {certReady && nextMod && <Link href="/certificate" className="btn btn-primary">Get your certificate →</Link>}
             <Link href="/progress" className="btn btn-ghost">Your progress</Link>
           </div>
         </div>
@@ -97,6 +100,7 @@ export default function Dashboard({ tracks }: { tracks: DashTrack[] }) {
                   <motion.span layoutId="tab-pill" className={`absolute inset-0 rounded-lg ${t.accent === "cyan" ? "bg-cyan/12 glow-cyan" : "bg-violet/15 glow-violet"}`} />
                 )}
                 <span className="relative">{t.title}</span>
+                {!t.required && <span className="relative ml-1.5 text-[11px] text-muted">(optional)</span>}
                 <span className="relative ml-2 font-mono text-[11px] text-muted">
                   {t.modules.filter((m) => p.completed[m.slug]).length}/{t.modules.length}
                 </span>

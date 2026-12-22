@@ -1,0 +1,28 @@
+{
+  "title": "Local clusters with kind, and Helm",
+  "track": "foundations",
+  "order": 6,
+  "summary": "kind runs a whole Kubernetes cluster inside Docker containers on your laptop: local, disposable and never anyone's real cluster. Helm installs apps into it from packaged charts. Create a cluster, install a chart and read what the release stores.",
+  "objectives": [
+    "Create, list, load images into and delete a local cluster with `kind`",
+    "Explain why the course practises on kind instead of a real or shared cluster",
+    "Add a chart repository and install, list, upgrade and uninstall a Helm release",
+    "Read a release's values and notes, and say where Helm stores them in the cluster"
+  ],
+  "difficulty": "Beginner",
+  "minutes": 35,
+  "tags": [
+    "kind",
+    "helm",
+    "charts",
+    "local cluster"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "Build your own practice cluster: create a kind cluster called `csl-f6`, check the context, add the podinfo chart repository and install it as release `web` in namespace `demo` with the team's `lab-values.yaml`. Then ask Helm what values the release was given. The UI message in those values is the flag.",
+    "verify": "flag",
+    "flagSha256": "fb8c7133d2f77f7096b2cb25e21889c8a8431e009b959eec12a502fdecb9d3f5",
+    "flagHint": "the ui.message value of release web, CSL{...}",
+    "isolation": "standard"
+  }
+}

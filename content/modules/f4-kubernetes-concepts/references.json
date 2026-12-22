@@ -1,0 +1,8 @@
+[
+  { "kind": "guide", "title": "Cluster architecture", "url": "https://kubernetes.io/docs/concepts/architecture/", "publisher": "Kubernetes", "supports": "The roles of the API server, etcd, scheduler, controller manager, kubelet and container runtime." },
+  { "kind": "guide", "title": "Controllers", "url": "https://kubernetes.io/docs/concepts/architecture/controller/", "publisher": "Kubernetes", "supports": "Control loops move the current state towards the desired state." },
+  { "kind": "guide", "title": "Objects in Kubernetes", "url": "https://kubernetes.io/docs/concepts/overview/working-with-objects/", "publisher": "Kubernetes", "supports": "Every object has apiVersion, kind, metadata and spec, and Kubernetes sets status." },
+  { "kind": "guide", "title": "Deployments", "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", "publisher": "Kubernetes", "supports": "A Deployment manages ReplicaSets, which keep the requested number of pods running." },
+  { "kind": "guide", "title": "Service", "url": "https://kubernetes.io/docs/concepts/services-networking/service/", "publisher": "Kubernetes", "supports": "ClusterIP is reachable inside the cluster; NodePort also opens a port on every node." },
+  { "kind": "guide", "title": "Secrets", "url": "https://kubernetes.io/docs/concepts/configuration/secret/", "publisher": "Kubernetes", "supports": "Secrets are stored unencrypted in etcd by default and are only base64-encoded." }
+]

@@ -5,7 +5,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Container Security Lab", template: "%s · Container Security Lab" },
+  title: { default: "Uncontained: container and Kubernetes security labs", template: "%s · Uncontained" },
   description: "Hands-on container and Kubernetes security training with practice labs.",
 };
 
@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span aria-hidden className="grid size-7 place-items-center rounded-md border border-cyan/40 bg-cyan/10 font-mono text-xs text-cyan transition group-hover:glow-cyan">
                 {"//"}
               </span>
-              Container Security Lab
+              Uncontained
             </Link>
             <div className="ml-auto flex items-center gap-1 text-sm text-muted">
               <Link href="/" className="hidden rounded-md px-3 py-1.5 hover:bg-white/5 hover:text-white sm:inline">Dashboard</Link>

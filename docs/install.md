@@ -1,4 +1,4 @@
-# Installing Container Security Lab
+# Installing Uncontained
 
 Pick your operating system, follow its steps once, then go back to the
 [README quick start](../README.md#quick-start-container-track).
@@ -153,6 +153,21 @@ docker version --format '{{.Server.Version}}' && docker compose version && kind 
 
 Only want the container track? Docker Desktop alone is enough: `docker compose up -d --build` also works from
 PowerShell in the cloned folder. The Kubernetes track's `setup.sh` needs WSL2.
+
+---
+
+## Extra tools for a few Kubernetes modules
+
+Three Kubernetes modules run scanners on your own machine. Install them before those modules (or when a step
+says `command not found`). In WSL2, use the Linux commands.
+
+| Tool | Used in | macOS | Linux / WSL2 |
+|---|---|---|---|
+| **trivy** (image and cluster scanner) | k8s-08, k8s-17 | `brew install trivy` | official script or packages: <https://trivy.dev/latest/getting-started/installation/> |
+| **kubescape** (posture scanner) | k8s-17 | `brew install kubescape` | `curl -s https://raw.githubusercontent.com/kubescape/kubescape/master/install.sh \| /bin/bash` |
+| **crane** (registry tool) | k8s-09 | `brew install crane` | a release from <https://github.com/google/go-containerregistry/releases> (`crane` in the archive) |
+
+The Foundations track and the container track need none of these: their labs run in the app's simulated terminal.
 
 ---
 

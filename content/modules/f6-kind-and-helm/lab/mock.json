@@ -1,0 +1,157 @@
+{
+  "hostname": "lab",
+  "prompt": "learner@lab:~$ ",
+  "boot": [
+    "[lab] Docker, kind and Helm are installed; no clusters yet",
+    "[lab] a teammate left lab-values.yaml in your home folder (mock mode)"
+  ],
+  "hints": [
+    "Start with a cluster: `kind create cluster --name csl-f6`, then pass the context gate.",
+    "Register the chart repository: `helm repo add podinfo https://stefanprodan.github.io/podinfo`, then `helm repo update`.",
+    "Install the chart as release `web` in a new namespace `demo`, with the team's values file: `-n demo --create-namespace -f lab-values.yaml`.",
+    "Helm remembers what each release was given. Ask it for the release's values.",
+    "Exact command: helm get values web -n demo"
+  ],
+  "commands": [
+    {
+      "cmd": [
+        "kind create cluster --name csl-f6"
+      ],
+      "out": "Creating cluster \"csl-f6\" ...\n ✓ Ensuring node image (kindest/node:v1.37.0) 🖼\n ✓ Preparing nodes 📦\n ✓ Writing configuration 📜\n ✓ Starting control-plane 🕹️\n ✓ Installing CNI 🔌\n ✓ Installing StorageClass 💾\nSet kubectl context to \"kind-csl-f6\"\nYou can now use your cluster with:\n\nkubectl cluster-info --context kind-csl-f6\n\nHave a nice day! 👋"
+    },
+    {
+      "cmd": [
+        "kind get clusters"
+      ],
+      "out": "csl-f6"
+    },
+    {
+      "cmd": [
+        "docker ps"
+      ],
+      "out": "CONTAINER ID   IMAGE                  COMMAND                  CREATED              STATUS              PORTS                       NAMES\n9b3e1f7c2a40   kindest/node:v1.37.0   \"/usr/local/bin/entr…\"   About a minute ago   Up About a minute   127.0.0.1:52817->6443/tcp   csl-f6-control-plane\n\nThe whole \"machine\" is one container. Its API server port is published on 127.0.0.1 only."
+    },
+    {
+      "cmd": [
+        "kubectl config current-context"
+      ],
+      "out": "kind-csl-f6"
+    },
+    {
+      "cmd": [
+        "kubectl get nodes",
+        "kubectl get no"
+      ],
+      "out": "NAME                   STATUS   ROLES           AGE   VERSION\ncsl-f6-control-plane   Ready    control-plane   58s   v1.37.0"
+    },
+    {
+      "cmd": [
+        "kind load docker-image demo/app:1.0 --name csl-f6"
+      ],
+      "out": "Image: \"demo/app:1.0\" with ID \"sha256:4e7a90c1b2d35f68e09a7c4b1d2e3f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e\" not yet present on node \"csl-f6-control-plane\", loading...\n\nOptional: this is how you would use an image you built locally. The podinfo chart pulls its own image."
+    },
+    {
+      "cmd": [
+        "helm version --short",
+        "helm version"
+      ],
+      "out": "v4.1.0+g4f3c2a9\n\nHelm 4."
+    },
+    {
+      "cmd": [
+        "helm repo add podinfo https://stefanprodan.github.io/podinfo"
+      ],
+      "out": "\"podinfo\" has been added to your repositories"
+    },
+    {
+      "cmd": [
+        "helm repo update"
+      ],
+      "out": "Hang tight while we grab the latest from your chart repositories...\n...Successfully got an update from the \"podinfo\" chart repository\nUpdate Complete. ⎈Happy Helming!⎈"
+    },
+    {
+      "cmd": [
+        "helm search repo podinfo"
+      ],
+      "out": "NAME           \tCHART VERSION\tAPP VERSION\tDESCRIPTION\npodinfo/podinfo\t6.9.4        \t6.9.4      \tPodinfo Helm chart for Kubernetes"
+    },
+    {
+      "cmd": [
+        "helm show values podinfo/podinfo"
+      ],
+      "out": "# Default values for podinfo.\n\nreplicaCount: 1\nlogLevel: info\nhost: #0.0.0.0\nbackend: #http://backend-podinfo:9898/echo\nbackends: []\n\nimage:\n  repository: ghcr.io/stefanprodan/podinfo\n  tag: 6.9.4\n  pullPolicy: IfNotPresent\n\nui:\n  color: \"#34577c\"\n  message: \"\"\n  logo: \"\"\n\nservice:\n  enabled: true\n  type: ClusterIP\n  httpPort: 9898\n...\n\nThe chart's defaults (shortened). lab-values.yaml overrides some of them at install."
+    },
+    {
+      "cmd": [
+        "helm install web podinfo/podinfo -n demo --create-namespace -f lab-values.yaml",
+        "helm install web podinfo/podinfo --namespace demo --create-namespace -f lab-values.yaml",
+        "helm install web podinfo/podinfo -n demo --create-namespace --values lab-values.yaml",
+        "helm install web podinfo/podinfo -f lab-values.yaml -n demo --create-namespace"
+      ],
+      "out": "NAME: web\nLAST DEPLOYED: Tue Dec 22 09:14:02 2026\nNAMESPACE: demo\nSTATUS: deployed\nREVISION: 1\nDESCRIPTION: Install complete\nTEST SUITE: None\nNOTES:\n1. Get the application URL by running these commands:\n  echo \"Visit http://127.0.0.1:8080 to use your application\"\n  kubectl -n demo port-forward deploy/web-podinfo 8080:9898",
+      "fix": true
+    },
+    {
+      "cmd": [
+        "helm list -n demo",
+        "helm ls -n demo",
+        "helm list -A",
+        "helm list --all-namespaces"
+      ],
+      "out": "NAME\tNAMESPACE\tREVISION\tUPDATED\tSTATUS\tCHART\tAPP VERSION",
+      "outFixed": "NAME\tNAMESPACE\tREVISION\tUPDATED                             \tSTATUS  \tCHART        \tAPP VERSION\nweb \tdemo     \t1       \t2026-12-22 09:14:02.418 +0000 UTC\tdeployed\tpodinfo-6.9.4\t6.9.4      "
+    },
+    {
+      "cmd": [
+        "kubectl get pods -n demo",
+        "kubectl get po -n demo"
+      ],
+      "out": "No resources found in demo namespace.",
+      "outFixed": "NAME                           READY   STATUS    RESTARTS   AGE\nweb-podinfo-6f8d9c7b54-kq2xw   1/1     Running   0          41s\nweb-podinfo-6f8d9c7b54-r7tmz   1/1     Running   0          41s\n\nTwo replicas: lab-values.yaml overrode the chart's default of 1."
+    },
+    {
+      "cmd": [
+        "kubectl get secrets -n demo",
+        "kubectl get secret -n demo"
+      ],
+      "out": "No resources found in demo namespace.",
+      "outFixed": "NAME                        TYPE                 DATA   AGE\nsh.helm.release.v1.web.v1   helm.sh/release.v1   1      41s\n\nHelm's record of revision 1 of release web, with the values inside. Anyone who can read Secrets in demo can read it."
+    },
+    {
+      "cmd": [
+        "helm get notes web -n demo"
+      ],
+      "out": "Error: release: not found",
+      "outFixed": "NOTES:\n1. Get the application URL by running these commands:\n  echo \"Visit http://127.0.0.1:8080 to use your application\"\n  kubectl -n demo port-forward deploy/web-podinfo 8080:9898"
+    },
+    {
+      "cmd": [
+        "helm get values web -n demo",
+        "helm get values web --namespace demo",
+        "helm -n demo get values web"
+      ],
+      "out": "Error: release: not found",
+      "outFixed": "USER-SUPPLIED VALUES:\nreplicaCount: 2\nui:\n  color: '#2f6f5e'\n  message: CSL{values-are-plain-text}\n\nWhat was passed in at install, in plain text. Submit the ui.message value."
+    },
+    {
+      "cmd": [
+        "helm upgrade web podinfo/podinfo -n demo --reuse-values --set replicaCount=3"
+      ],
+      "out": "Error: UPGRADE FAILED: \"web\" has no deployed releases",
+      "outFixed": "Release \"web\" has been upgraded. Happy Helming!\nNAME: web\nLAST DEPLOYED: Tue Dec 22 09:16:30 2026\nNAMESPACE: demo\nSTATUS: deployed\nREVISION: 2\nDESCRIPTION: Upgrade complete\nTEST SUITE: None\nNOTES:\n1. Get the application URL by running these commands:\n  echo \"Visit http://127.0.0.1:8080 to use your application\"\n  kubectl -n demo port-forward deploy/web-podinfo 8080:9898\n\nRevision 2 now exists, and a second release Secret (…web.v2) holds it."
+    },
+    {
+      "cmd": [
+        "helm uninstall web -n demo"
+      ],
+      "out": "Error: uninstall: Release not loaded: web: release: not found",
+      "outFixed": "release \"web\" uninstalled\n\n(In this mock the release stays listed so you can keep exploring.)"
+    },
+    {
+      "cmd": [
+        "kind delete cluster --name csl-f6"
+      ],
+      "out": "Deleting cluster \"csl-f6\" ...\nDeleted nodes: [\"csl-f6-control-plane\"]\n\nThe cluster and its context are gone. (In this mock the outputs above stay available.)"
+    }
+  ]
+}

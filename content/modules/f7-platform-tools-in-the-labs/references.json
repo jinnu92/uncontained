@@ -1,0 +1,8 @@
+[
+  { "kind": "tool", "title": "Gatekeeper: How to use Gatekeeper", "url": "https://open-policy-agent.github.io/gatekeeper/website/docs/howto/", "publisher": "Open Policy Agent", "supports": "ConstraintTemplates hold Rego logic and Constraints switch it on with match rules and an enforcementAction." },
+  { "kind": "tool", "title": "Flux core concepts", "url": "https://fluxcd.io/flux/concepts/", "publisher": "Flux project (CNCF)", "supports": "GitRepository sources and Kustomizations that reconcile from Git." },
+  { "kind": "tool", "title": "Argo CD: Core concepts", "url": "https://argo-cd.readthedocs.io/en/stable/core_concepts/", "publisher": "Argo Project (CNCF)", "supports": "Applications sync a repository path to a cluster; AppProjects group and limit them." },
+  { "kind": "guide", "title": "CNCF Distribution: HTTP API V2", "url": "https://distribution.github.io/distribution/spec/api/", "publisher": "CNCF Distribution", "supports": "The registry v2 API, including `/v2/_catalog` and `/v2/<name>/tags/list`." },
+  { "kind": "tool", "title": "Kubernetes Goat", "url": "https://github.com/madhuakula/kubernetes-goat", "publisher": "Madhu Akula", "supports": "Goat is a deliberately vulnerable cluster for practice only." },
+  { "kind": "tool", "title": "Gitea documentation", "url": "https://docs.gitea.com/", "publisher": "Gitea", "supports": "Gitea is a self-hosted Git server." }
+]

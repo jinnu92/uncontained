@@ -1,0 +1,29 @@
+{
+  "title": "The security tools in the labs",
+  "track": "foundations",
+  "order": 8,
+  "summary": "Meet the scanners and detectors used throughout the course: trivy, kube-bench, kubescape, cosign, syft and Falco. Learn what question each one answers, how to read its output and what it cannot see.",
+  "objectives": [
+    "Match trivy, kube-bench, kubescape, cosign, syft and Falco to the security question each one answers",
+    "Read a trivy table by severity and fixed version, and a kube-bench result by PASS, FAIL and WARN",
+    "Check an image's signature with cosign and list its contents with syft",
+    "Explain why scanner results need triage and what manual testing still finds"
+  ],
+  "difficulty": "Beginner",
+  "minutes": 40,
+  "tags": [
+    "trivy",
+    "kube-bench",
+    "kubescape",
+    "cosign",
+    "Falco"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "A sample app, `tour/web`, runs in the `tour` namespace. Run each security tool on it once and read what it says: scan the image, check the node against CIS, scan the namespace's posture, list and verify the image, then read Falco's alerts. Someone opened a shell in the running pod and ran a command: submit the value it printed, as Falco recorded it.",
+    "verify": "flag",
+    "flagSha256": "2b78cf247ba558ad9d7d81790907ab138d74475f9039814fe8c09b785ead6500",
+    "flagHint": "the value in the command line of a Falco alert, CSL{...}",
+    "isolation": "standard"
+  }
+}

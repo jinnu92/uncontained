@@ -1,6 +1,6 @@
-# Container Security Lab
+# Uncontained
 
-Learn container and Kubernetes security by breaking things on your own laptop, then fixing them.
+**Hands-on container and Kubernetes security labs.** Learn container and Kubernetes security by breaking things on your own laptop, then fixing them.
 
 Each module pairs a short lesson with a hands-on lab: find the weakness, capture the flag, apply the fix. It all
 runs locally in your browser at `http://127.0.0.1:3000`, works offline, and nothing leaves your machine.
@@ -24,6 +24,7 @@ No prior security experience is needed. Every module explains its terms with key
 
 | Track | Modules | What you need | Topics |
 |---|---|---|---|
+| **0. Foundations** (optional) | 8 | nothing but the app | What Docker, images, Compose, Kubernetes, kubectl, kind and Helm are, plus the platform tools (Kubernetes Goat, Gatekeeper, Flux, Argo CD, Gitea, a registry) and security tools (trivy, kube-bench, kubescape, cosign, syft, Falco) the labs use |
 | **1. Container security** | 7 | Docker only | Container escapes and privileged flags, image hardening, seccomp/AppArmor/capabilities, secrets and supply chain, network and runtime defence, reviewing a Docker host, writing findings |
 | **2. Kubernetes assessment** | 20 | A local practice cluster (see below) | Scoping, recon, pod security, admission control, RBAC and privilege escalation, secrets, control plane, registries, assume-breach, network, cloud, node escape, GitOps (Flux, Argo CD), CI/CD, audit logs and detection, tools, reporting, and a blind capstone |
 
@@ -35,8 +36,9 @@ Each module has:
 
 Each track also has a review quiz: 10 random questions from all its modules, to check what has stuck.
 
-**Where to start:** do the container track first, in order. It runs on any laptop and teaches the
-building blocks the Kubernetes track relies on.
+**Where to start:** new to containers or Kubernetes? Do **Foundations** first: plain-language lessons and simulated
+labs, no setup beyond the app. Already know Docker and kubectl? Skip it and start the **container security**
+track, then the **Kubernetes assessment** track. Foundations is optional and not needed for the certificate.
 
 ## Track your progress, then get a certificate
 
@@ -45,15 +47,16 @@ building blocks the Kubernetes track relies on.
 - **Your progress page** (`/progress`) lists every module: status, lab steps, best quiz score, flag and
   whether you opened the solution. **Export** a backup file and **import** it in another browser or after
   a reinstall: progress is kept in your browser only.
-- **Certificate:** finish all 27 modules and you get a **self-paced certificate of completion** with your
-  name, your stats, the date and a certificate ID. Choose a light or dark style, then **download it as a PNG**,
+- **Certificate:** finish all 27 security modules and you get a **self-paced certificate of completion** with
+  your name, your stats, the date and a reference number. Choose a light or dark style, then **download it as a PNG**,
   print it or save it as a PDF, **share it on LinkedIn** (a ready-made post with a link to this repo) or **add it
   to your LinkedIn profile** under Licenses & certifications.
 
-![Self-paced certificate of completion: learner name, course, modules completed, flags, quiz score, date and certificate ID](docs/images/certificate.png)
+![Self-paced certificate of completion: learner name, course, modules completed, flags, quiz score, date and reference, marked self-paced and unverified](docs/images/certificate.png)
 
-> The certificate is self-paced: progress is recorded by you, in your own browser. It shows you completed the
-> course material, not that you passed a supervised exam. For assessing people, see
+> **The certificate is self-paced and unverified.** Progress is recorded by you, in your own browser, and nobody
+> checks it; the reference number can't be looked up anywhere. It records that you worked through the course
+> material, not that you passed a supervised exam or an assessment of skill. For assessing people, see
 > [docs/instructors.md](docs/instructors.md).
 
 ## What a module looks like
@@ -77,6 +80,9 @@ that explains each answer:
 </table>
 
 ## Hardware and platform
+
+Foundations and the container track need only the app (2 CPU, 4 GB for Docker). The Kubernetes track needs the
+practice cluster:
 
 | (approximate) | Container track | Kubernetes track |
 |---|---|---|

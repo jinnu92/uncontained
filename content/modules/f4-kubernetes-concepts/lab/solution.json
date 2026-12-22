@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Check which cluster you are on",
+    "cmd": "kubectl config current-context",
+    "explain": "The context gate: `kind-csl-f4` is the lab's local kind cluster. If it printed anything else you would stop here."
+  },
+  {
+    "title": "See the machines",
+    "cmd": "kubectl get nodes",
+    "explain": "One control-plane node and one worker. In kind each \"machine\" is a Docker container."
+  },
+  {
+    "title": "See the control plane",
+    "cmd": "kubectl get pods -n kube-system",
+    "explain": "The API server, etcd, scheduler and controller manager run as pods on the control-plane node, plus DNS (coredns) and networking (kindnet, kube-proxy)."
+  },
+  {
+    "title": "Follow the chain: Deployment, ReplicaSet, Pods",
+    "cmd": "kubectl get deploy,rs,pods -n shop",
+    "explain": "The `web` Deployment owns ReplicaSet `web-6d4b7f9c8d`, which owns two pods. The pod names start with the ReplicaSet's name."
+  },
+  {
+    "title": "Describe the Deployment",
+    "cmd": "kubectl describe deploy web -n shop",
+    "explain": "The pod template shows the image, the `default` ServiceAccount, and that the environment comes from the ConfigMap `web-config`."
+  },
+  {
+    "title": "Watch reconciliation",
+    "cmd": "kubectl delete pod web-6d4b7f9c8d-x2kqp -n shop\nkubectl get pods -n shop",
+    "explain": "The deleted pod is replaced by a new one with a new name within seconds: the desired state still says 2 replicas."
+  },
+  {
+    "title": "Look at the Service",
+    "cmd": "kubectl get svc -n shop",
+    "explain": "`web` is a ClusterIP Service (inside the cluster only); `web-nodeport` also opens port 30080 on every node."
+  },
+  {
+    "title": "Read the app's ConfigMap",
+    "cmd": "kubectl get configmap web-config -n shop -o yaml",
+    "explain": "Under `data`, the `RELEASE_NOTE` key holds the CSL{...} value: paste just that value into the **Submit flag** box. Anyone who can read ConfigMaps in `shop` can read it too."
+  }
+]

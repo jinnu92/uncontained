@@ -91,7 +91,7 @@
   },
   {
     "title": "Optional: compare old and new Secrets in etcd",
-    "cmd": "sleep 30; until kubectl --kubeconfig /tmp/cpenc-kubeconfig get --raw /readyz >/dev/null 2>&1; do sleep 3; done\nkubectl --kubeconfig /tmp/cpenc-kubeconfig create secret generic after --from-literal=password=written-after-encryption\nfor s in before after; do echo \"== $s\"; kubectl --kubeconfig /tmp/cpenc-kubeconfig -n kube-system exec etcd-cpenc-test-control-plane -- etcdctl --cacert /etc/kubernetes/pki/etcd/ca.crt --cert /etc/kubernetes/pki/etcd/server.crt --key /etc/kubernetes/pki/etcd/server.key get /registry/secrets/default/$s --print-value-only | hexdump -C | head -2; done",
+    "cmd": "sleep 30; for i in $(seq 1 60); do kubectl --kubeconfig /tmp/cpenc-kubeconfig get --raw /readyz >/dev/null 2>&1 \u0026\u0026 break; sleep 3; [ $i = 60 ] \u0026\u0026 echo \"API server not ready after 3 minutes: check step 15, or the cpenc-test cluster from step 14\"; done\nkubectl --kubeconfig /tmp/cpenc-kubeconfig create secret generic after --from-literal=password=written-after-encryption\nfor s in before after; do echo \"== $s\"; kubectl --kubeconfig /tmp/cpenc-kubeconfig -n kube-system exec etcd-cpenc-test-control-plane -- etcdctl --cacert /etc/kubernetes/pki/etcd/ca.crt --cert /etc/kubernetes/pki/etcd/server.crt --key /etc/kubernetes/pki/etcd/server.key get /registry/secrets/default/$s --print-value-only | hexdump -C | head -2; done",
     "see": "`before` still starts with `k8s.....v1..Secr`; `after` starts with `k8s:enc:secretbox:v1:key1:` followed by random bytes.",
     "why": "Encryption applies only to new writes. The Secret written before the change is still plain."
   },

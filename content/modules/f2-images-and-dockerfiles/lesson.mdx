@@ -1,0 +1,111 @@
+## What an image is, and why it exists
+
+In the last module you started containers from images. An **image** is the package that makes a container
+possible: the app, its libraries, a minimal operating system userland and the settings for how to start it.
+Because the image is the same everywhere, the container behaves the same everywhere.
+
+Images are not written by hand. You describe one in a text file called a **Dockerfile**, and
+`docker build` turns that recipe into an image. You then share it through a **registry**, such as Docker
+Hub or a company's private registry, so servers and teammates can pull exactly the same thing.
+
+## Layers
+
+Most Dockerfile instructions that change files (`FROM`, `RUN`, `COPY`, `ADD`) create a **layer**: a
+snapshot of the files that step added, changed or removed. Instructions that only change settings
+(`ENV`, `USER`, `EXPOSE`, `CMD`, `LABEL`) are recorded in the image's configuration as empty, 0-byte
+steps. When a container starts, Docker stacks the layers into one view and adds a thin writable layer on
+top for the container.
+
+<Callout type="tip" title="A stack of transparencies">
+An image is like a stack of overhead-projector sheets. The base image is the bottom sheet, and each
+Dockerfile step lays a new sheet on top. You see them all at once, but each sheet still exists on its own,
+and two images built on the same base share its sheets instead of copying them.
+</Callout>
+
+Layers are also why images are fast to share: if a server already has the base layers, a pull only
+downloads the layers that are new.
+
+## The build cache
+
+Docker remembers each step it has built. On the next build, if a step and everything before it are
+unchanged, Docker reuses the stored layer and prints `CACHED`. As soon as one step changes, that step and
+every step after it are rebuilt. That is why Dockerfiles copy the dependency list and install packages
+*before* copying the app's source code: editing the code then only rebuilds the last few steps.
+
+## Tags, digests and registries
+
+| Name | Example | What it means |
+|---|---|---|
+| Repository | `registry.lab.local/team/notes` | Where the image lives: registry host, then path |
+| Tag | `notes:1.0`, `python:3.13` | A human-friendly label. It can be moved to point at a different image later |
+| Digest | `notes@sha256:4c9e...` | A hash of the image's content. It always means exactly the same image |
+
+A tag is like a shelf label in a shop: someone can put a different tin behind it. A digest is the
+barcode of one specific tin. `latest` is just a tag that nobody is forced to update.
+
+You move images with three commands: `docker pull` downloads from a registry, `docker push` uploads, and
+`docker login` stores credentials for a private registry. To push, first give the image a name that
+includes the registry with `docker tag`.
+
+## A Dockerfile, line by line
+
+```dockerfile title="Dockerfile"
+FROM registry.lab.local/platform/python-base:3.13
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app.py .
+ENV PORT=8000
+USER 10001
+EXPOSE 8000
+CMD ["python", "app.py"]
+```
+
+| Instruction | What it does |
+|---|---|
+| `FROM` | The base image to start from. Everything in it, settings included, is inherited |
+| `WORKDIR` | Sets the folder later steps (and the container) run in |
+| `COPY` | Copies files from your project folder (the build context) into the image |
+| `RUN` | Runs a command at build time, such as installing packages, and saves the result as a layer |
+| `ENV` | Sets an environment variable for later steps and for the running container |
+| `USER` | The user the container's process runs as. Without it, the default is root |
+| `EXPOSE` | Documents which port the app listens on. It does not publish the port: `-p` does that |
+| `CMD` / `ENTRYPOINT` | The command that runs when a container starts. `ENTRYPOINT` is the fixed program; `CMD` gives default arguments that `docker run` can replace |
+| `LABEL` | Adds key-value metadata, such as an author or version |
+
+## The commands you will use
+
+```bash title="Building and inspecting images"
+docker build -t notes:1.0 .                    # build from ./Dockerfile; "." is the build context
+docker image ls                                # list images (add --digests to see digests)
+docker history notes:1.0                       # one line per Dockerfile step, newest first
+docker history --no-trunc notes:1.0            # the same, without cutting long commands short
+docker image inspect --format '{{.Config.User}}' notes:1.0   # one setting from the config
+docker pull registry.lab.local/platform/python-base:3.13
+docker tag notes:1.0 registry.lab.local/team/notes:1.0
+docker login registry.lab.local && docker push registry.lab.local/team/notes:1.0
+```
+
+`docker history` cuts long lines short by default. If a line ends in `…`, add `--no-trunc` to read all of
+it. `docker image inspect` prints the image's configuration as JSON, and `--format` picks out one part,
+such as `.Config.Labels` or `.Config.Env`.
+
+## Why this matters for security
+
+- Every layer stays inside the image, even if a later step deletes a file. **Image hardening &
+  distroless** shows how to recover a "deleted" secret from an old layer, and how to build small,
+  non-root images that leave attackers little to work with.
+- `FROM` means trusting someone else's image, and tags can move. **Secrets management & supply chain**
+  covers pinning by digest, signatures and SBOMs, and why `ENV` and labels are the wrong place for keys.
+- A missing `USER` line means the app runs as root inside the container, the starting point for
+  **Container escape & privileged flags**.
+
+## What you will do
+
+1. List the project folder and read the Dockerfile.
+2. Pull the base image the Dockerfile starts `FROM`.
+3. Build the image as `notes:1.0` and find it with `docker image ls`.
+4. Read its layers with `docker history`, then again with `--no-trunc`.
+5. Check its user and labels with `docker image inspect`, and find the `lab.build-note` value it
+   inherited from the base image.
+6. Tag it for the team registry, log in and push it.

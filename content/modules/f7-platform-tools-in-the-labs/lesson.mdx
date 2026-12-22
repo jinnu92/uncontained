@@ -1,0 +1,124 @@
+## What these tools are and why they are in your cluster
+
+A real Kubernetes cluster rarely runs only the applications. Around them sits a **platform**: tools that
+decide what may be deployed, copy changes from Git into the cluster, and store the container images. Platform
+teams install these tools so that hundreds of developers can ship safely without touching the cluster by hand.
+
+`./setup.sh` installs a small version of that platform next to the practice applications, so the security
+modules can show how each piece is attacked and defended. This module introduces them one by one.
+
+<Callout type="tip" title="An office building">
+Think of the cluster as an office building. Goat is a practice office full of deliberate mistakes.
+Gatekeeper is the security desk checking everyone at the door. Flux and Argo CD are facilities staff who
+rearrange each room to match the floor plan in the filing cabinet (Git). Gitea is that filing cabinet, and the
+registry is the stockroom where the furniture (images) is kept.
+</Callout>
+
+## Kubernetes Goat: the practice target
+
+[Kubernetes Goat](https://github.com/madhuakula/kubernetes-goat) is a set of **deliberately vulnerable**
+applications: privileged pods, leaked secrets, weak RBAC, an unsafe internal API. Nobody runs it in
+production; it exists so you can practise finding and fixing those mistakes legally. It lives in `default`,
+`big-monolith` and `secure-middleware`.
+
+<Callout type="warn" title="Never expose Goat">
+Never run Goat's `access-kubernetes-goat.sh`: it listens on `0.0.0.0` and would expose the vulnerable apps to
+your network. Use `kubectl port-forward --address 127.0.0.1 ...`, and only on your own laptop.
+</Callout>
+
+## OPA Gatekeeper: admission policy
+
+Every create or update request passes through the API server's **admission** step before it is stored.
+Gatekeeper plugs into that step as a webhook and says yes or no according to policy. Teams use it to enforce
+rules such as "no privileged pods" or "images only from our registry".
+
+A policy comes in two parts:
+
+- A **ConstraintTemplate** holds the logic, written in the Rego language, and creates a new resource kind.
+- A **Constraint** of that kind switches the logic on: which objects it matches, its parameters, and its
+  `enforcementAction` (`deny`, `warn` or `dryrun`).
+
+Gatekeeper runs in `gatekeeper-system` (v3.24.0 in this course).
+
+## Flux and Argo CD: GitOps
+
+**GitOps** means Git is the single source of truth: you change the cluster by committing to a repository,
+and a controller inside the cluster keeps pulling and applying it. Nobody needs `kubectl apply` rights in
+production, every change has a commit history, and drift is undone automatically.
+
+**Flux** (v2.10.2, in `flux-system`) splits the job in two:
+
+- a **GitRepository** says where to fetch from (URL, branch, how often);
+- a **Kustomization** says which folder of that source to apply, and keeps re-applying (*reconciling*) it.
+
+**Argo CD** (v3.6.7, in `argocd`) does the same job with a web UI and an `argocd` CLI:
+
+- an **Application** says "sync this repository path into that namespace";
+- an **AppProject** groups Applications and limits which repositories, clusters and namespaces they may use.
+
+Many companies pick one; this course installs both so you can compare them.
+
+## Gitea and the registry
+
+**Gitea** is a small, self-hosted Git server, like a private GitHub. In the labs it is the Git remote that
+Flux and Argo CD pull from. It runs in `platform` on port 3000.
+
+A **container registry** stores images. Docker pushes to it and Kubernetes nodes pull from it, using the
+**registry HTTP API v2**: `/v2/_catalog` lists repositories and `/v2/<name>/tags/list` lists tags. The lab
+registry (also in `platform`, port 5000) has no login and uses plain HTTP, which is fine on a laptop and a
+finding anywhere else.
+
+## Summary table
+
+| Tool | Namespace | What it does | Objects to list |
+|---|---|---|---|
+| Kubernetes Goat | `default`, `big-monolith`, `secure-middleware` | Vulnerable practice apps | Pods, Deployments, Secrets |
+| Gatekeeper | `gatekeeper-system` | Admission policy | `constrainttemplates`, `constraints` |
+| Flux | `flux-system` | GitOps: pulls Git, applies it | `gitrepositories`, `kustomizations` |
+| Argo CD | `argocd` | GitOps with UI and CLI | `applications`, `appprojects` |
+| Gitea | `platform` | Git server (the labs' remote) | Service `gitea`, port 3000 |
+| Registry | `platform` | Stores images (API v2) | Service `registry`, port 5000 |
+
+## The commands you will use
+
+Custom tools add their own resource kinds (**CRDs**), and `kubectl get` lists them like built-in ones.
+
+```bash title="Touring the platform"
+kubectl get namespaces
+kubectl -n platform get pods,svc
+kubectl get constrainttemplates
+kubectl get constraints
+kubectl get gitrepositories -A
+kubectl get kustomizations -A
+kubectl -n argocd get applications
+kubectl -n argocd get application <name> -o yaml
+
+# in a second terminal: reach the registry on your laptop only
+kubectl -n platform port-forward --address 127.0.0.1 svc/registry 5000:5000
+curl -s http://127.0.0.1:5000/v2/_catalog
+```
+
+`port-forward` keeps running until you press Ctrl+C, so run it in its own terminal. `--address 127.0.0.1`
+keeps the forwarded port reachable from your machine only.
+
+## Why this matters for security
+
+Each of these tools is powerful, which makes it a target:
+
+- Gatekeeper is only as good as its exemptions. **Admission control and policy bypasses** shows how a
+  single excluded namespace lets a privileged pod through.
+- A GitOps controller usually applies changes with cluster-wide rights, so whoever can push to its repository
+  can change the cluster. **GitOps attack paths: Flux and Argo CD** follows that path from Gitea to
+  cluster-admin.
+- An open registry lets anyone read or replace images. **Supply chain: registries and images** and
+  **Registries and image trust** look inside it and at signing.
+- Goat is where **Reconnaissance: what is in the cluster?** starts mapping your target.
+
+## What you will do
+
+1. List the namespaces and match each one to a tool
+2. Look at the `platform` namespace: Gitea and the registry
+3. List Gatekeeper's ConstraintTemplates and Constraints
+4. List Flux's GitRepositories and Kustomizations
+5. List Argo CD's Applications and AppProjects, and read one Application in full
+6. Port-forward to the registry and read its catalog and tags

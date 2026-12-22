@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Read the Dockerfile",
+    "cmd": "ls\ncat Dockerfile",
+    "explain": "The recipe starts `FROM` the platform team's Python base, installs dependencies before copying the code, sets `PORT`, runs as user 10001 and starts `python app.py`. Note there is no `LABEL` line."
+  },
+  {
+    "title": "Pull the base image",
+    "cmd": "docker pull registry.lab.local/platform/python-base:3.13",
+    "explain": "The pull prints the tag you asked for and the digest it resolved to. The digest is the exact content you are building on."
+  },
+  {
+    "title": "Build the image",
+    "cmd": "docker build -t notes:1.0 .",
+    "explain": "BuildKit runs the five steps and names the result `notes:1.0`. The final `.` is the build context: the folder `COPY` reads from."
+  },
+  {
+    "title": "See the build cache",
+    "cmd": "docker build -t notes:1.1 .\ndocker image ls --digests",
+    "explain": "Nothing changed, so every step says `CACHED`. Both tags point at the same digest: two names, one image."
+  },
+  {
+    "title": "Read the layers",
+    "cmd": "docker history notes:1.0",
+    "explain": "One line per step, newest first. The top eight are your Dockerfile; the rest came from the base image. Long lines are cut short with `…`."
+  },
+  {
+    "title": "Read the full history",
+    "cmd": "docker history --no-trunc notes:1.0",
+    "explain": "The base image's `LABEL` step is now readable in full: it set a `lab.build-note` label that your image inherited."
+  },
+  {
+    "title": "Check the user and the labels",
+    "cmd": "docker image inspect --format '{{.Config.User}}' notes:1.0\ndocker image inspect --format '{{json .Config.Labels}}' notes:1.0",
+    "explain": "The user is `10001`, from your `USER` line. The labels came from the `FROM` image. The `lab.build-note` label holds the CSL{...} value: paste just that value into the **Submit flag** box."
+  },
+  {
+    "title": "Share it through the registry",
+    "cmd": "docker tag notes:1.0 registry.lab.local/team/notes:1.0\ndocker login registry.lab.local\ndocker push registry.lab.local/team/notes:1.0",
+    "explain": "`tag` adds a name that includes the registry, `login` stores your credentials and `push` uploads only the layers the registry does not already have."
+  }
+]

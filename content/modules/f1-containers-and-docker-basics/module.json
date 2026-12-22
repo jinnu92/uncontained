@@ -1,0 +1,28 @@
+{
+  "title": "Containers and Docker basics",
+  "track": "foundations",
+  "order": 1,
+  "summary": "A container is an ordinary process with walls around it, started from an image. Run a small web container, look inside it with the everyday Docker commands, and find a value its author left in its settings.",
+  "objectives": [
+    "Explain how a container differs from a virtual machine and why containers share the host kernel",
+    "Tell an image apart from a container and describe how the Docker CLI talks to the daemon",
+    "Start, list, read logs from, open a command in, stop and remove a container",
+    "Read a container's settings with `docker inspect` and `docker exec`"
+  ],
+  "difficulty": "Beginner",
+  "minutes": 30,
+  "tags": [
+    "docker",
+    "containers",
+    "basics",
+    "docker run"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "The image `lab/hello-web:1.0` serves a one-page website. Start it as a container called `hello` on port 8080, check that it works, look inside it, and find the `WELCOME_CODE` value its author set.",
+    "verify": "flag",
+    "flagSha256": "f38dae33c97e014cda512eb1f2fa3211e5463fe34170c943029f14cfb87d4a7e",
+    "flagHint": "the WELCOME_CODE value, CSL{...}",
+    "isolation": "standard"
+  }
+}

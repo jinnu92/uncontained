@@ -1,0 +1,28 @@
+{
+  "title": "Images and Dockerfiles",
+  "track": "foundations",
+  "order": 2,
+  "summary": "An image is a stack of layers built from a Dockerfile and shared through registries. Build an image from a Dockerfile, read its layers and settings, and see what it quietly inherited from its base image.",
+  "objectives": [
+    "Explain how Dockerfile instructions become image layers and how the build cache reuses them",
+    "Tell a tag from a digest and describe how images move between registries with pull, push and login",
+    "Write and read a Dockerfile using FROM, RUN, COPY, ENV, USER, EXPOSE and CMD",
+    "Build an image and inspect it with `docker history`, `docker image ls` and `docker image inspect`"
+  ],
+  "difficulty": "Beginner",
+  "minutes": 35,
+  "tags": [
+    "docker",
+    "images",
+    "Dockerfile",
+    "registries"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "Your team's `notes` app has a Dockerfile built on the platform team's Python base image. Build it as `notes:1.0`, read its layers and settings, and find the build note the base image passed down to it.",
+    "verify": "flag",
+    "flagSha256": "cb158b5f09977509f56a8023161ad59cead6d56440e2b61f3d00127c084fa904",
+    "flagHint": "the lab.build-note value, CSL{...}",
+    "isolation": "standard"
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "hostname": "lab",
+  "prompt": "learner@lab:~$ ",
+  "boot": [
+    "[lab] kind cluster csl-f4 is up: 1 control-plane node, 1 worker",
+    "[lab] namespace shop: Deployment web, Service web, ConfigMap web-config (mock mode)"
+  ],
+  "hints": [
+    "Start with the context gate: which cluster will your commands reach? Then look at the machines and the control plane.",
+    "Follow the chain in the `shop` namespace: `kubectl get deploy,rs,pods -n shop`, then `kubectl describe deploy web -n shop`.",
+    "The Deployment's pod template pulls its environment from a ConfigMap. `describe` shows its name under \"Environment Variables from\".",
+    "List the ConfigMaps in the namespace with `kubectl get configmaps -n shop`, then print the app's one in full.",
+    "Exact command: kubectl get configmap web-config -n shop -o yaml"
+  ],
+  "commands": [
+    {
+      "cmd": [
+        "kubectl config current-context"
+      ],
+      "out": "kind-csl-f4"
+    },
+    {
+      "cmd": [
+        "kubectl get nodes",
+        "kubectl get nodes -o wide",
+        "kubectl get no"
+      ],
+      "out": "NAME                   STATUS   ROLES           AGE   VERSION\ncsl-f4-control-plane   Ready    control-plane   21m   v1.37.0\ncsl-f4-worker          Ready    <none>          21m   v1.37.0\n\nTwo machines (in kind, two Docker containers): one runs the control plane, one runs your apps."
+    },
+    {
+      "cmd": [
+        "kubectl get pods -n kube-system"
+      ],
+      "out": "NAME                                           READY   STATUS    RESTARTS   AGE\ncoredns-7d5c9b8f6d-4kqzt                       1/1     Running   0          21m\ncoredns-7d5c9b8f6d-tw8jm                       1/1     Running   0          21m\netcd-csl-f4-control-plane                      1/1     Running   0          21m\nkindnet-9xvbp                                  1/1     Running   0          21m\nkindnet-lq2sd                                  1/1     Running   0          21m\nkube-apiserver-csl-f4-control-plane            1/1     Running   0          21m\nkube-controller-manager-csl-f4-control-plane   1/1     Running   0          21m\nkube-proxy-6hzrm                               1/1     Running   0          21m\nkube-proxy-wc5fx                               1/1     Running   0          21m\nkube-scheduler-csl-f4-control-plane            1/1     Running   0          21m\n\nThe control plane runs as pods here: API server, etcd, scheduler and controller manager. coredns, kindnet and kube-proxy provide DNS and networking."
+    },
+    {
+      "cmd": [
+        "kubectl get namespaces",
+        "kubectl get ns"
+      ],
+      "out": "NAME                 STATUS   AGE\ndefault              Active   21m\nkube-node-lease      Active   21m\nkube-public          Active   21m\nkube-system          Active   21m\nlocal-path-storage   Active   21m\nshop                 Active   14m"
+    },
+    {
+      "cmd": [
+        "kubectl get deploy,rs,pods -n shop",
+        "kubectl get deployments,replicasets,pods -n shop",
+        "kubectl get deploy,rs,po -n shop"
+      ],
+      "out": "NAME                  READY   UP-TO-DATE   AVAILABLE   AGE\ndeployment.apps/web   2/2     2            2           14m\n\nNAME                             DESIRED   CURRENT   READY   AGE\nreplicaset.apps/web-6d4b7f9c8d   2         2         2       14m\n\nNAME                       READY   STATUS    RESTARTS   AGE\npod/web-6d4b7f9c8d-m7rtn   1/1     Running   0          14m\npod/web-6d4b7f9c8d-x2kqp   1/1     Running   0          14m",
+      "outFixed": "NAME                  READY   UP-TO-DATE   AVAILABLE   AGE\ndeployment.apps/web   2/2     2            2           15m\n\nNAME                             DESIRED   CURRENT   READY   AGE\nreplicaset.apps/web-6d4b7f9c8d   2         2         2       15m\n\nNAME                       READY   STATUS    RESTARTS   AGE\npod/web-6d4b7f9c8d-h9wzc   1/1     Running   0          8s\npod/web-6d4b7f9c8d-m7rtn   1/1     Running   0          15m"
+    },
+    {
+      "cmd": [
+        "kubectl get pods -n shop",
+        "kubectl get po -n shop",
+        "kubectl get pods -n shop -o wide"
+      ],
+      "out": "NAME                   READY   STATUS    RESTARTS   AGE\nweb-6d4b7f9c8d-m7rtn   1/1     Running   0          14m\nweb-6d4b7f9c8d-x2kqp   1/1     Running   0          14m",
+      "outFixed": "NAME                   READY   STATUS    RESTARTS   AGE\nweb-6d4b7f9c8d-h9wzc   1/1     Running   0          8s\nweb-6d4b7f9c8d-m7rtn   1/1     Running   0          15m\n\nx2kqp is gone, and h9wzc (8 seconds old) took its place: the ReplicaSet saw 1 pod where the desired state says 2."
+    },
+    {
+      "cmd": [
+        "kubectl describe deploy web -n shop",
+        "kubectl describe deployment web -n shop"
+      ],
+      "out": "Name:                   web\nNamespace:              shop\nCreationTimestamp:      Mon, 21 Dec 2026 09:12:04 +0000\nLabels:                 app=web\nAnnotations:            deployment.kubernetes.io/revision: 1\nSelector:               app=web\nReplicas:               2 desired | 2 updated | 2 total | 2 available | 0 unavailable\nStrategyType:           RollingUpdate\nMinReadySeconds:        0\nRollingUpdateStrategy:  25% max unavailable, 25% max surge\nPod Template:\n  Labels:           app=web\n  Service Account:  default\n  Containers:\n   web:\n    Image:      shop/web:1.2\n    Port:       8080/TCP\n    Host Port:  0/TCP\n    Environment Variables from:\n      web-config  ConfigMap  Optional: false\n    Environment:  <none>\n    Mounts:       <none>\n  Volumes:        <none>\n  Node-Selectors: <none>\n  Tolerations:    <none>\nConditions:\n  Type           Status  Reason\n  ----           ------  ------\n  Available      True    MinimumReplicasAvailable\n  Progressing    True    NewReplicaSetAvailable\nOldReplicaSets:  <none>\nNewReplicaSet:   web-6d4b7f9c8d (2/2 replicas created)\nEvents:\n  Type    Reason             Age   From                   Message\n  ----    ------             ----  ----                   -------\n  Normal  ScalingReplicaSet  14m   deployment-controller  Scaled up replica set web-6d4b7f9c8d from 0 to 2"
+    },
+    {
+      "cmd": [
+        "kubectl describe pod web-6d4b7f9c8d-m7rtn -n shop"
+      ],
+      "out": "Name:             web-6d4b7f9c8d-m7rtn\nNamespace:        shop\nPriority:         0\nService Account:  default\nNode:             csl-f4-worker/172.18.0.3\nStart Time:       Mon, 21 Dec 2026 09:12:05 +0000\nLabels:           app=web\n                  pod-template-hash=6d4b7f9c8d\nAnnotations:      <none>\nStatus:           Running\nIP:               10.244.1.4\nControlled By:    ReplicaSet/web-6d4b7f9c8d\nContainers:\n  web:\n    Container ID:   containerd://3f9a1c0e7b5d...\n    Image:          shop/web:1.2\n    Port:           8080/TCP\n    State:          Running\n      Started:      Mon, 21 Dec 2026 09:12:07 +0000\n    Ready:          True\n    Restart Count:  0\n    Environment Variables from:\n      web-config  ConfigMap  Optional: false\nEvents:\n  Type    Reason     Age   From               Message\n  ----    ------     ----  ----               -------\n  Normal  Scheduled  14m   default-scheduler  Successfully assigned shop/web-6d4b7f9c8d-m7rtn to csl-f4-worker\n  Normal  Pulled     14m   kubelet            Container image \"shop/web:1.2\" already present on machine\n  Normal  Created    14m   kubelet            Created container: web\n  Normal  Started    14m   kubelet            Started container web\n\nThe events show the hand-off: the scheduler picked the node, then that node's kubelet started the container."
+    },
+    {
+      "cmd": [
+        "kubectl delete pod web-6d4b7f9c8d-x2kqp -n shop",
+        "kubectl delete pods web-6d4b7f9c8d-x2kqp -n shop",
+        "kubectl -n shop delete pod web-6d4b7f9c8d-x2kqp"
+      ],
+      "out": "pod \"web-6d4b7f9c8d-x2kqp\" deleted from shop namespace\n\nNow list the pods again.",
+      "fix": true
+    },
+    {
+      "cmd": [
+        "kubectl get svc -n shop",
+        "kubectl get services -n shop",
+        "kubectl get service -n shop"
+      ],
+      "out": "NAME           TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE\nweb            ClusterIP   10.96.142.17    <none>        80/TCP         14m\nweb-nodeport   NodePort    10.96.88.203    <none>        80:30080/TCP   14m\n\n`web` is reachable only inside the cluster; `web-nodeport` also listens on port 30080 of every node."
+    },
+    {
+      "cmd": [
+        "kubectl get sa -n shop",
+        "kubectl get serviceaccounts -n shop"
+      ],
+      "out": "NAME      SECRETS   AGE\ndefault   0         14m\n\nThe app's pods run as this `default` ServiceAccount (see \"Service Account\" in describe)."
+    },
+    {
+      "cmd": [
+        "kubectl get secrets -n shop",
+        "kubectl get secret -n shop"
+      ],
+      "out": "NAME             TYPE     DATA   AGE\ndb-credentials   Opaque   2      14m\n\nA Secret with 2 keys. `get` lists it without showing the values; reading them is for the Hunting secrets module."
+    },
+    {
+      "cmd": [
+        "kubectl get configmaps -n shop",
+        "kubectl get configmap -n shop",
+        "kubectl get cm -n shop"
+      ],
+      "out": "NAME               DATA   AGE\nkube-root-ca.crt   1      14m\nweb-config         3      14m\n\n`kube-root-ca.crt` is added to every namespace automatically. `web-config` is the app's own."
+    },
+    {
+      "cmd": [
+        "kubectl get configmap web-config -n shop -o yaml",
+        "kubectl get cm web-config -n shop -o yaml",
+        "kubectl get configmaps web-config -n shop -o yaml",
+        "kubectl -n shop get configmap web-config -o yaml"
+      ],
+      "out": "apiVersion: v1\ndata:\n  LOG_LEVEL: info\n  RELEASE_NOTE: CSL{desired-state-always-wins}\n  SHOP_CURRENCY: EUR\nkind: ConfigMap\nmetadata:\n  creationTimestamp: \"2026-12-21T09:12:03Z\"\n  labels:\n    app: web\n  name: web-config\n  namespace: shop\n  resourceVersion: \"1184\"\n  uid: 5b0c2e7a-91d4-4f6e-8a3b-2c7d9e1f0a46\n\nSame four fields as any manifest: apiVersion, kind, metadata, and here `data` in place of spec. Submit the RELEASE_NOTE value."
+    },
+    {
+      "cmd": [
+        "kubectl describe configmap web-config -n shop",
+        "kubectl describe cm web-config -n shop"
+      ],
+      "out": "Name:         web-config\nNamespace:    shop\nLabels:       app=web\nAnnotations:  <none>\n\nData\n====\nLOG_LEVEL:\n----\ninfo\n\nRELEASE_NOTE:\n----\nCSL{desired-state-always-wins}\n\nSHOP_CURRENCY:\n----\nEUR\n\n\nBinaryData\n====\n\nEvents:  <none>"
+    }
+  ]
+}

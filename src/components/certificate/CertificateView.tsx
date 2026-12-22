@@ -124,7 +124,7 @@ export default function CertificateView({ tracks, modules }: { tracks: Track[]; 
       const url = await toPng(sheet.current, { pixelRatio: 2, width: W, height: H, cacheBust: true });
       const a = document.createElement("a");
       a.href = url;
-      a.download = `container-security-lab-certificate-${s.id}.png`;
+      a.download = `uncontained-certificate-${s.id}.png`;
       a.click();
       setNote({ ok: true, text: "Certificate saved to your Downloads folder as a PNG." });
     } catch {
@@ -134,7 +134,7 @@ export default function CertificateView({ tracks, modules }: { tracks: Track[]; 
   };
 
   const postText =
-    `I completed the self-paced Container & Kubernetes Security course from Container Security Lab: ` +
+    `I worked through the self-paced Container & Kubernetes Security course from Uncontained (hands-on container and Kubernetes security labs): ` +
     `${modules.length} hands-on modules on container escapes, image hardening, Kubernetes RBAC, GitOps attack paths and more. ` +
     `It's free and runs on your own laptop: ${REPO_URL} #ContainerSecurity #KubernetesSecurity #DevSecOps`;
 
@@ -152,12 +152,11 @@ export default function CertificateView({ tracks, modules }: { tracks: Track[]; 
     const d = new Date(s.issuedAt || 0);
     const q = new URLSearchParams({
       startTask: "CERTIFICATION_NAME",
-      name: "Container & Kubernetes Security (self-paced)",
-      organizationName: "Container Security Lab",
+      name: "Container & Kubernetes Security (self-paced course, unverified)",
+      organizationName: "Uncontained",
       issueYear: String(d.getFullYear()),
       issueMonth: String(d.getMonth() + 1),
       certUrl: REPO_URL,
-      certId: s.id,
     });
     window.open(`https://www.linkedin.com/profile/add?${q}`, "_blank", "noopener,noreferrer");
   };
@@ -186,7 +185,10 @@ export default function CertificateView({ tracks, modules }: { tracks: Track[]; 
         <div>
           <div className="eyebrow">certificate of completion</div>
           <h1 className="mt-1.5 text-2xl font-bold text-white">Congratulations: you finished the course</h1>
-          <p className="mt-1 text-[14px] text-slate-400">Type your name, pick a style, then print it or save it as a PDF.</p>
+          <p className="mt-1 text-[14px] text-slate-400">Type your name, pick a style, then download, print or share it.</p>
+          <p className="mt-1 text-[12.5px] text-amber-200/90">
+            This certificate is self-paced and unverified: it reflects the progress saved in your browser, and nobody checks it.
+          </p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-[12.5px] text-slate-400">
@@ -257,7 +259,7 @@ export default function CertificateView({ tracks, modules }: { tracks: Track[]; 
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <div style={{ width: 36, height: 36, borderRadius: 9, border: `1.5px solid ${c.logo[0]}`, background: c.logo[1], display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--font-mono)", fontSize: 15, fontWeight: 500, color: c.logo[2] }}>{"//"}</div>
-                  <div style={{ fontSize: 20, fontWeight: 650, letterSpacing: "-0.01em", color: c.strong }}>Container Security Lab</div>
+                  <div style={{ fontSize: 20, fontWeight: 650, letterSpacing: "-0.01em", color: c.strong }}>Uncontained</div>
                 </div>
                 <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, letterSpacing: "0.18em", textTransform: "uppercase", color: c.muted }}>Self-paced · hands-on training</div>
               </div>
@@ -291,7 +293,7 @@ export default function CertificateView({ tracks, modules }: { tracks: Track[]; 
 
               <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 40, paddingTop: 18, borderTop: `1.5px solid ${c.border}` }}>
                 <div style={{ display: "flex", gap: 40 }}>
-                  {[["Completed", date, false], ["Certificate ID", s.id, true]].map(([k, v, mono]) => (
+                  {[["Completed", date, false], ["Reference", s.id, true]].map(([k, v, mono]) => (
                     <div key={k as string}>
                       <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", color: dark ? c.muted : "#64748b" }}>{k}</div>
                       <div style={{ marginTop: 4, fontSize: 15, fontWeight: 500, fontFamily: mono ? "var(--font-mono)" : undefined }}>{v}</div>
@@ -299,7 +301,7 @@ export default function CertificateView({ tracks, modules }: { tracks: Track[]; 
                   ))}
                 </div>
                 <div style={{ maxWidth: 430, textAlign: "right", fontSize: 12, lineHeight: 1.5, color: dark ? c.muted : "#64748b" }}>
-                  Self-paced certificate: progress is recorded by the learner in their own browser. It confirms completion of the course material, not a supervised exam.
+                  Self-paced and unverified: progress was recorded by the learner in their own browser and is not checked by anyone. It records completion of the course material, not a supervised exam or an assessment of skill.
                 </div>
               </div>
             </div>

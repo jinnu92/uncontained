@@ -1,0 +1,29 @@
+{
+  "title": "kubectl essentials",
+  "track": "foundations",
+  "order": 5,
+  "summary": "kubectl is how you talk to every cluster in this course. Learn kubeconfig and contexts, the everyday verbs, output formats and a few safety habits, then diagnose a crashing pod without changing anything.",
+  "objectives": [
+    "Check and switch the current context, and scope commands with `-n` and `-A`",
+    "Use get, describe, logs, exec, apply and delete, and say which ones change the cluster",
+    "Pull exact fields out of an object with `-o yaml`, `-o json` and `-o jsonpath`",
+    "Check permissions with `auth can-i` and preview a change with `--dry-run=server`"
+  ],
+  "difficulty": "Beginner",
+  "minutes": 35,
+  "tags": [
+    "kubectl",
+    "kubeconfig",
+    "contexts",
+    "jsonpath",
+    "troubleshooting"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "Your kubeconfig holds two kind clusters, and the wrong one is selected. Pass the context gate, switch to `kind-csl-f5`, find the pod that keeps crashing in the `payments` namespace and work out why from its status, events and logs. Change nothing. The incident tag in the crash log is the flag.",
+    "verify": "flag",
+    "flagSha256": "2844eb71ab44f22ee34372f0820cd7a83b0058a6a202a8c39493bd3208638133",
+    "flagHint": "the incident tag in the crashing container's log, CSL{...}",
+    "isolation": "standard"
+  }
+}

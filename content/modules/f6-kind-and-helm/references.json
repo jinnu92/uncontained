@@ -1,0 +1,8 @@
+[
+  { "kind": "tool", "title": "kind Quick Start", "url": "https://kind.sigs.k8s.io/docs/user/quick-start/", "publisher": "Kubernetes SIGs", "supports": "Creating, listing and deleting clusters, `kind load docker-image`, and the `kind-` context prefix." },
+  { "kind": "tool", "title": "kind: initial design", "url": "https://kind.sigs.k8s.io/docs/design/initial/", "publisher": "Kubernetes SIGs", "supports": "Nodes are Docker containers running a kubelet and containerd; kind is meant for testing." },
+  { "kind": "guide", "title": "Helm: Using Helm", "url": "https://helm.sh/docs/intro/using_helm/", "publisher": "Helm", "supports": "Charts, repositories, releases, revisions, values with `-f` and `--set`, install, upgrade and uninstall." },
+  { "kind": "guide", "title": "Helm: Storage backends", "url": "https://helm.sh/docs/topics/advanced/#storage-backends", "publisher": "Helm", "supports": "Release information is stored as Secrets in the release's namespace by default." },
+  { "kind": "guide", "title": "Helm 4 overview", "url": "https://helm.sh/docs/overview/", "publisher": "Helm", "supports": "Helm 4 changes, including server-side apply and the new plugin system." },
+  { "kind": "tool", "title": "podinfo", "url": "https://github.com/stefanprodan/podinfo", "publisher": "Stefan Prodan", "supports": "The chart and repository URL used in the lab." }
+]

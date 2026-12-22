@@ -1,0 +1,124 @@
+## What Compose is, and why it exists
+
+Most apps are more than one container: a web front end, an API, a database, maybe a cache. Starting each
+with a long `docker run` command, in the right order, on the right network, with the right settings, is
+slow and easy to get wrong.
+
+**Docker Compose** lets you describe the whole app in one file, `compose.yaml`, and start or stop all of
+it with one command. Compose reads the file and makes the same API calls to the Docker daemon you would
+make by hand: it creates a network, creates volumes, then starts each container.
+
+<Callout type="tip" title="A seating plan for a dinner party">
+`docker run` is inviting guests one by one and showing each to a chair. A compose file is the seating
+plan: who comes, where they sit, who sits next to whom and what is on the table. Hand it over once and
+everyone is seated the same way every time.
+</Callout>
+
+## A compose.yaml, piece by piece
+
+```yaml title="compose.yaml"
+services:
+  web:
+    image: lab/shop-web:1.0
+    ports:
+      - "8080:8000"
+    environment:
+      DATABASE_URL: postgres://app:labpass@db:5432/shop
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: labpass
+      POSTGRES_DB: shop
+    volumes:
+      - dbdata:/var/lib/postgresql
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "app", "-d", "shop"]
+      interval: 5s
+    networks: [backend]
+
+volumes:
+  dbdata:
+
+networks:
+  backend:
+```
+
+| Key | What it does |
+|---|---|
+| `services` | One entry per container. The key (`web`, `db`) is the service name |
+| `image` | The image to run (or `build:` to build one from a Dockerfile) |
+| `ports` | Publishes ports to the host, like `-p`: host 8080 to container 8000 |
+| `environment` | Environment variables, like `-e` |
+| `volumes` | Where persistent data and files are mounted |
+| `networks` | Which networks the service joins |
+| `depends_on` | Start order. With `condition: service_healthy`, wait until the other service's health check passes |
+| `healthcheck` | A command Docker runs to decide whether the container is healthy |
+
+Compose names everything after the **project**, which defaults to the folder name. In a folder called
+`shop`, the containers are `shop-web-1` and `shop-db-1`, the network is `shop_backend` and the volume is
+`shop_dbdata`.
+
+## Services find each other by name
+
+Every service on a Compose network can reach every other one **by its service name**. Docker runs a small
+DNS server for the network, so inside `web`, the name `db` resolves to the database container's IP
+address. That is why `DATABASE_URL` says `@db:5432` and not an IP address, which could change each time
+the container is recreated.
+
+Only ports listed under `ports` are reachable from the host. The database listens on 5432 inside the
+network, but nothing is published, so the host cannot connect to it directly. You reach it with
+`docker compose exec`.
+
+## Named volumes and bind mounts
+
+| | Named volume | Bind mount |
+|---|---|---|
+| Looks like | `dbdata:/var/lib/postgresql` | `./db-init:/docker-entrypoint-initdb.d:ro` |
+| Lives in | Storage Docker manages for you | A folder you choose on the host |
+| Good for | Database files and other data that must survive restarts | Config files and source code you edit on the host |
+| Removed by `down -v`? | Yes | No: it is your folder |
+
+A container's own writable layer is thrown away when the container is removed. Anything that must survive,
+such as a database, belongs in a volume. The `:ro` suffix makes a mount read-only inside the container.
+
+## The commands you will use
+
+```bash title="Everyday Compose commands"
+docker compose up -d                 # create the network and volumes, start every service
+docker compose ps                    # the project's containers, their state and ports
+docker compose logs web              # one service's output (add -f to follow)
+docker compose exec web env          # run a command inside a running service
+docker compose exec db psql -U app -d shop -c 'SELECT now();'
+docker compose down                  # stop and remove containers and networks (volumes stay)
+docker compose down -v               # ... and delete the named volumes, with their data
+```
+
+Run these from the folder that holds `compose.yaml`. Every command takes **service names**
+(`web`, `db`), not container names.
+
+## Why this matters for security
+
+- The password above sits in plain text in `compose.yaml` and in each container's environment, readable
+  by anyone with the file or with `docker inspect`. **Secrets management & supply chain** covers better
+  ways to pass secrets.
+- Every service on a network can reach every other one by default. A compromised `web` can talk straight
+  to `db`. **Network policies & runtime defense** shows how to limit who may talk to whom.
+- A bind mount gives a container a window onto the host's files. Mount the wrong folder, or the Docker
+  socket, and the container can reach the host: see **Container escape & privileged flags** and
+  **Docker host & daemon review**.
+
+## What you will do
+
+1. Read `compose.yaml` and list the project folder.
+2. Start the app with `docker compose up -d` and check it with `docker compose ps` and `curl`.
+3. Read the web service's logs and environment, and resolve the name `db` from inside `web`.
+4. Find the network and the named volume Compose created.
+5. Query the database's `notes` table with `docker compose exec db psql` and find the lab note.
+6. Tear the app down, and see what `down -v` removes that `down` keeps.

@@ -1,0 +1,132 @@
+## What Kubernetes is, and why it exists
+
+Docker runs a container on one machine. That is enough for a laptop, but a real service needs more: ten copies
+of the app spread over several servers, a replacement when one crashes, a stable address while copies come and
+go, and a way to roll out a new version without downtime. Doing that by hand, server by server, does not scale.
+
+**Kubernetes** is an orchestrator: you tell it what you want running, and it decides where to run it and keeps
+it that way. You stop saying "start this container on server 3" and start saying "I want three copies of this
+app, reachable on port 80".
+
+<Callout type="tip" title="A restaurant kitchen">
+You (the customer) hand an order to the waiter: "three soups". The waiter writes it on the ticket rail (the
+order book). The head chef decides which cook makes each soup, and keeps checking the rail against the pass: if
+a bowl is dropped, a new one is started without anyone asking. In Kubernetes the waiter is the API server, the
+ticket rail is etcd, the head chef is the scheduler and controllers, and the cooks are the nodes.
+</Callout>
+
+## The parts of a cluster
+
+A **cluster** is a group of machines. A few of them run the **control plane** (the brain); the rest are
+**nodes** (worker machines) that run your containers.
+
+| Part | Where | What it does |
+|---|---|---|
+| API server | Control plane | The front door. Every request, from you or from inside the cluster, goes through it and is checked there |
+| etcd | Control plane | The key-value database holding the whole cluster's state, Secrets included |
+| Scheduler | Control plane | Picks a node for each new pod, based on free CPU, memory and rules |
+| Controller manager | Control plane | Runs the loops that compare what exists with what you asked for, and fix the difference |
+| kubelet | Every node | The node's agent: asks the API server which pods belong on its node and starts them |
+| Container runtime | Every node | The software that actually runs containers (containerd in most clusters, including kind) |
+
+Nothing talks to etcd except the API server, and the kubelet never takes orders from you directly: everything
+goes through the API.
+
+## Desired state and reconciliation
+
+Every object you create is a record of **desired state**: "three replicas of `shop/web:1.2`". Controllers
+watch those records and the real world, and whenever they differ they act to close the gap. This is
+**reconciliation**, and it never stops.
+
+That is why deleting a pod that belongs to a Deployment does not remove it: a controller notices there are two
+pods where you asked for three, and creates a new one with a new name. To really remove it, you change the
+desired state (scale or delete the Deployment).
+
+## The resource kinds you will meet first
+
+| Kind | What it is |
+|---|---|
+| Pod | The smallest unit: one or more containers that share a network address and run on the same node |
+| Deployment | Desired state for a long-running app: which image, how many copies, how to roll out updates |
+| ReplicaSet | Created by a Deployment to keep exactly N identical pods; one per version of the app |
+| Service | A stable name and virtual IP in front of a changing set of pods. `ClusterIP` (the default) is reachable only inside the cluster; `NodePort` also opens a port on every node |
+| Namespace | A named section of the cluster for a team or an app. Most permissions and policies are set per namespace |
+| ConfigMap | Plain, non-secret settings handed to pods as environment variables or files |
+| Secret | Like a ConfigMap but meant for passwords and tokens. Its values are only base64-encoded, not encrypted |
+| ServiceAccount | An identity for pods. Each namespace has a `default` one, and a pod uses it unless told otherwise |
+
+The chain to remember: **Deployment → ReplicaSet → Pods**, with a **Service** in front choosing pods by their
+**labels** (key-value tags such as `app=web`).
+
+## Anatomy of a manifest
+
+You describe objects in YAML files called **manifests**. Every one has the same four top-level fields.
+
+```yaml title="deployment.yaml"
+apiVersion: apps/v1          # which API group and version defines this kind
+kind: Deployment             # what sort of object it is
+metadata:                    # who it is: name, namespace, labels, annotations
+  name: web
+  namespace: shop
+  labels:
+    app: web
+spec:                        # what you want: the desired state
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:                  # the pod this Deployment stamps out
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: shop/web:1.2
+          envFrom:
+            - configMapRef:
+                name: web-config
+```
+
+Once the object exists, Kubernetes adds a fifth field, `status`, describing what is really there. Comparing
+`spec` with `status` is exactly what controllers do.
+
+## The commands you will use
+
+```bash title="Looking around a cluster"
+kubectl config current-context          # which cluster am I talking to? check first, every time
+kubectl get nodes                       # the machines
+kubectl get pods -n kube-system         # the control plane, running as pods in kind
+kubectl get deploy,rs,pods -n shop      # the chain: Deployment -> ReplicaSet -> Pods
+kubectl get svc -n shop                 # Services and their type
+kubectl describe deploy web -n shop     # one object in detail, with recent events
+kubectl get configmap web-config -n shop -o yaml   # the full object as YAML
+```
+
+`get` gives a one-line summary per object; `describe` gives a readable report on one object; `-o yaml` shows
+the object exactly as the API server stores it. The next module, kubectl essentials, covers these in depth.
+
+## Why this matters for security
+
+Every attack and every check in the Kubernetes track goes through the parts above. The API server is the
+target and the gatekeeper: who may call it is the subject of **RBAC: who can do what?**. etcd holds every
+Secret, so reaching it, or the kubelet's own API, is covered in **Control plane, kubelet and etcd**. The
+ServiceAccount a pod runs as is the identity an attacker inherits in **Assume breach: inside a pod**. And
+because ConfigMaps and Secrets are only lightly protected, the first thing an assessor maps in
+**Reconnaissance: what is in the cluster?** is what each namespace holds, before **Hunting secrets** finds
+what should never have been there.
+
+<Callout type="warn" title="ConfigMaps are not secret">
+Anyone allowed to read ConfigMaps in a namespace sees every value in them. Teams still put passwords, tokens
+and internal notes in ConfigMaps, and Secrets are only base64-encoded, so "it's in a Secret" is not the same
+as "it's protected".
+</Callout>
+
+## What you will do
+
+1. Check the current context, so you know which cluster your commands reach.
+2. List the nodes and the control-plane pods in `kube-system`.
+3. List the `shop` namespace's Deployment, ReplicaSet and pods, and describe the Deployment.
+4. Delete one pod and watch reconciliation replace it.
+5. Look at the Service, the ServiceAccount and the Secrets list.
+6. Read the app's ConfigMap and submit the `RELEASE_NOTE` value it holds.

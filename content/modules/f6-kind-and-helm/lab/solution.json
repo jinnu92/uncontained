@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Create a practice cluster",
+    "cmd": "kind create cluster --name csl-f6",
+    "explain": "kind starts one Docker container as the control-plane node, installs networking and storage, and adds and selects the context `kind-csl-f6`."
+  },
+  {
+    "title": "See the node container",
+    "cmd": "docker ps",
+    "explain": "The \"machine\" is the container `csl-f6-control-plane`, from the `kindest/node` image. Its API server is published on 127.0.0.1 only."
+  },
+  {
+    "title": "Pass the context gate",
+    "cmd": "kubectl config current-context\nkubectl get nodes",
+    "explain": "It prints `kind-csl-f6`: the `kind-` prefix tells you this is a local practice cluster. One node, Ready."
+  },
+  {
+    "title": "Add and update the chart repository",
+    "cmd": "helm repo add podinfo https://stefanprodan.github.io/podinfo\nhelm repo update",
+    "explain": "Helm now knows where to fetch the `podinfo` chart from, and has the latest list of its versions."
+  },
+  {
+    "title": "Look at the chart's defaults",
+    "cmd": "helm show values podinfo/podinfo",
+    "explain": "One replica and an empty `ui.message` by default. Your values file will override some of these."
+  },
+  {
+    "title": "Install the release",
+    "cmd": "helm install web podinfo/podinfo -n demo --create-namespace -f lab-values.yaml",
+    "explain": "Creates namespace `demo` and release `web`, revision 1. The NOTES at the end are the chart's instructions for reaching the app."
+  },
+  {
+    "title": "See what Helm created",
+    "cmd": "helm list -n demo\nkubectl get pods -n demo\nkubectl get secrets -n demo",
+    "explain": "One release, two pods (the values file asked for 2), and the Secret `sh.helm.release.v1.web.v1` where Helm stores the release, values included."
+  },
+  {
+    "title": "Read the release's values",
+    "cmd": "helm get values web -n demo",
+    "explain": "Under `USER-SUPPLIED VALUES`, `ui.message` holds the CSL{...} value: paste just that value into the **Submit flag** box. Anything put in values is readable by whoever can read this release, so never pass real secrets this way."
+  }
+]

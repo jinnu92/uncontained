@@ -1,0 +1,37 @@
+[
+  {
+    "title": "Pass the context gate",
+    "cmd": "kubectl config current-context",
+    "explain": "It prints `kind-scratch`, not the lab cluster. Stop here: anything you run now goes to the wrong cluster."
+  },
+  {
+    "title": "List the contexts and switch",
+    "cmd": "kubectl config get-contexts\nkubectl config use-context kind-csl-f5",
+    "explain": "`*` marks the current context. `use-context` changes only your kubeconfig, not either cluster. Run `kubectl config current-context` again to confirm it now says `kind-csl-f5`."
+  },
+  {
+    "title": "Check what you are allowed to do",
+    "cmd": "kubectl auth can-i --list -n payments",
+    "explain": "The lab user `csl-viewer` can get, list and watch, and read pod logs, but not change anything. That suits a diagnosis."
+  },
+  {
+    "title": "Find the crashing pod",
+    "cmd": "kubectl get pods -n payments",
+    "explain": "`worker-5f7b9c8d4-mh2tz` is `0/1` in `CrashLoopBackOff` with 7 restarts. The two `api` pods are fine."
+  },
+  {
+    "title": "Describe it",
+    "cmd": "kubectl describe pod worker-5f7b9c8d4-mh2tz -n payments",
+    "explain": "Last State is `Terminated`, reason `Error`, exit code 1, about one second after starting. The events show the kubelet backing off between restarts. `QUEUE_URL` has no value."
+  },
+  {
+    "title": "Pull single fields with jsonpath",
+    "cmd": "kubectl get pod worker-5f7b9c8d4-mh2tz -n payments -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'",
+    "explain": "Prints just `1`: the same fact as in describe, in a form a script can use."
+  },
+  {
+    "title": "Read the logs",
+    "cmd": "kubectl logs worker-5f7b9c8d4-mh2tz -n payments --previous",
+    "explain": "The program says `required setting QUEUE_URL is empty` and aborts. The `incident tag` on the next line holds the CSL{...} value: paste just that value into the **Submit flag** box. The diagnosis goes in your notes; nothing in the cluster was changed."
+  }
+]

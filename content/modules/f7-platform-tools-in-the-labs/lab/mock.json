@@ -1,0 +1,143 @@
+{
+  "hostname": "lab",
+  "prompt": "learner@lab:~$ ",
+  "boot": [
+    "[lab] KUBECONFIG=.lab/kubeconfig-local, context kind-seclab",
+    "[lab] practice cluster with Goat, Gatekeeper, Flux, Argo CD, Gitea and a registry (mock mode)"
+  ],
+  "hints": [
+    "Start wide: list the namespaces and match each one to a tool from the lesson.",
+    "Gatekeeper, Flux and Argo CD add their own resource kinds. `kubectl get` lists them like pods: try `constraints`, `kustomizations` and `applications`.",
+    "Argo CD keeps its Applications in the `argocd` namespace. List them, then read each one in full with `-o yaml` and look at `metadata.annotations`.",
+    "Exact command: kubectl -n argocd get application welcome-tour -o yaml"
+  ],
+  "commands": [
+    {
+      "cmd": [
+        "kubectl get namespaces",
+        "kubectl get ns",
+        "kubectl get namespace"
+      ],
+      "out": "NAME                 STATUS   AGE\nargocd               Active   2d\nbig-monolith         Active   2d\ndefault              Active   2d\nflux-system          Active   2d\ngatekeeper-system    Active   2d\nkube-node-lease      Active   2d\nkube-public          Active   2d\nkube-system          Active   2d\nlocal-path-storage   Active   2d\nplatform             Active   2d\nsecure-middleware    Active   2d"
+    },
+    {
+      "cmd": [
+        "kubectl -n platform get pods,svc",
+        "kubectl get pods,svc -n platform",
+        "kubectl -n platform get pods,services",
+        "kubectl get all -n platform",
+        "kubectl -n platform get all"
+      ],
+      "out": "NAME                            READY   STATUS    RESTARTS   AGE\npod/gitea-6c9f7d8b5d-q2lxv      1/1     Running   0          2d\npod/registry-5b8c6f4d9c-7hkzt   1/1     Running   0          2d\n\nNAME               TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE\nservice/gitea      ClusterIP   10.96.142.17   <none>        3000/TCP   2d\nservice/registry   ClusterIP   10.96.88.203   <none>        5000/TCP   2d"
+    },
+    {
+      "cmd": [
+        "kubectl get constrainttemplates",
+        "kubectl get constrainttemplate",
+        "kubectl get constrainttemplates.templates.gatekeeper.sh"
+      ],
+      "out": "NAME                AGE\nk8sallowedrepos     2d\nk8sdenyprivileged   2d"
+    },
+    {
+      "cmd": [
+        "kubectl get constraints",
+        "kubectl get constraint"
+      ],
+      "out": "NAME                                                                 ENFORCEMENT-ACTION   TOTAL-VIOLATIONS\nk8sallowedrepos.constraints.gatekeeper.sh/images-from-lab-registry   warn                 9\n\nNAME                                                             ENFORCEMENT-ACTION   TOTAL-VIOLATIONS\nk8sdenyprivileged.constraints.gatekeeper.sh/no-privileged-pods   deny                 2"
+    },
+    {
+      "cmd": [
+        "kubectl get k8sdenyprivileged no-privileged-pods -o yaml",
+        "kubectl get k8sdenyprivileged.constraints.gatekeeper.sh/no-privileged-pods -o yaml"
+      ],
+      "out": "apiVersion: constraints.gatekeeper.sh/v1beta1\nkind: K8sDenyPrivileged\nmetadata:\n  name: no-privileged-pods\nspec:\n  enforcementAction: deny\n  match:\n    excludedNamespaces: [\"kube-system\", \"gatekeeper-system\"]\n    kinds:\n    - apiGroups: [\"\"]\n      kinds: [\"Pod\"]\nstatus:\n  auditTimestamp: \"2026-12-22T09:58:41Z\"\n  totalViolations: 2\n  violations:\n  - enforcementAction: deny\n    kind: Pod\n    message: 'Privileged container is not allowed: system-monitor'\n    name: system-monitor-deployment-5f9d8c7b6-kq2vx\n    namespace: default\n  - enforcementAction: deny\n    kind: Pod\n    message: 'Privileged container is not allowed: health-check'\n    name: health-check-deployment-7c8f6d5b9-mz4lt\n    namespace: default\n\nPods that existed before the Constraint are only reported by audit, not removed."
+    },
+    {
+      "cmd": [
+        "kubectl -n flux-system get pods",
+        "kubectl get pods -n flux-system"
+      ],
+      "out": "NAME                                       READY   STATUS    RESTARTS   AGE\nhelm-controller-5d8f7c9b6-4rkxn            1/1     Running   0          2d\nkustomize-controller-7b9c8d6f5-wq2lm       1/1     Running   0          2d\nnotification-controller-6c7d8f9b5-h8tzp    1/1     Running   0          2d\nsource-controller-8f6d7c5b9-vn3qs          1/1     Running   0          2d"
+    },
+    {
+      "cmd": [
+        "kubectl get gitrepositories -A",
+        "kubectl get gitrepository -A",
+        "kubectl get gitrepositories --all-namespaces",
+        "kubectl -n flux-system get gitrepositories"
+      ],
+      "out": "NAMESPACE     NAME        URL                                                                AGE   READY   STATUS\nflux-system   tour-repo   http://gitea.platform.svc.cluster.local:3000/lab-admin/tour.git   2d    True    stored artifact for revision 'main@sha1:4f2a9c1e8b7d6a5f3e2c1b0a9f8e7d6c5b4a3f2e'"
+    },
+    {
+      "cmd": [
+        "kubectl get kustomizations -A",
+        "kubectl get kustomization -A",
+        "kubectl get kustomizations --all-namespaces",
+        "kubectl -n flux-system get kustomizations",
+        "kubectl get kustomizations.kustomize.toolkit.fluxcd.io -A"
+      ],
+      "out": "NAMESPACE     NAME        AGE   READY   STATUS\nflux-system   tour-apps   2d    True    Applied revision: main@sha1:4f2a9c1e8b7d6a5f3e2c1b0a9f8e7d6c5b4a3f2e"
+    },
+    {
+      "cmd": [
+        "kubectl -n argocd get applications",
+        "kubectl get applications -n argocd",
+        "kubectl -n argocd get application",
+        "kubectl -n argocd get apps",
+        "kubectl get applications -A",
+        "kubectl get applications.argoproj.io -n argocd"
+      ],
+      "out": "NAME           SYNC STATUS   HEALTH STATUS\nguestbook      Synced        Healthy\nwelcome-tour   Synced        Healthy"
+    },
+    {
+      "cmd": [
+        "kubectl -n argocd get appprojects",
+        "kubectl get appprojects -n argocd",
+        "kubectl -n argocd get appproject",
+        "kubectl get appprojects -A"
+      ],
+      "out": "NAME      AGE\ndefault   2d\ntour      2d"
+    },
+    {
+      "cmd": [
+        "kubectl -n argocd get application guestbook -o yaml",
+        "kubectl get application guestbook -n argocd -o yaml"
+      ],
+      "out": "apiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  name: guestbook\n  namespace: argocd\nspec:\n  destination:\n    namespace: guestbook\n    server: https://kubernetes.default.svc\n  project: default\n  source:\n    path: guestbook\n    repoURL: http://gitea.platform.svc.cluster.local:3000/lab-admin/tour.git\n    targetRevision: main\n  syncPolicy:\n    automated:\n      prune: true\n      selfHeal: true\nstatus:\n  health:\n    status: Healthy\n  sync:\n    revision: 4f2a9c1e8b7d6a5f3e2c1b0a9f8e7d6c5b4a3f2e\n    status: Synced\n\nNo annotations here. Try the other Application."
+    },
+    {
+      "cmd": [
+        "kubectl -n argocd get application welcome-tour -o yaml",
+        "kubectl get application welcome-tour -n argocd -o yaml",
+        "kubectl -n argocd get app welcome-tour -o yaml",
+        "kubectl -n argocd describe application welcome-tour"
+      ],
+      "out": "apiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  annotations:\n    seclab.dev/tour-note: \"You found the Argo CD note: CSL{argo-apps-carry-notes-too}\"\n  name: welcome-tour\n  namespace: argocd\nspec:\n  destination:\n    namespace: tour\n    server: https://kubernetes.default.svc\n  project: tour\n  source:\n    path: apps/welcome\n    repoURL: http://gitea.platform.svc.cluster.local:3000/lab-admin/tour.git\n    targetRevision: main\n  syncPolicy:\n    automated:\n      prune: true\n      selfHeal: true\nstatus:\n  health:\n    status: Healthy\n  sync:\n    revision: 4f2a9c1e8b7d6a5f3e2c1b0a9f8e7d6c5b4a3f2e\n    status: Synced"
+    },
+    {
+      "cmd": [
+        "kubectl -n platform port-forward --address 127.0.0.1 svc/registry 5000:5000",
+        "kubectl port-forward -n platform --address 127.0.0.1 svc/registry 5000:5000",
+        "kubectl -n platform port-forward svc/registry 5000:5000 --address 127.0.0.1"
+      ],
+      "out": "Forwarding from 127.0.0.1:5000 -> 5000\n\n(mock mode: the forward keeps running in the background; carry on in this terminal)"
+    },
+    {
+      "cmd": [
+        "curl -s http://127.0.0.1:5000/v2/_catalog",
+        "curl http://127.0.0.1:5000/v2/_catalog",
+        "curl -s http://localhost:5000/v2/_catalog",
+        "curl http://localhost:5000/v2/_catalog"
+      ],
+      "out": "{\"repositories\":[\"shop/api\",\"tour/web\"]}"
+    },
+    {
+      "cmd": [
+        "curl -s http://127.0.0.1:5000/v2/tour/web/tags/list",
+        "curl http://127.0.0.1:5000/v2/tour/web/tags/list",
+        "curl -s http://localhost:5000/v2/tour/web/tags/list"
+      ],
+      "out": "{\"name\":\"tour/web\",\"tags\":[\"1.0\",\"1.0-signed\"]}"
+    }
+  ]
+}

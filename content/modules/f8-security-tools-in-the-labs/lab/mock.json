@@ -1,0 +1,95 @@
+{
+  "hostname": "lab",
+  "prompt": "learner@lab:~$ ",
+  "boot": [
+    "[lab] KUBECONFIG=.lab/kubeconfig-local, context kind-seclab; registry forwarded to localhost:5000",
+    "[lab] trivy, kube-bench, kubescape, syft, cosign and Falco ready (mock mode)"
+  ],
+  "hints": [
+    "Run each tool once on the sample app `tour/web` and read what it reports. The scanners look at things at rest; one tool watches what happens while the pod runs.",
+    "Falco writes its alerts to its own log. It runs as a DaemonSet in the `falco` namespace.",
+    "Read the log with `kubectl logs`, then look at the `command=` field of each alert from pod `web-...` in namespace `tour`.",
+    "Exact command: kubectl -n falco logs daemonset/falco"
+  ],
+  "commands": [
+    {
+      "cmd": [
+        "kubectl -n tour get pods",
+        "kubectl get pods -n tour",
+        "kubectl -n tour get pods -o wide"
+      ],
+      "out": "NAME                   READY   STATUS    RESTARTS   AGE\nweb-7d9f6c8b5-x2kpq    1/1     Running   0          3h"
+    },
+    {
+      "cmd": [
+        "trivy image tour/web:1.0"
+      ],
+      "out": "2026-12-22T10:02:11Z\tINFO\t[vuln] Vulnerability scanning is enabled\n2026-12-22T10:02:11Z\tINFO\t[secret] Secret scanning is enabled\n2026-12-22T10:02:14Z\tINFO\tDetected OS\tfamily=\"alpine\" version=\"3.20.3\"\n2026-12-22T10:02:14Z\tINFO\t[alpine] Detecting vulnerabilities...\tos_version=\"3.20\" repository=\"3.20\" pkg_num=17\n2026-12-22T10:02:14Z\tINFO\tNumber of language-specific files\tnum=1\n2026-12-22T10:02:14Z\tINFO\t[node-pkg] Detecting vulnerabilities...\n\nReport Summary\n\n┌─────────────────────────────────┬──────────┬─────────────────┬─────────┐\n│             Target              │   Type   │ Vulnerabilities │ Secrets │\n├─────────────────────────────────┼──────────┼─────────────────┼─────────┤\n│ tour/web:1.0 (alpine 3.20.3)    │  alpine  │        0        │    -    │\n├─────────────────────────────────┼──────────┼─────────────────┼─────────┤\n│ app/package-lock.json           │   npm    │       5        │    -    │\n└─────────────────────────────────┴──────────┴─────────────────┴─────────┘\nLegend:\n- '-': Not scanned\n- '0': Clean (no security findings detected)\n\napp/package-lock.json (npm)\n===========================\nTotal: 5 (UNKNOWN: 0, LOW: 2, MEDIUM: 0, HIGH: 3, CRITICAL: 0)\n\n┌────────────────┬────────────────┬──────────┬────────┬───────────────────┬───────────────┬──────────────────────────────────────────────────────────────┐\n│    Library     │ Vulnerability  │ Severity │ Status │ Installed Version │ Fixed Version │                            Title                             │\n├────────────────┼────────────────┼──────────┼────────┼───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤\n│ body-parser    │ CVE-2024-45590 │ HIGH     │ fixed  │ 1.20.2            │ 1.20.3        │ body-parser: Denial of Service Vulnerability in body-parser │\n├────────────────┼────────────────┤          │        ├───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤\n│ cross-spawn    │ CVE-2024-21538 │          │        │ 7.0.3             │ 7.0.5, 6.0.6  │ cross-spawn: regular expression denial of service            │\n├────────────────┼────────────────┤          │        ├───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤\n│ path-to-regexp │ CVE-2024-45296 │          │        │ 0.1.7             │ 0.1.10, 8.0.0 │ path-to-regexp: Backtracking regular expressions cause ReDoS │\n├────────────────┼────────────────┼──────────┼────────┼───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤\n│ cookie         │ CVE-2024-47764 │ LOW      │ fixed  │ 0.6.0             │ 0.7.0         │ cookie: accepts cookie name, path, and domain with out of    │\n│                │                │          │        │                   │               │ bounds characters                                            │\n├────────────────┼────────────────┤          │        ├───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤\n│ express        │ CVE-2024-43796 │          │        │ 4.19.2            │ 4.20.0, 5.0.0 │ express: Improper Input Handling in Express Redirects        │\n└────────────────┴────────────────┴──────────┴────────┴───────────────────┴───────────────┴──────────────────────────────────────────────────────────────┘\n\nThe OS packages are clean; all five come from the app's npm dependencies, and each has a fixed version."
+    },
+    {
+      "cmd": [
+        "trivy image --severity HIGH,CRITICAL tour/web:1.0",
+        "trivy image tour/web:1.0 --severity HIGH,CRITICAL"
+      ],
+      "out": "2026-12-22T10:02:11Z\tINFO\t[vuln] Vulnerability scanning is enabled\n2026-12-22T10:02:11Z\tINFO\t[secret] Secret scanning is enabled\n2026-12-22T10:02:14Z\tINFO\tDetected OS\tfamily=\"alpine\" version=\"3.20.3\"\n2026-12-22T10:02:14Z\tINFO\t[alpine] Detecting vulnerabilities...\tos_version=\"3.20\" repository=\"3.20\" pkg_num=17\n2026-12-22T10:02:14Z\tINFO\tNumber of language-specific files\tnum=1\n2026-12-22T10:02:14Z\tINFO\t[node-pkg] Detecting vulnerabilities...\n\nReport Summary\n\n┌─────────────────────────────────┬──────────┬─────────────────┬─────────┐\n│             Target              │   Type   │ Vulnerabilities │ Secrets │\n├─────────────────────────────────┼──────────┼─────────────────┼─────────┤\n│ tour/web:1.0 (alpine 3.20.3)    │  alpine  │        0        │    -    │\n├─────────────────────────────────┼──────────┼─────────────────┼─────────┤\n│ app/package-lock.json           │   npm    │       3        │    -    │\n└─────────────────────────────────┴──────────┴─────────────────┴─────────┘\nLegend:\n- '-': Not scanned\n- '0': Clean (no security findings detected)\n\napp/package-lock.json (npm)\n===========================\nTotal: 3 (HIGH: 3, CRITICAL: 0)\n\n┌────────────────┬────────────────┬──────────┬────────┬───────────────────┬───────────────┬──────────────────────────────────────────────────────────────┐\n│    Library     │ Vulnerability  │ Severity │ Status │ Installed Version │ Fixed Version │                            Title                             │\n├────────────────┼────────────────┼──────────┼────────┼───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤\n│ body-parser    │ CVE-2024-45590 │ HIGH     │ fixed  │ 1.20.2            │ 1.20.3        │ body-parser: Denial of Service Vulnerability in body-parser │\n├────────────────┼────────────────┤          │        ├───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤\n│ cross-spawn    │ CVE-2024-21538 │          │        │ 7.0.3             │ 7.0.5, 6.0.6  │ cross-spawn: regular expression denial of service            │\n├────────────────┼────────────────┤          │        ├───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤\n│ path-to-regexp │ CVE-2024-45296 │          │        │ 0.1.7             │ 0.1.10, 8.0.0 │ path-to-regexp: Backtracking regular expressions cause ReDoS │\n└────────────────┴────────────────┴──────────┴────────┴───────────────────┴───────────────┴──────────────────────────────────────────────────────────────┘\n\nFix: upgrade the three packages to the Fixed Version and rebuild. Then check whether the app even uses them."
+    },
+    {
+      "cmd": [
+        "kubectl apply -f lab/tools/kube-bench-job.yaml"
+      ],
+      "out": "job.batch/kube-bench created"
+    },
+    {
+      "cmd": [
+        "kubectl logs job/kube-bench",
+        "kubectl logs job/kube-bench | tail -40"
+      ],
+      "out": "[INFO] 1 Control Plane Security Configuration\n[INFO] 1.1 Control Plane Node Configuration Files\n[PASS] 1.1.1 Ensure that the API server pod specification file permissions are set to 600 or more restrictive (Automated)\n[PASS] 1.1.2 Ensure that the API server pod specification file ownership is set to root:root (Automated)\n[FAIL] 1.1.12 Ensure that the etcd data directory ownership is set to etcd:etcd (Automated)\n[INFO] 1.2 API Server\n[WARN] 1.2.1 Ensure that the --anonymous-auth argument is set to false (Manual)\n[PASS] 1.2.2 Ensure that the --token-auth-file parameter is not set (Automated)\n...\n[INFO] 1.3 Controller Manager\n[FAIL] 1.3.2 Ensure that the --profiling argument is set to false (Automated)\n[INFO] 1.4 Scheduler\n[FAIL] 1.4.1 Ensure that the --profiling argument is set to false (Automated)\n...\n== Remediations master ==\n1.1.12 On the etcd server node, get the etcd data directory, passed as an argument --data-dir,\nfrom the command 'ps -ef | grep etcd'.\nRun the below command (based on the etcd data directory found above).\nFor example, chown etcd:etcd /var/lib/etcd\n...\n== Summary total ==\n66 checks PASS\n10 checks FAIL\n55 checks WARN\n0 checks INFO\n\nkube-bench v0.17.0 used its cis-2.0 profile. Every FAIL needs a look (1.1.12 fails on kind because there is no etcd user); every WARN is yours to check by hand."
+    },
+    {
+      "cmd": [
+        "kubescape scan framework nsa --include-namespaces tour",
+        "kubescape scan framework nsa --include-namespaces=tour"
+      ],
+      "out": " ✅  Initialized scanner\n ✅  Loaded policies\n ✅  Loaded exceptions\n ✅  Loaded account configurations\n ✅  Accessed Kubernetes objects\n ✅  Done scanning. Cluster: kind-seclab\n ✅  Done aggregating results\n\nSecurity posture overview for cluster: 'kind-seclab'\n\n┌──────────┬───────────────────────────────────────────┬──────────────────┬───────────────┬────────────────────┐\n│ Severity │ Control name                              │ Failed resources │ All Resources │ Compliance score   │\n├──────────┼───────────────────────────────────────────┼──────────────────┼───────────────┼────────────────────┤\n│ High     │ Resource limits                           │        1         │       1       │         0%         │\n│ High     │ Privileged container                      │        0         │       1       │        100%        │\n│ Medium   │ Non-root containers                       │        1         │       1       │         0%         │\n│ Medium   │ Allow privilege escalation                │        1         │       1       │         0%         │\n│ Medium   │ Missing network policy                    │        1         │       1       │         0%         │\n│ Medium   │ Automatic mapping of service account      │        2         │       2       │         0%         │\n│ Low      │ Immutable container filesystem            │        1         │       1       │         0%         │\n├──────────┼───────────────────────────────────────────┼──────────────────┼───────────────┼────────────────────┤\n│          │ Resource Summary                          │        2         │       2       │       57.14%       │\n└──────────┴───────────────────────────────────────────┴──────────────────┴───────────────┴────────────────────┘\n\nFramework scanned: NSA\n\nScan coverage score: 83% (24/26 controls evaluated). Some controls need cloud or node access a kind cluster does not give the CLI."
+    },
+    {
+      "cmd": [
+        "syft tour/web:1.0",
+        "syft tour/web:1.0 -o table",
+        "syft scan tour/web:1.0"
+      ],
+      "out": " ✔ Loaded image                                                     tour/web:1.0\n ✔ Parsed image                    sha256:3b7e9c1d4a5f6e8b2c0d9a7f1e3c5b6d8a0f2e4c6b8d0a1c3e5f7b9d1a3c5e7f9\n ✔ Cataloged contents             9f1c3e5a7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c\n   ├── ✔ Packages                        [96 packages]\n   ├── ✔ File digests                    [83 files]\n   ├── ✔ File metadata                   [83 locations]\n   └── ✔ Executables                     [27 executables]\nNAME                    VERSION      TYPE\nalpine-baselayout       3.6.5-r0     apk\nbusybox                 1.36.1-r29   apk\nbody-parser             1.20.2       npm\ncookie                  0.6.0        npm\ncross-spawn             7.0.3        npm\nexpress                 4.19.2       npm\nlibcrypto3              3.3.2-r1     apk\nmusl                    1.2.5-r0     apk\nnode                    20.18.0      binary\npath-to-regexp          0.1.7        npm\n...                     (86 more)\n\n`syft tour/web:1.0 -o spdx-json > web.spdx.json` saves the same list as a standard SBOM file."
+    },
+    {
+      "cmd": [
+        "cosign verify --key cosign.pub localhost:5000/tour/web:1.0"
+      ],
+      "out": "Error: no signatures found\nmain.go:69: error during command execution: no signatures found\n\nNobody signed this tag. A cluster that enforces signatures would refuse it."
+    },
+    {
+      "cmd": [
+        "cosign verify --key cosign.pub localhost:5000/tour/web:1.0-signed"
+      ],
+      "out": "Verification for localhost:5000/tour/web:1.0-signed --\nThe following checks were performed on each of these signatures:\n  - The cosign claims were validated\n  - The signatures were verified against the specified public key\n\n[{\"critical\":{\"identity\":{\"docker-reference\":\"localhost:5000/tour/web\"},\"image\":{\"docker-manifest-digest\":\"sha256:8c2f4a6e1b3d5f7a9c0e2b4d6f8a1c3e5b7d9f0a2c4e6b8d1f3a5c7e9b0d2f4a\"},\"type\":\"cosign container image signature\"},\"optional\":null}]\n\nSigned by the holder of the release key. It is still the same code: trivy's findings apply to it too."
+    },
+    {
+      "cmd": [
+        "kubectl -n falco get pods",
+        "kubectl get pods -n falco"
+      ],
+      "out": "NAME          READY   STATUS    RESTARTS   AGE\nfalco-8xkq2   2/2     Running   0          3h"
+    },
+    {
+      "cmd": [
+        "kubectl -n falco logs daemonset/falco",
+        "kubectl logs -n falco daemonset/falco",
+        "kubectl -n falco logs ds/falco",
+        "kubectl logs -n falco -l app.kubernetes.io/name=falco",
+        "kubectl -n falco logs daemonset/falco -c falco",
+        "kubectl logs -n falco daemonset/falco -c falco"
+      ],
+      "out": "Mon Dec 22 09:41:07 2026: Falco version: 0.42.1 (x86_64)\nMon Dec 22 09:41:07 2026: Loading rules from: /etc/falco/falco_rules.yaml\nMon Dec 22 09:41:08 2026: Starting health webserver with threadiness 4, listening on 0.0.0.0:8765\nMon Dec 22 09:41:08 2026: Enabled event sources: syscall\nMon Dec 22 09:41:08 2026: Opening 'syscall' source with modern BPF probe.\n2026-12-22T10:21:44.118702311+0000: Notice A shell was spawned in a container with an attached terminal | evt_type=execve user=root user_uid=0 user_loginuid=-1 process=sh proc_exepath=/bin/busybox parent=runc command=sh terminal=34816 exe_flags=EXE_WRITABLE|EXE_LOWER_LAYER container_id=5e1a9c3f7b2d container_name=web container_image_repository=localhost:5000/tour/web container_image_tag=1.0 k8s_pod_name=web-7d9f6c8b5-x2kpq k8s_ns_name=tour\n2026-12-22T10:22:03.540219877+0000: Warning Sensitive file opened for reading by non-trusted program | file=/etc/shadow gparent=runc ggparent=containerd-shim evt_type=openat user=root user_uid=0 user_loginuid=-1 process=cat proc_exepath=/bin/busybox parent=sh command=cat /etc/shadow terminal=34816 container_id=5e1a9c3f7b2d container_name=web container_image_repository=localhost:5000/tour/web container_image_tag=1.0 k8s_pod_name=web-7d9f6c8b5-x2kpq k8s_ns_name=tour\n2026-12-22T10:22:31.902114560+0000: Notice A shell was spawned in a container with an attached terminal | evt_type=execve user=root user_uid=0 user_loginuid=-1 process=sh proc_exepath=/bin/busybox parent=sh command=sh -c echo CSL{falco-saw-the-shell} > /tmp/marker terminal=34816 exe_flags=EXE_WRITABLE|EXE_LOWER_LAYER container_id=5e1a9c3f7b2d container_name=web container_image_repository=localhost:5000/tour/web container_image_tag=1.0 k8s_pod_name=web-7d9f6c8b5-x2kpq k8s_ns_name=tour\n2026-12-22T10:30:12.006481229+0000: Notice A shell was spawned in a container with an attached terminal | evt_type=execve user=root user_uid=0 user_loginuid=-1 process=sh proc_exepath=/bin/busybox parent=runc command=sh terminal=34816 exe_flags=EXE_WRITABLE|EXE_LOWER_LAYER container_id=7a3c5e9b1d4f container_name=debug container_image_repository=docker.io/library/busybox container_image_tag=1.37 k8s_pod_name=admin-debug k8s_ns_name=tour"
+    }
+  ]
+}

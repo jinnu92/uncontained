@@ -1,0 +1,125 @@
+{
+  "hostname": "lab",
+  "prompt": "learner@lab:~/shop$ ",
+  "boot": [
+    "[lab] project folder ~/shop ready; images lab/shop-web:1.0 and postgres:18 already pulled",
+    "[lab] host shell ready (mock mode)"
+  ],
+  "hints": [
+    "Read the plan first: `cat compose.yaml`. Which services are there, and how does `web` find the database?",
+    "Start everything in the background with `docker compose up -d`, then check it with `docker compose ps` and `curl localhost:8080/health`.",
+    "The web page says the notes live in the database. `docker compose exec web getent hosts db` shows how `web` reaches it.",
+    "Run the database's own client inside its container: `docker compose exec db psql -U app -d shop` with `-c` and a query. `'\\dt'` lists the tables.",
+    "Exact command: docker compose exec db psql -U app -d shop -c 'SELECT * FROM notes;'"
+  ],
+  "commands": [
+    {
+      "cmd": [
+        "ls",
+        "ls -l",
+        "ls -la"
+      ],
+      "out": "compose.yaml  db-init"
+    },
+    {
+      "cmd": [
+        "ls db-init"
+      ],
+      "out": "01-schema.sql  02-seed.sh"
+    },
+    {
+      "cmd": [
+        "cat compose.yaml"
+      ],
+      "out": "services:\n  web:\n    image: lab/shop-web:1.0\n    ports:\n      - \"8080:8000\"\n    environment:\n      DATABASE_URL: postgres://app:labpass@db:5432/shop\n    depends_on:\n      db:\n        condition: service_healthy\n    networks: [backend]\n\n  db:\n    image: postgres:18\n    environment:\n      POSTGRES_USER: app\n      POSTGRES_PASSWORD: labpass\n      POSTGRES_DB: shop\n    volumes:\n      - dbdata:/var/lib/postgresql\n      - ./db-init:/docker-entrypoint-initdb.d:ro\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-U\", \"app\", \"-d\", \"shop\"]\n      interval: 5s\n    networks: [backend]\n\nvolumes:\n  dbdata:\n\nnetworks:\n  backend:"
+    },
+    {
+      "cmd": [
+        "docker compose up -d",
+        "docker compose up --detach"
+      ],
+      "out": "[+] Running 4/4\n ✔ Network shop_backend   Created     0.1s\n ✔ Volume shop_dbdata     Created     0.0s\n ✔ Container shop-db-1    Healthy     6.2s\n ✔ Container shop-web-1   Started     6.4s"
+    },
+    {
+      "cmd": [
+        "docker compose ps"
+      ],
+      "out": "NAME         IMAGE              COMMAND                  SERVICE   CREATED          STATUS                    PORTS\nshop-db-1    postgres:18        \"docker-entrypoint.s…\"   db        42 seconds ago   Up 41 seconds (healthy)   5432/tcp\nshop-web-1   lab/shop-web:1.0   \"gunicorn -b 0.0.0.0…\"   web       42 seconds ago   Up 35 seconds             0.0.0.0:8080->8000/tcp, [::]:8080->8000/tcp"
+    },
+    {
+      "cmd": [
+        "curl localhost:8080/health",
+        "curl http://localhost:8080/health"
+      ],
+      "out": "{\"status\":\"ok\",\"database\":\"db:5432/shop\",\"notes\":2,\"message\":\"Notes are stored in the database, not served over HTTP.\"}"
+    },
+    {
+      "cmd": [
+        "docker compose logs web"
+      ],
+      "out": "web-1  | [2026-12-22 09:30:12 +0000] [1] [INFO] Starting gunicorn 23.0.0\nweb-1  | [2026-12-22 09:30:12 +0000] [1] [INFO] Listening at: http://0.0.0.0:8000 (1)\nweb-1  | [2026-12-22 09:30:12 +0000] [7] [INFO] Booting worker with pid: 7\nweb-1  | 2026-12-22 09:30:13 shop-web INFO connected to postgres at db:5432 (database \"shop\")\nweb-1  | 2026-12-22 09:30:13 shop-web INFO notes table has 2 rows; GET /health to check"
+    },
+    {
+      "cmd": [
+        "docker compose logs db"
+      ],
+      "out": "db-1  | The files belonging to this database system will be owned by user \"postgres\".\ndb-1  | creating subdirectories ... ok\ndb-1  | /usr/local/bin/docker-entrypoint.sh: running /docker-entrypoint-initdb.d/01-schema.sql\ndb-1  | CREATE TABLE\ndb-1  | /usr/local/bin/docker-entrypoint.sh: running /docker-entrypoint-initdb.d/02-seed.sh\ndb-1  | INSERT 0 2\ndb-1  | PostgreSQL init process complete; ready for start up.\ndb-1  | 2026-12-22 09:30:06.912 UTC [1] LOG:  listening on IPv4 address \"0.0.0.0\", port 5432\ndb-1  | 2026-12-22 09:30:06.918 UTC [1] LOG:  database system is ready to accept connections"
+    },
+    {
+      "cmd": [
+        "docker compose exec web env",
+        "docker compose exec web printenv"
+      ],
+      "out": "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nHOSTNAME=8d41b7e2c9a0\nDATABASE_URL=postgres://app:labpass@db:5432/shop\nLANG=C.UTF-8\nPYTHON_VERSION=3.13.11\nHOME=/home/app\n\nThe web app finds the database by the service name `db`, not an IP address."
+    },
+    {
+      "cmd": [
+        "docker compose exec web getent hosts db"
+      ],
+      "out": "172.20.0.2      db\n\nDocker's DNS on the shop_backend network turned the service name into the db container's IP."
+    },
+    {
+      "cmd": [
+        "docker network ls"
+      ],
+      "out": "NETWORK ID     NAME           DRIVER    SCOPE\n3b7d2f9e1a04   bridge         bridge    local\n5e0a1c8d7f23   host           host      local\n9a4c6e2b0d17   none           null      local\nc81f4d2a6b95   shop_backend   bridge    local"
+    },
+    {
+      "cmd": [
+        "docker volume ls"
+      ],
+      "out": "DRIVER    VOLUME NAME\nlocal     shop_dbdata"
+    },
+    {
+      "cmd": [
+        "docker compose exec db psql -U app -d shop -c '\\dt'",
+        "docker compose exec db psql -U app -d shop -c \"\\dt\""
+      ],
+      "out": "        List of tables\n Schema | Name  | Type  | Owner\n--------+-------+-------+-------\n public | notes | table | app\n(1 row)"
+    },
+    {
+      "cmd": [
+        "docker compose exec db psql -U app -d shop -c 'SELECT * FROM notes;'",
+        "docker compose exec db psql -U app -d shop -c \"SELECT * FROM notes;\"",
+        "docker compose exec db psql -U app -d shop -c 'select * from notes;'",
+        "docker compose exec db psql -U app -d shop -c \"select * from notes;\"",
+        "docker compose exec db psql -U app -d shop -c 'SELECT * FROM notes'",
+        "docker compose exec db psql -U app -d shop -c \"SELECT * FROM notes\""
+      ],
+      "out": " id |                   body\n----+------------------------------------------\n  1 | Welcome to the shop database\n  2 | Lab note: CSL{services-find-each-other-by-name}\n(2 rows)"
+    },
+    {
+      "cmd": [
+        "docker compose down"
+      ],
+      "out": "[+] Running 3/3\n ✔ Container shop-web-1   Removed     0.4s\n ✔ Container shop-db-1    Removed     0.3s\n ✔ Network shop_backend   Removed     0.2s\n\nThe containers and network are gone. The shop_dbdata volume, and the data in it, is kept."
+    },
+    {
+      "cmd": [
+        "docker compose down -v",
+        "docker compose down --volumes"
+      ],
+      "out": "[+] Running 4/4\n ✔ Container shop-web-1   Removed     0.4s\n ✔ Container shop-db-1    Removed     0.3s\n ✔ Volume shop_dbdata     Removed     0.0s\n ✔ Network shop_backend   Removed     0.2s\n\n-v also deleted the named volume: the database's data is gone. The ./db-init bind mount is your folder, so it stays."
+    }
+  ]
+}

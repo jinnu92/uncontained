@@ -9,6 +9,8 @@ export const trackSchema = z.object({
   title: z.string().min(1),
   summary: z.string().min(1),
   accent: z.enum(["cyan", "violet"]),
+  /** false: optional (e.g. Foundations); the certificate counts only required tracks. */
+  required: z.boolean().default(true),
 });
 export const tracksSchema = z.array(trackSchema).min(1);
 

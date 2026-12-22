@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Check the client and the daemon",
+    "cmd": "docker version",
+    "explain": "The **Client** section is the `docker` CLI; the **Server** section is the engine (`dockerd`, containerd and runc) that does the work."
+  },
+  {
+    "title": "List the images",
+    "cmd": "docker image ls",
+    "explain": "`lab/hello-web:1.0` is already on the machine. An image is only a template until you start a container from it."
+  },
+  {
+    "title": "Start the container",
+    "cmd": "docker run -d --name hello -p 8080:80 lab/hello-web:1.0",
+    "explain": "`-d` runs it in the background and prints its ID, `--name hello` gives it a name, and `-p 8080:80` forwards host port 8080 to port 80 inside."
+  },
+  {
+    "title": "Confirm it is running and reachable",
+    "cmd": "docker ps\ncurl localhost:8080",
+    "explain": "`docker ps` shows the container `Up` with the port mapping. The web page says the code is in the container's settings."
+  },
+  {
+    "title": "Read its logs",
+    "cmd": "docker logs hello",
+    "explain": "Everything the app prints to its output, including the request your `curl` just made."
+  },
+  {
+    "title": "Look inside",
+    "cmd": "docker exec hello ps\ndocker exec hello hostname",
+    "explain": "nginx is PID 1 and the container has its own hostname: the PID and UTS namespaces at work. On the host, the same nginx is an ordinary process."
+  },
+  {
+    "title": "Read the environment variables",
+    "cmd": "docker exec hello env",
+    "explain": "Values set with `ENV` in the image or `-e` at run time show up here. The `WELCOME_CODE=` line holds the CSL{...} value: paste just that value into the **Submit flag** box. `docker inspect --format '{{json .Config.Env}}' hello` shows the same list without entering the container."
+  },
+  {
+    "title": "Clean up",
+    "cmd": "docker stop hello\ndocker rm hello",
+    "explain": "`stop` ends the process; `rm` deletes the container. The image stays, ready to start another container."
+  }
+]

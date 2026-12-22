@@ -1,0 +1,114 @@
+## What a container is, and why it exists
+
+"It works on my machine" is one of the oldest problems in software. An app needs the right language
+version, the right libraries and the right settings, and every computer is a little different. A
+**container** packs the app together with everything it needs, so it runs the same way on a laptop, a
+build server and a production cluster.
+
+Under the hood, a container is **just a process** on the host, like any other program. What makes it a
+container is the set of walls Linux puts around it:
+
+- **Namespaces** change what the process can *see*: its own list of processes, its own network card, its
+  own hostname and its own view of the filesystem.
+- **Control groups (cgroups)** limit what the process can *use*: how much memory and CPU it may take.
+
+The container does not get its own operating system kernel. Every container on a host **shares the
+host's kernel**. That is why containers start in a fraction of a second and use little memory, and it is
+also the most important fact for security.
+
+<Callout type="tip" title="Flats in one building">
+A virtual machine is a separate house with its own foundations, plumbing and fuse box. A container is a
+flat in a block: its own front door and its own rooms, but the same foundations and wiring as every other
+flat. Cheap to build and quick to move into, but a fault in the shared wiring affects everyone.
+</Callout>
+
+## Containers compared with virtual machines
+
+| | Virtual machine | Container |
+|---|---|---|
+| What it runs | A whole guest operating system with its own kernel | One or a few processes on the host's kernel |
+| Start-up time | Tens of seconds to minutes | Usually under a second |
+| Size | Gigabytes | Megabytes to a few hundred megabytes |
+| Isolation | Strong: a hypervisor separates kernels | Thinner: walls inside one shared kernel |
+
+Neither is "better". Many clouds run containers inside VMs to get both.
+
+## Images and containers
+
+An **image** is a read-only template: the files, libraries and start-up settings for an app. A
+**container** is a running (or stopped) copy of an image, with a thin writable layer on top. One image can
+start many containers, in the same way one recipe can make many cakes.
+
+| Word | What it is | Command to list them |
+|---|---|---|
+| Image | The read-only template | `docker image ls` |
+| Container | A process started from an image | `docker ps` (add `-a` for stopped ones) |
+
+## The Docker engine: CLI, daemon and runtime
+
+When you type a `docker` command, three parts work together:
+
+1. The **Docker CLI** (`docker`) is the program you type into. It does no real work itself.
+2. It sends an API request to the **Docker daemon** (`dockerd`), a background service that runs as root
+   and manages images, containers, networks and volumes.
+3. The daemon hands the container to **containerd** and **runc**, which ask the kernel to create the
+   namespaces and cgroups and start the process.
+
+`docker version` shows both halves: a **Client** section (the CLI) and a **Server** section (the engine).
+If the daemon is not running, the CLI cannot do anything.
+
+<Callout type="note" title="Root behind the curtain">
+The daemon runs as root. Anyone who can send it commands can start a container with the whole host
+mounted inside. Keep that in mind: it comes back in the security modules.
+</Callout>
+
+## The commands you will use
+
+```bash title="Everyday Docker commands"
+docker version                                  # client and server (daemon) versions
+docker image ls                                 # images on this machine
+docker run -d --name web -p 8080:80 nginx:1.29  # start a container in the background
+docker run --rm -e NAME=sam alpine:3.22 env     # one-off container, removed when it exits
+docker ps                                       # running containers (-a: stopped ones too)
+docker logs web                                 # what the container printed
+docker exec web ps                              # run a command inside a running container
+docker inspect web                              # every setting, as JSON
+docker stop web && docker rm web                # stop it, then delete it
+```
+
+The `docker run` options you will see most:
+
+| Option | Meaning |
+|---|---|
+| `-d` | Detached: run in the background and print the container ID |
+| `--name web` | Give the container a name you can type instead of its ID |
+| `-p 8080:80` | Publish a port: host port 8080 forwards to port 80 inside the container |
+| `-e KEY=value` | Set an environment variable inside the container |
+| `--rm` | Delete the container automatically when it stops |
+
+`docker exec` runs an extra command *inside* a container that is already running. It is how you look
+around: `docker exec web env` prints the container's environment variables, and `docker exec web ps`
+shows its processes. Notice that the app is **PID 1** inside the container, even though the host sees it
+with a much larger process number. That is the process namespace at work.
+
+`docker inspect` prints everything Docker knows about a container as JSON. The `--format` option picks
+out one field, for example `docker inspect --format '{{.State.Status}}' web`.
+
+## Why this matters for security
+
+- Because containers share the host kernel, the walls are all that stand between a container and the
+  host. Options that remove those walls are the subject of **Container escape & privileged flags**, and
+  the finer kernel filters are in **Seccomp, AppArmor & capabilities**.
+- Environment variables are not secret. Anyone who can run `docker inspect` or `docker exec` can read
+  them, which is why **Secrets management & supply chain** teaches better places to keep keys.
+- The daemon runs as root, so access to it is access to the host. **Docker host & daemon review** shows
+  what that means in an assessment.
+
+## What you will do
+
+1. Check the Docker client and daemon with `docker version`, and list the images on the machine.
+2. Start `lab/hello-web:1.0` as a detached container called `hello`, publishing port 8080.
+3. Confirm it is running with `docker ps`, visit it with `curl` and read its `docker logs`.
+4. Look inside with `docker exec`: its processes, its hostname and its environment variables.
+5. Read its settings with `docker inspect`, and find the `WELCOME_CODE` value.
+6. Stop and remove the container when you are done.

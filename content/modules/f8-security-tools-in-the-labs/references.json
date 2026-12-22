@@ -1,0 +1,8 @@
+[
+  {"kind": "tool", "title": "Trivy documentation", "url": "https://trivy.dev/latest/docs/", "publisher": "Aqua Security", "supports": "trivy scans images and clusters for vulnerabilities, secrets and misconfigurations, with severities and fixed versions."},
+  {"kind": "tool", "title": "kube-bench", "url": "https://github.com/aquasecurity/kube-bench", "publisher": "Aqua Security", "supports": "kube-bench runs the CIS Kubernetes Benchmark checks on a node and reports PASS, FAIL and WARN."},
+  {"kind": "tool", "title": "Kubescape documentation", "url": "https://kubescape.io/docs/", "publisher": "Kubescape project (CNCF)", "supports": "kubescape scans clusters against frameworks such as NSA-CISA and MITRE ATT&CK."},
+  {"kind": "tool", "title": "Sigstore: Verifying signatures with cosign", "url": "https://docs.sigstore.dev/cosign/verifying/verify/", "publisher": "Sigstore (OpenSSF)", "supports": "cosign signs image digests and verifies them against a key or identity."},
+  {"kind": "tool", "title": "Falco rules", "url": "https://falco.org/docs/concepts/rules/", "publisher": "Falco project (CNCF)", "supports": "Falco matches system calls against rules and writes alerts with priority and context."},
+  {"kind": "tool", "title": "Syft", "url": "https://github.com/anchore/syft", "publisher": "Anchore", "supports": "syft generates a software bill of materials (SBOM) from an image."}
+]

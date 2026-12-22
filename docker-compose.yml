@@ -1,4 +1,4 @@
-# Container Security Lab
+# Uncontained: hands-on container and Kubernetes security labs
 #   docker compose up -d --build              the training app on http://127.0.0.1:3000 (mock labs)
 #   docker compose --profile labs up -d        also start the isolated lab engine (step 2 preview)
 #

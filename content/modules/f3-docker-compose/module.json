@@ -1,0 +1,28 @@
+{
+  "title": "Docker Compose",
+  "track": "foundations",
+  "order": 3,
+  "summary": "Real apps are several containers that need to find each other and keep their data. Start a web app and its database from one compose.yaml, watch the services reach each other by name, and read what the database is storing.",
+  "objectives": [
+    "Read a compose.yaml and explain its services, ports, environment, volumes, networks and depends_on",
+    "Start, check, read logs from, run commands in and tear down an app with `docker compose`",
+    "Explain how services find each other by name on the Compose network",
+    "Tell a named volume from a bind mount and predict what `docker compose down -v` deletes"
+  ],
+  "difficulty": "Beginner",
+  "minutes": 35,
+  "tags": [
+    "docker",
+    "compose",
+    "volumes",
+    "networking"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "The `shop` project runs a web app and a PostgreSQL database from one `compose.yaml`. Start it, check that the web service reaches the database by its service name, then query the database's `notes` table and submit the lab note stored there.",
+    "verify": "flag",
+    "flagSha256": "d25e4d90be8bb388fe783cbb597461836ba26114fb30e24cd2e5920bed10edc4",
+    "flagHint": "the lab note in the notes table, CSL{...}",
+    "isolation": "standard"
+  }
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Read the plan",
+    "cmd": "ls\ncat compose.yaml",
+    "explain": "Two services: `web` publishes 8080 and connects to `@db:5432`; `db` keeps its data in the `dbdata` named volume and reads start-up scripts from the `./db-init` bind mount. `web` waits for `db` to be healthy."
+  },
+  {
+    "title": "Start the app",
+    "cmd": "docker compose up -d",
+    "explain": "Compose creates the `shop_backend` network and `shop_dbdata` volume, starts `db`, waits for its health check, then starts `web`."
+  },
+  {
+    "title": "Check it is running",
+    "cmd": "docker compose ps\ncurl localhost:8080/health",
+    "explain": "`db` is `(healthy)` with 5432 unpublished; `web` publishes 8080. The health endpoint says the notes live in the database."
+  },
+  {
+    "title": "Read the web service's logs and settings",
+    "cmd": "docker compose logs web\ndocker compose exec web env",
+    "explain": "The app connected to `db:5432`. `DATABASE_URL` uses the service name and, note, a plain-text password."
+  },
+  {
+    "title": "Resolve the service name",
+    "cmd": "docker compose exec web getent hosts db",
+    "explain": "Docker's DNS on the Compose network turns `db` into the database container's IP. Services talk by name, not by IP."
+  },
+  {
+    "title": "Find the network and the volume",
+    "cmd": "docker network ls\ndocker volume ls",
+    "explain": "Both carry the project name: `shop_backend` and `shop_dbdata`."
+  },
+  {
+    "title": "Query the database",
+    "cmd": "docker compose exec db psql -U app -d shop -c '\\dt'\ndocker compose exec db psql -U app -d shop -c 'SELECT * FROM notes;'",
+    "explain": "`psql` runs inside the `db` container, so no port needs publishing. Row 2 of the `notes` table holds the CSL{...} value: paste just that value into the **Submit flag** box."
+  },
+  {
+    "title": "Tear it down",
+    "cmd": "docker compose down\ndocker compose down -v",
+    "explain": "`down` removes the containers and network but keeps the named volume. `down -v` also deletes `shop_dbdata` and the data in it. The `./db-init` bind mount is your own folder and is never deleted."
+  }
+]

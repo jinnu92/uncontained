@@ -1,0 +1,44 @@
+[
+  {
+    "kind": "guide",
+    "title": "Docker Compose overview",
+    "url": "https://docs.docker.com/compose/",
+    "publisher": "Docker",
+    "supports": "Compose defines and runs multi-container apps from one YAML file."
+  },
+  {
+    "kind": "standard",
+    "title": "Compose file reference: services",
+    "url": "https://docs.docker.com/reference/compose-file/services/",
+    "publisher": "Docker",
+    "supports": "The image, ports, environment, volumes, networks, depends_on and healthcheck keys."
+  },
+  {
+    "kind": "guide",
+    "title": "Networking in Compose",
+    "url": "https://docs.docker.com/compose/how-tos/networking/",
+    "publisher": "Docker",
+    "supports": "Services on a Compose network reach each other by service name; network names take the project prefix."
+  },
+  {
+    "kind": "guide",
+    "title": "Control startup order in Compose",
+    "url": "https://docs.docker.com/compose/how-tos/startup-order/",
+    "publisher": "Docker",
+    "supports": "depends_on with condition: service_healthy waits for a passing health check."
+  },
+  {
+    "kind": "guide",
+    "title": "Volumes",
+    "url": "https://docs.docker.com/engine/storage/volumes/",
+    "publisher": "Docker",
+    "supports": "Named volumes are managed by Docker and outlive containers; bind mounts use a host path."
+  },
+  {
+    "kind": "tool",
+    "title": "docker compose down reference",
+    "url": "https://docs.docker.com/reference/cli/docker/compose/down/",
+    "publisher": "Docker",
+    "supports": "down removes containers and networks; -v also removes named volumes."
+  }
+]

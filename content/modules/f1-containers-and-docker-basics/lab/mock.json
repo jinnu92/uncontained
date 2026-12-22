@@ -1,0 +1,135 @@
+{
+  "hostname": "lab",
+  "prompt": "learner@lab:~$ ",
+  "boot": [
+    "[lab] Docker Engine 29 ready, image lab/hello-web:1.0 already pulled",
+    "[lab] host shell ready (mock mode)"
+  ],
+  "hints": [
+    "Start with what is on the machine: `docker version`, then `docker image ls`.",
+    "Start the image in the background with a name and a published port: `docker run -d --name hello -p 8080:80 lab/hello-web:1.0`.",
+    "Check it with `docker ps`, `curl localhost:8080` and `docker logs hello`. The page says the code is in the container's settings.",
+    "Settings an image author sets with `ENV` become environment variables. `docker exec` runs a command inside the running container.",
+    "Exact command: docker exec hello env"
+  ],
+  "commands": [
+    {
+      "cmd": [
+        "docker version"
+      ],
+      "out": "Client: Docker Engine - Community\n Version:           29.1.3\n API version:       1.52\n Go version:        go1.25.5\n Git commit:        f52814d\n Built:             Fri Dec 12 14:49:51 2025\n OS/Arch:           linux/amd64\n Context:           default\n\nServer: Docker Engine - Community\n Engine:\n  Version:          29.1.3\n  API version:      1.52 (minimum version 1.44)\n  Go version:       go1.25.5\n  Git commit:       fbf3ed2\n  Built:            Fri Dec 12 14:49:51 2025\n  OS/Arch:          linux/amd64\n  Experimental:     false\n containerd:\n  Version:          v2.2.1\n runc:\n  Version:          1.3.4\n docker-init:\n  Version:          0.19.0"
+    },
+    {
+      "cmd": [
+        "docker image ls",
+        "docker images"
+      ],
+      "out": "                                                         i Info →   U  In Use\nIMAGE                ID             DISK USAGE   CONTENT SIZE   EXTRA\nalpine:3.22          4bcff63911fc       12.8MB         3.8MB\nlab/hello-web:1.0    9e1c47a2d0b3       78.4MB         21.6MB"
+    },
+    {
+      "cmd": [
+        "docker run -d --name hello -p 8080:80 lab/hello-web:1.0",
+        "docker run -d -p 8080:80 --name hello lab/hello-web:1.0",
+        "docker run --name hello -d -p 8080:80 lab/hello-web:1.0",
+        "docker run --name hello -p 8080:80 -d lab/hello-web:1.0",
+        "docker container run -d --name hello -p 8080:80 lab/hello-web:1.0"
+      ],
+      "out": "5f0c2a9d81e34b7c6a1d9e0f2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e"
+    },
+    {
+      "cmd": [
+        "docker ps",
+        "docker container ls"
+      ],
+      "out": "CONTAINER ID   IMAGE               COMMAND                  CREATED          STATUS          PORTS                                     NAMES\n5f0c2a9d81e3   lab/hello-web:1.0   \"/docker-entrypoint.…\"   12 seconds ago   Up 11 seconds   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp   hello"
+    },
+    {
+      "cmd": [
+        "docker ps -a",
+        "docker container ls -a"
+      ],
+      "out": "CONTAINER ID   IMAGE               COMMAND                  CREATED          STATUS                     PORTS                                     NAMES\n5f0c2a9d81e3   lab/hello-web:1.0   \"/docker-entrypoint.…\"   40 seconds ago   Up 39 seconds              0.0.0.0:8080->80/tcp, [::]:8080->80/tcp   hello\nb81d6e03c4a7   alpine:3.22         \"echo 'Hello from a …\"   3 days ago       Exited (0) 3 days ago                                                tender_hopper"
+    },
+    {
+      "cmd": [
+        "curl localhost:8080",
+        "curl http://localhost:8080",
+        "curl http://localhost:8080/",
+        "curl localhost:8080/"
+      ],
+      "out": "<!doctype html>\n<html>\n  <head><title>hello-web</title></head>\n  <body>\n    <h1>Hello from inside a container!</h1>\n    <p>Served by nginx on port 80, published on your host's port 8080.</p>\n    <p>Looking for the welcome code? It is in this container's settings, not on this page.</p>\n  </body>\n</html>"
+    },
+    {
+      "cmd": [
+        "docker logs hello",
+        "docker container logs hello"
+      ],
+      "out": "/docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration\n/docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/\n/docker-entrypoint.sh: Configuration complete; ready for start up\n2026/12/22 09:14:03 [notice] 1#1: nginx/1.29.4\n2026/12/22 09:14:03 [notice] 1#1: start worker processes\n172.17.0.1 - - [22/Dec/2026:09:14:21 +0000] \"GET / HTTP/1.1\" 200 341 \"-\" \"curl/8.17.0\" \"-\""
+    },
+    {
+      "cmd": [
+        "docker exec hello ps",
+        "docker exec hello ps aux"
+      ],
+      "out": "PID   USER     TIME  COMMAND\n    1 root      0:00 nginx: master process nginx -g daemon off;\n   30 nginx     0:00 nginx: worker process\n   31 nginx     0:00 nginx: worker process\n   38 root      0:00 ps\n\nInside the container, nginx is PID 1 and you see no other host processes: that is the PID namespace."
+    },
+    {
+      "cmd": [
+        "ps -ef | grep nginx",
+        "ps aux | grep nginx"
+      ],
+      "out": "root       41822   41799  0 09:14 ?        00:00:00 nginx: master process nginx -g daemon off;\n101        41871   41822  0 09:14 ?        00:00:00 nginx: worker process\n101        41872   41822  0 09:14 ?        00:00:00 nginx: worker process\nlearner    42010   40213  0 09:16 pts/0    00:00:00 grep --color=auto nginx\n\nThe same nginx, seen from the host: an ordinary process with a large PID."
+    },
+    {
+      "cmd": [
+        "docker exec hello hostname"
+      ],
+      "out": "5f0c2a9d81e3\n\nThe container has its own hostname (its short ID): that is the UTS namespace."
+    },
+    {
+      "cmd": [
+        "docker exec hello env",
+        "docker exec hello printenv",
+        "docker exec -it hello env"
+      ],
+      "out": "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nHOSTNAME=5f0c2a9d81e3\nNGINX_VERSION=1.29.4\nPKG_RELEASE=1\nSITE_NAME=hello-web\nWELCOME_CODE=CSL{containers-are-just-processes}\nHOME=/root"
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{.State.Status}}' hello",
+        "docker inspect -f '{{.State.Status}}' hello"
+      ],
+      "out": "running"
+    },
+    {
+      "cmd": [
+        "docker inspect --format '{{json .Config.Env}}' hello",
+        "docker inspect -f '{{json .Config.Env}}' hello"
+      ],
+      "out": "[\"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\"NGINX_VERSION=1.29.4\",\"PKG_RELEASE=1\",\"SITE_NAME=hello-web\",\"WELCOME_CODE=CSL{containers-are-just-processes}\"]"
+    },
+    {
+      "cmd": [
+        "docker inspect hello"
+      ],
+      "out": "[\n    {\n        \"Id\": \"5f0c2a9d81e34b7c6a1d9e0f2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e\",\n        \"Created\": \"2026-12-22T09:14:02.511843012Z\",\n        \"Path\": \"/docker-entrypoint.sh\",\n        \"Args\": [\n            \"nginx\",\n            \"-g\",\n            \"daemon off;\"\n        ],\n        \"State\": {\n            \"Status\": \"running\",\n            \"Running\": true,\n            \"Pid\": 41822,\n            \"ExitCode\": 0,\n            \"StartedAt\": \"2026-12-22T09:14:02.734120995Z\"\n        },\n        \"Image\": \"sha256:9e1c47a2d0b3f6a4c1e8b7d5a3f2e1c0b9a8d7c6e5f4a3b2c1d0e9f8a7b6c5d4\",\n        \"Name\": \"/hello\",\n        \"HostConfig\": {\n            \"PortBindings\": {\n                \"80/tcp\": [\n                    {\n                        \"HostIp\": \"\",\n                        \"HostPort\": \"8080\"\n                    }\n                ]\n            },\n            \"Privileged\": false\n        },\n        \"Config\": {\n            \"Hostname\": \"5f0c2a9d81e3\",\n            \"User\": \"\",\n            \"ExposedPorts\": {\n                \"80/tcp\": {}\n            },\n            \"Env\": [\n                \"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n                \"NGINX_VERSION=1.29.4\",\n                \"PKG_RELEASE=1\",\n                \"SITE_NAME=hello-web\",\n                \"WELCOME_CODE=CSL{containers-are-just-processes}\"\n            ],\n            \"Image\": \"lab/hello-web:1.0\"\n        }\n    }\n]\n\n(Shortened: the real output is several hundred lines. `--format` picks one field.)"
+    },
+    {
+      "cmd": [
+        "docker run --rm -e NAME=learner alpine:3.22 env",
+        "docker run -e NAME=learner --rm alpine:3.22 env"
+      ],
+      "out": "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nHOSTNAME=c2e94f1a7b30\nNAME=learner\nHOME=/root\n\n`-e` set NAME, and `--rm` deleted the container as soon as env finished."
+    },
+    {
+      "cmd": [
+        "docker stop hello",
+        "docker container stop hello",
+        "docker rm hello",
+        "docker container rm hello",
+        "docker rm -f hello"
+      ],
+      "out": "hello"
+    }
+  ]
+}

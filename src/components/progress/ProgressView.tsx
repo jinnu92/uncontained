@@ -5,7 +5,7 @@ import { importProgress, resetProgress, useHydrated, useModuleStatus, useProgres
 import { moduleProgress } from "@/lib/tracking";
 
 type Mod = { slug: string; order: number; title: string; stepCount: number; hasQuiz: boolean; hasFlag: boolean };
-export type ProgressTrack = { id: string; title: string; accent: "cyan" | "violet"; modules: Mod[] };
+export type ProgressTrack = { id: string; title: string; accent: "cyan" | "violet"; required: boolean; modules: Mod[] };
 
 const STATUS: Record<Status, { label: string; cls: string }> = {
   completed: { label: "Done", cls: "bg-ok/15 text-ok" },
@@ -24,13 +24,16 @@ export default function ProgressView({ tracks }: { tracks: ProgressTrack[] }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const all = tracks.flatMap((t) => t.modules);
+  const certMods = tracks.filter((t) => t.required).flatMap((t) => t.modules);
+  const certDone = certMods.filter((m) => p.completed[m.slug]).length;
+  const certReady = hydrated && certMods.length > 0 && certDone === certMods.length;
   const overall = Math.round(all.reduce((a, m) => a + moduleProgress(p, m), 0) / Math.max(1, all.length));
 
   const exportFile = () => {
-    const blob = new Blob([JSON.stringify({ app: "container-security-lab", version: 1, exportedAt: new Date().toISOString(), progress: p }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ app: "uncontained", version: 1, exportedAt: new Date().toISOString(), progress: p }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `container-security-lab-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `uncontained-progress-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
     setMsg({ ok: true, text: "Progress saved to your Downloads folder." });
@@ -43,7 +46,8 @@ export default function ProgressView({ tracks }: { tracks: ProgressTrack[] }) {
       const data = JSON.parse(await f.text());
       if (!confirm("Replace the progress in this browser with the backup?")) return;
       const next = importProgress(data);
-      setMsg({ ok: true, text: `Progress restored: ${Object.keys(next.completed).length} modules done.` });
+      const n = Object.keys(next.completed).length;
+      setMsg({ ok: true, text: `Progress restored: ${n} module${n === 1 ? "" : "s"} done.` });
     } catch (e) {
       setMsg({ ok: false, text: e instanceof SyntaxError ? "That file isn't a progress backup (not valid JSON)." : (e as Error).message });
     } finally {
@@ -87,12 +91,12 @@ export default function ProgressView({ tracks }: { tracks: ProgressTrack[] }) {
         <div>
           <div className="eyebrow">certificate of completion</div>
           <p className="mt-1 text-[14px] text-slate-300">
-            {hydrated && all.every((m) => p.completed[m.slug])
-              ? "You finished every module. Your self-paced certificate is ready."
-              : `Finish all ${all.length} modules to unlock your self-paced certificate (${all.filter((m) => p.completed[m.slug]).length} done).`}
+            {certReady
+              ? "You finished every security module. Your self-paced certificate is ready."
+              : `Finish all ${certMods.length} security modules to unlock your self-paced certificate (${certDone} done). Foundations is optional.`}
           </p>
         </div>
-        <Link href="/certificate" className="btn btn-ghost">{hydrated && all.every((m) => p.completed[m.slug]) ? "Get your certificate" : "Preview what it unlocks"}</Link>
+        <Link href="/certificate" className="btn btn-ghost">{certReady ? "Get your certificate" : "Preview what it unlocks"}</Link>
       </div>
       {msg && (
         <p role="status" className={`mt-3 text-[13px] ${msg.ok ? "text-ok" : "text-danger"}`}>{msg.text}</p>
@@ -104,7 +108,10 @@ export default function ProgressView({ tracks }: { tracks: ProgressTrack[] }) {
         return (
           <section key={t.id} className="mt-10" aria-labelledby={`t-${t.id}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id={`t-${t.id}`} className="text-xl font-semibold text-white">{t.title}</h2>
+              <h2 id={`t-${t.id}`} className="text-xl font-semibold text-white">
+                {t.title}
+                {!t.required && <span className="ml-2 align-middle font-mono text-[11px] font-normal text-muted">optional</span>}
+              </h2>
               <span className="font-mono text-[12px] text-slate-400">{done}/{t.modules.length} modules done · {hydrated ? pct : 0}%</span>
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">

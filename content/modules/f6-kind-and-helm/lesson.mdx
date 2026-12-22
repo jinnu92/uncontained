@@ -1,0 +1,108 @@
+## Part 1: kind, a cluster on your laptop
+
+A real Kubernetes cluster needs several machines. **kind** ("Kubernetes in Docker") fakes those machines with
+Docker containers: each **node** is a container running its own kubelet and container runtime, and the control
+plane runs inside the first one. One command gives you a complete, working cluster in about a minute, and one
+command throws it away.
+
+<Callout type="tip" title="A flight simulator">
+Pilots practise emergencies in a simulator, not on a passenger flight. kind is your simulator: the controls are
+real (the same API server, the same kubectl), but crashing it hurts nobody, and you can reset it as often as you
+like.
+</Callout>
+
+### Why this course uses kind
+
+- **Local**: the API server listens only on `127.0.0.1` of your machine, so nothing you do reaches anyone else.
+- **Disposable**: break it, delete it, recreate it. No clean-up tickets.
+- **Never a real cluster**: practising attacks on a shared or client cluster without written permission is a
+  scope breach at best, and a crime at worst. The Kubernetes track's `setup.sh` builds a kind cluster for you
+  (context `kind-seclab`) and stops if the context is anything else.
+- **Real enough**: it is upstream Kubernetes, so RBAC, Secrets, admission and the kubelet behave as they do in
+  production.
+
+kind is built for testing and learning, not for running production workloads. Its node containers run
+privileged, which is fine on a laptop and wrong anywhere else.
+
+### kind commands
+
+| Command | What it does |
+|---|---|
+| `kind create cluster --name csl-f6` | Creates a cluster, adds a context `kind-csl-f6` to your kubeconfig and selects it |
+| `kind get clusters` | Lists the kind clusters on this machine |
+| `kind load docker-image app:1.0 --name csl-f6` | Copies a locally built image into the nodes, so pods can use it without a registry |
+| `kind delete cluster --name csl-f6` | Deletes the node containers and removes the context |
+
+Notice that kind always prefixes contexts with `kind-`. That makes the context gate easy: if
+`kubectl config current-context` does not start with `kind-`, you are not on a practice cluster.
+
+## Part 2: Helm, a package manager for Kubernetes
+
+Installing an app by hand means writing and applying many manifests: a Deployment, a Service, a ServiceAccount,
+maybe an Ingress and a ConfigMap. **Helm** packages them so you can install, upgrade and remove the whole set as
+one unit.
+
+| Word | Meaning |
+|---|---|
+| Chart | A package: templated manifests plus a `values.yaml` of default settings |
+| Values | The settings that fill in the templates: image tag, replica count, ports, messages |
+| Release | One installed copy of a chart, with a name, in a namespace. Each change adds a **revision** |
+| Repository | A web server (or OCI registry) that hosts charts |
+| Notes | Text the chart prints after install, usually "how to reach your app" |
+
+Helm renders the templates with your values, then sends the resulting manifests to the API server **with your
+kubeconfig credentials**. There is no server-side Helm component: Helm can do exactly what your user can do,
+nothing more.
+
+It records each release revision as a **Secret** of type `helm.sh/release.v1` in the release's namespace. That
+Secret contains the rendered manifests and the values you supplied, which is how `helm get values` can show them
+later.
+
+### Helm 4
+
+Helm 4, released in November 2025, is the current major version. For everyday work it feels the same as
+Helm 3: the same commands, and existing charts (`apiVersion: v2`) install unchanged. The main visible
+difference is that new installs use Kubernetes **server-side apply**, so the API server tracks which fields Helm
+owns. Helm 4 also has a new plugin system; you will not need plugins in this course.
+
+### Helm commands
+
+```bash title="Install, inspect, change, remove"
+helm repo add podinfo https://stefanprodan.github.io/podinfo   # register a chart repository
+helm repo update                                              # fetch its latest index
+helm search repo podinfo                                      # charts and versions it offers
+helm show values podinfo/podinfo                              # the chart's default values
+helm install web podinfo/podinfo -n demo --create-namespace -f lab-values.yaml
+helm list -n demo                                             # releases in the namespace
+helm get values web -n demo                                   # values supplied at install
+helm get notes web -n demo                                    # the chart's notes for this release
+helm upgrade web podinfo/podinfo -n demo --reuse-values --set replicaCount=3
+helm uninstall web -n demo                                    # remove every object of the release
+```
+
+`-f file.yaml` and `--set key=value` override the chart's defaults; later ones win. `helm get values` shows only
+what you supplied; add `--all` to see the merged result.
+
+## Why this matters for security
+
+kind is where you will practise every attack in the Kubernetes track, starting with
+**Scoping, access and rules of engagement**, which turns "only ever the kind context" into a rule. Helm matters
+in its own right. Values often carry passwords, API keys and connection strings, and because they are stored in
+a release Secret, anyone who can read Secrets in that namespace can read them: a classic find in
+**Hunting secrets**. Charts are third-party code that you run with your own permissions, which ties into
+**Supply chain: registries and images**. And Helm is often driven by automation with broad rights, a theme of
+**GitOps attack paths: Flux and Argo CD**.
+
+<Callout type="warn" title="Values are not a vault">
+Passing a password with `--set` or a values file puts it in plain text in the release Secret, your shell
+history and often a Git repository. Reference an existing Kubernetes Secret, or use a secrets manager, instead.
+</Callout>
+
+## What you will do
+
+1. Create a kind cluster called `csl-f6` and see its node container in `docker ps`.
+2. Check the context gate, then list the nodes.
+3. Add the podinfo repository, update it and look at the chart's default values.
+4. Install the chart as release `web` in namespace `demo` with `lab-values.yaml`.
+5. List the release, its pods and the release Secret Helm created.
+6. Read the release's notes and the values it was given, and submit the UI message.

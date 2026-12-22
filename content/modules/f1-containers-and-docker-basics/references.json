@@ -1,0 +1,44 @@
+[
+  {
+    "kind": "guide",
+    "title": "What is a container?",
+    "url": "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/",
+    "publisher": "Docker",
+    "supports": "A container is an isolated process started from an image, and how it compares with a VM."
+  },
+  {
+    "kind": "guide",
+    "title": "What is an image?",
+    "url": "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/",
+    "publisher": "Docker",
+    "supports": "Images are read-only templates that containers are started from."
+  },
+  {
+    "kind": "guide",
+    "title": "Docker overview: Docker architecture",
+    "url": "https://docs.docker.com/get-started/docker-overview/",
+    "publisher": "Docker",
+    "supports": "The client sends API requests to the Docker daemon, which builds and runs containers."
+  },
+  {
+    "kind": "tool",
+    "title": "docker container run reference",
+    "url": "https://docs.docker.com/reference/cli/docker/container/run/",
+    "publisher": "Docker",
+    "supports": "The -d, --name, -p, -e and --rm options."
+  },
+  {
+    "kind": "tool",
+    "title": "docker inspect reference",
+    "url": "https://docs.docker.com/reference/cli/docker/inspect/",
+    "publisher": "Docker",
+    "supports": "Reading a container's configuration as JSON and picking fields with --format."
+  },
+  {
+    "kind": "guide",
+    "title": "namespaces(7) and cgroups(7)",
+    "url": "https://man7.org/linux/man-pages/man7/namespaces.7.html",
+    "publisher": "Linux man-pages project",
+    "supports": "Namespaces give a process its own view of system resources; cgroups limit what it may use."
+  }
+]

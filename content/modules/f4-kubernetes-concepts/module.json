@@ -1,0 +1,28 @@
+{
+  "title": "Kubernetes concepts",
+  "track": "foundations",
+  "order": 4,
+  "summary": "What Kubernetes is, why it exists and how its parts fit together: the control plane, nodes, desired state and the handful of resource kinds every later module uses. Then explore a small running app with kubectl get and describe.",
+  "objectives": [
+    "Explain what the API server, etcd, scheduler, controller manager and kubelet each do",
+    "Describe desired state and reconciliation, and why a deleted pod comes back",
+    "Tell apart a Pod, Deployment, ReplicaSet, Service, Namespace, ConfigMap, Secret and ServiceAccount",
+    "Read the four top-level fields of a YAML manifest: apiVersion, kind, metadata and spec"
+  ],
+  "difficulty": "Beginner",
+  "minutes": 35,
+  "tags": [
+    "control plane",
+    "desired state",
+    "workloads",
+    "manifests"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "A small kind cluster runs a shop app in the `shop` namespace. Check you are on the right cluster, look at its nodes and control plane, then walk the app from Deployment to pods to Service to its configuration. The release note the team left in the app's ConfigMap is the flag.",
+    "verify": "flag",
+    "flagSha256": "09318e1dadb0dd80ef8f62eabb77e834d386b8b002ecec82b074b97ee15dfa9b",
+    "flagHint": "the RELEASE_NOTE value in the web-config ConfigMap, CSL{...}",
+    "isolation": "standard"
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "hostname": "lab",
+  "prompt": "learner@lab:~$ ",
+  "boot": [
+    "[lab] kubeconfig has two contexts: kind-scratch and kind-csl-f5 (read-only user csl-viewer)",
+    "[lab] a teammate left worker-fix.yaml in your home folder (mock mode)"
+  ],
+  "hints": [
+    "Gate first: which context is current? Is it the lab cluster?",
+    "List the contexts with `kubectl config get-contexts`, switch with `kubectl config use-context kind-csl-f5`, then list the pods in `payments`.",
+    "One pod is in CrashLoopBackOff. `kubectl describe pod <name> -n payments` shows its exit code and events.",
+    "The program says why it gave up in its own output: read the pod's logs (add `--previous` if needed).",
+    "Exact commands: kubectl config use-context kind-csl-f5, then kubectl logs worker-5f7b9c8d4-mh2tz -n payments --previous"
+  ],
+  "commands": [
+    {
+      "cmd": [
+        "kubectl config current-context"
+      ],
+      "out": "kind-scratch\n\nThat is not the lab cluster (kind-csl-f5). Stop before running anything else.",
+      "outFixed": "kind-csl-f5"
+    },
+    {
+      "cmd": [
+        "kubectl config get-contexts"
+      ],
+      "out": "CURRENT   NAME           CLUSTER        AUTHINFO       NAMESPACE\n          kind-csl-f5    kind-csl-f5    csl-viewer     \n*         kind-scratch   kind-scratch   kind-scratch   ",
+      "outFixed": "CURRENT   NAME           CLUSTER        AUTHINFO       NAMESPACE\n*         kind-csl-f5    kind-csl-f5    csl-viewer     \n          kind-scratch   kind-scratch   kind-scratch   "
+    },
+    {
+      "cmd": [
+        "kubectl config use-context kind-csl-f5"
+      ],
+      "out": "Switched to context \"kind-csl-f5\".",
+      "fix": true
+    },
+    {
+      "cmd": [
+        "kubectl get pods -A",
+        "kubectl get pods --all-namespaces",
+        "kubectl get po -A"
+      ],
+      "out": "NAMESPACE            NAME                                           READY   STATUS    RESTARTS   AGE\nkube-system          coredns-7d5c9b8f6d-8pvlx                       1/1     Running   0          3d\nkube-system          coredns-7d5c9b8f6d-zr4ts                       1/1     Running   0          3d\nkube-system          etcd-scratch-control-plane                     1/1     Running   0          3d\nkube-system          kindnet-b7wxn                                  1/1     Running   0          3d\nkube-system          kube-apiserver-scratch-control-plane           1/1     Running   0          3d\nkube-system          kube-controller-manager-scratch-control-plane  1/1     Running   0          3d\nkube-system          kube-proxy-q2lzd                               1/1     Running   0          3d\nkube-system          kube-scheduler-scratch-control-plane           1/1     Running   0          3d\nlocal-path-storage   local-path-provisioner-6b5c8d7f9-k4xmq         1/1     Running   0          3d\n\nNo payments namespace here: this is the `scratch` cluster.",
+      "outFixed": "NAMESPACE            NAME                                          READY   STATUS             RESTARTS        AGE\nkube-system          coredns-7d5c9b8f6d-4kqzt                      1/1     Running            0               20m\nkube-system          coredns-7d5c9b8f6d-tw8jm                      1/1     Running            0               20m\nkube-system          etcd-csl-f5-control-plane                     1/1     Running            0               20m\nkube-system          kindnet-9xvbp                                 1/1     Running            0               20m\nkube-system          kindnet-lq2sd                                 1/1     Running            0               20m\nkube-system          kube-apiserver-csl-f5-control-plane           1/1     Running            0               20m\nkube-system          kube-controller-manager-csl-f5-control-plane  1/1     Running            0               20m\nkube-system          kube-proxy-6hzrm                              1/1     Running            0               20m\nkube-system          kube-proxy-wc5fx                              1/1     Running            0               20m\nkube-system          kube-scheduler-csl-f5-control-plane           1/1     Running            0               20m\nlocal-path-storage   local-path-provisioner-6b5c8d7f9-j2nqw        1/1     Running            0               20m\npayments             api-7c9d8f6b5-qn4wr                           1/1     Running            0               14m\npayments             api-7c9d8f6b5-v8hkd                           1/1     Running            0               14m\npayments             worker-5f7b9c8d4-mh2tz                        0/1     CrashLoopBackOff   7 (2m11s ago)   14m"
+    },
+    {
+      "cmd": [
+        "kubectl get pods -n payments",
+        "kubectl get po -n payments",
+        "kubectl -n payments get pods"
+      ],
+      "out": "No resources found in payments namespace.\n\nCheck the context: you may be on the wrong cluster.",
+      "outFixed": "NAME                     READY   STATUS             RESTARTS        AGE\napi-7c9d8f6b5-qn4wr      1/1     Running            0               14m\napi-7c9d8f6b5-v8hkd      1/1     Running            0               14m\nworker-5f7b9c8d4-mh2tz   0/1     CrashLoopBackOff   7 (2m11s ago)   14m"
+    },
+    {
+      "cmd": [
+        "kubectl get pods -n payments -o wide",
+        "kubectl -n payments get pods -o wide"
+      ],
+      "out": "No resources found in payments namespace.\n\nCheck the context: you may be on the wrong cluster.",
+      "outFixed": "NAME                     READY   STATUS             RESTARTS        AGE   IP           NODE            NOMINATED NODE   READINESS GATES\napi-7c9d8f6b5-qn4wr      1/1     Running            0               14m   10.244.1.5   csl-f5-worker   <none>           <none>\napi-7c9d8f6b5-v8hkd      1/1     Running            0               14m   10.244.1.6   csl-f5-worker   <none>           <none>\nworker-5f7b9c8d4-mh2tz   0/1     CrashLoopBackOff   7 (2m11s ago)   14m   10.244.1.7   csl-f5-worker   <none>           <none>"
+    },
+    {
+      "cmd": [
+        "kubectl get pods -n payments -l app=worker",
+        "kubectl get pods -l app=worker -n payments",
+        "kubectl -n payments get pods -l app=worker"
+      ],
+      "out": "No resources found in payments namespace.\n\nCheck the context: you may be on the wrong cluster.",
+      "outFixed": "NAME                     READY   STATUS             RESTARTS        AGE\nworker-5f7b9c8d4-mh2tz   0/1     CrashLoopBackOff   7 (2m11s ago)   14m"
+    },
+    {
+      "cmd": [
+        "kubectl describe pod worker-5f7b9c8d4-mh2tz -n payments",
+        "kubectl -n payments describe pod worker-5f7b9c8d4-mh2tz",
+        "kubectl describe pods worker-5f7b9c8d4-mh2tz -n payments"
+      ],
+      "out": "Error from server (NotFound): pods \"worker-5f7b9c8d4-mh2tz\" not found\n\nCheck the context: you may be on the wrong cluster.",
+      "outFixed": "Name:             worker-5f7b9c8d4-mh2tz\nNamespace:        payments\nPriority:         0\nService Account:  worker\nNode:             csl-f5-worker/172.18.0.3\nStart Time:       Tue, 22 Dec 2026 08:27:40 +0000\nLabels:           app=worker\n                  pod-template-hash=5f7b9c8d4\nAnnotations:      <none>\nStatus:           Running\nIP:               10.244.1.7\nControlled By:    ReplicaSet/worker-5f7b9c8d4\nContainers:\n  worker:\n    Container ID:   containerd://a71e09c4d2b8...\n    Image:          payments/worker:2.3.1\n    Port:           <none>\n    Host Port:      <none>\n    State:          Waiting\n      Reason:       CrashLoopBackOff\n    Last State:     Terminated\n      Reason:       Error\n      Exit Code:    1\n      Started:      Tue, 22 Dec 2026 08:39:16 +0000\n      Finished:     Tue, 22 Dec 2026 08:39:17 +0000\n    Ready:          False\n    Restart Count:  7\n    Environment:\n      QUEUE_URL:  \n      LOG_LEVEL:  info\n    Mounts:\n      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-7qx2c (ro)\nConditions:\n  Type                        Status\n  PodReadyToStartContainers   True\n  Initialized                 True\n  Ready                       False\n  ContainersReady             False\n  PodScheduled                True\nEvents:\n  Type     Reason     Age                  From               Message\n  ----     ------     ----                 ----               -------\n  Normal   Scheduled  14m                  default-scheduler  Successfully assigned payments/worker-5f7b9c8d4-mh2tz to csl-f5-worker\n  Normal   Pulled     11m (x6 over 14m)    kubelet            Container image \"payments/worker:2.3.1\" already present on machine\n  Warning  BackOff    12s (x58 over 13m)   kubelet            Back-off restarting failed container worker in pod worker-5f7b9c8d4-mh2tz_payments(4c1d7e2a-0b9f-4e63-9a58-7f3e2d1c6b80)\n\nExit code 1 after about one second, every time: the program itself is giving up. Its logs will say why."
+    },
+    {
+      "cmd": [
+        "kubectl get pod worker-5f7b9c8d4-mh2tz -n payments -o jsonpath='{.status.containerStatuses[0].restartCount}'",
+        "kubectl get pod worker-5f7b9c8d4-mh2tz -n payments -o jsonpath=\"{.status.containerStatuses[0].restartCount}\""
+      ],
+      "out": "Error from server (NotFound): pods \"worker-5f7b9c8d4-mh2tz\" not found\n\nCheck the context: you may be on the wrong cluster.",
+      "outFixed": "7"
+    },
+    {
+      "cmd": [
+        "kubectl get pod worker-5f7b9c8d4-mh2tz -n payments -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'",
+        "kubectl get pod worker-5f7b9c8d4-mh2tz -n payments -o jsonpath=\"{.status.containerStatuses[0].lastState.terminated.exitCode}\""
+      ],
+      "out": "Error from server (NotFound): pods \"worker-5f7b9c8d4-mh2tz\" not found\n\nCheck the context: you may be on the wrong cluster.",
+      "outFixed": "1"
+    },
+    {
+      "cmd": [
+        "kubectl get deploy worker -n payments -o jsonpath='{.spec.template.spec.containers[0].env}'",
+        "kubectl get deployment worker -n payments -o jsonpath='{.spec.template.spec.containers[0].env}'"
+      ],
+      "out": "Error from server (NotFound): deployments.apps \"worker\" not found\n\nCheck the context: you may be on the wrong cluster.",
+      "outFixed": "[{\"name\":\"QUEUE_URL\"},{\"name\":\"LOG_LEVEL\",\"value\":\"info\"}]\n\nQUEUE_URL is defined with no value."
+    },
+    {
+      "cmd": [
+        "kubectl logs worker-5f7b9c8d4-mh2tz -n payments",
+        "kubectl logs worker-5f7b9c8d4-mh2tz -n payments --previous",
+        "kubectl logs --previous worker-5f7b9c8d4-mh2tz -n payments",
+        "kubectl -n payments logs worker-5f7b9c8d4-mh2tz",
+        "kubectl logs worker-5f7b9c8d4-mh2tz -n payments -p"
+      ],
+      "out": "Error from server (NotFound): pods \"worker-5f7b9c8d4-mh2tz\" not found\n\nCheck the context: you may be on the wrong cluster.",
+      "outFixed": "2026-12-22T08:39:16Z INFO  payments-worker 2.3.1 starting\n2026-12-22T08:39:16Z INFO  loading settings from environment\n2026-12-22T08:39:17Z ERROR required setting QUEUE_URL is empty\n2026-12-22T08:39:17Z ERROR startup aborted (incident tag CSL{read-the-logs-first})\n2026-12-22T08:39:17Z INFO  exiting with code 1\n\nDiagnosis: the Deployment sets QUEUE_URL with no value. Report it; don't change it. Submit the incident tag."
+    },
+    {
+      "cmd": [
+        "kubectl exec -it worker-5f7b9c8d4-mh2tz -n payments -- sh",
+        "kubectl exec worker-5f7b9c8d4-mh2tz -n payments -- env",
+        "kubectl -n payments exec -it worker-5f7b9c8d4-mh2tz -- sh"
+      ],
+      "out": "Error from server (NotFound): pods \"worker-5f7b9c8d4-mh2tz\" not found\n\nCheck the context: you may be on the wrong cluster.",
+      "outFixed": "Error from server (Forbidden): pods \"worker-5f7b9c8d4-mh2tz\" is forbidden: User \"csl-viewer\" cannot create resource \"pods/exec\" in API group \"\" in the namespace \"payments\"\n\nYour lab user is read-only. And a crashing container has nothing running to exec into anyway: logs are the way in."
+    },
+    {
+      "cmd": [
+        "kubectl auth can-i delete pods -n payments"
+      ],
+      "out": "yes\n\nOn kind-scratch you are the cluster admin. Make sure you are on the lab context.",
+      "outFixed": "no"
+    },
+    {
+      "cmd": [
+        "kubectl auth can-i get pods/log -n payments",
+        "kubectl auth can-i get pods -n payments",
+        "kubectl auth can-i list pods -n payments"
+      ],
+      "out": "yes",
+      "outFixed": "yes"
+    },
+    {
+      "cmd": [
+        "kubectl auth can-i --list -n payments"
+      ],
+      "out": "Resources   Non-Resource URLs   Resource Names   Verbs\n*.*         []                  []               [*]\n            [*]                 []               [*]\n\nEverything: this is the scratch cluster's admin user.",
+      "outFixed": "Resources                                       Non-Resource URLs   Resource Names   Verbs\nselfsubjectreviews.authentication.k8s.io        []                  []               [create]\nselfsubjectaccessreviews.authorization.k8s.io   []                  []               [create]\nselfsubjectrulesreviews.authorization.k8s.io    []                  []               [create]\nconfigmaps                                      []                  []               [get list watch]\nendpoints                                       []                  []               [get list watch]\npods                                            []                  []               [get list watch]\npods/log                                        []                  []               [get list watch]\nservices                                        []                  []               [get list watch]\ndeployments.apps                                []                  []               [get list watch]\nreplicasets.apps                                []                  []               [get list watch]\n\nRead-only: you can look and read logs, but not change, delete or exec."
+    },
+    {
+      "cmd": [
+        "kubectl apply -f worker-fix.yaml -n payments --dry-run=server",
+        "kubectl apply -f worker-fix.yaml --dry-run=server -n payments",
+        "kubectl apply --dry-run=server -f worker-fix.yaml -n payments"
+      ],
+      "out": "deployment.apps/worker created (server dry run)\n\nOn the scratch cluster, where no worker exists. Wrong context.",
+      "outFixed": "Error from server (Forbidden): error when applying patch:\ndeployments.apps \"worker\" is forbidden: User \"csl-viewer\" cannot patch resource \"deployments\" in API group \"apps\" in the namespace \"payments\"\n\nA server dry run still checks permissions: it tells you the change would be refused, without changing anything."
+    },
+    {
+      "cmd": [
+        "kubectl explain pod.spec.containers.env"
+      ],
+      "out": "KIND:       Pod\nVERSION:    v1\n\nFIELD: env <[]EnvVar>\n\nDESCRIPTION:\n    List of environment variables to set in the container. Cannot be updated.\n\nFIELDS:\n  name\t<string> -required-\n    Name of the environment variable.\n\n  value\t<string>\n    Variable references $(VAR_NAME) are expanded using the previously defined\n    environment variables in the container and any service environment\n    variables. Defaults to \"\".\n\n  valueFrom\t<EnvVarSource>\n    Source for the environment variable's value. Cannot be used if value is not\n    empty."
+    }
+  ]
+}

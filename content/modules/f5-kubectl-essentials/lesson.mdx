@@ -1,0 +1,114 @@
+## What kubectl is
+
+`kubectl` is the command-line client for the Kubernetes API. It does not run anything itself: every command
+becomes an HTTPS request to a cluster's API server, which checks who you are, whether you are allowed, and then
+answers or acts. Learn kubectl well and you can explore, diagnose and assess any cluster, whether it runs on a
+laptop or in a cloud.
+
+## kubeconfig, contexts and namespaces
+
+kubectl reads a **kubeconfig** file to know where to send requests and which credentials to use. By default it
+is `~/.kube/config`; the `KUBECONFIG` environment variable or the `--kubeconfig` flag can point elsewhere. One
+file can describe many clusters.
+
+| Piece | What it is |
+|---|---|
+| cluster | An API server address and the certificate to trust it |
+| user | Credentials: a client certificate, a token or a login plugin |
+| context | A named pairing of one cluster, one user and, optionally, a default namespace |
+| current-context | The context every command uses unless you say otherwise |
+
+<Callout type="tip" title="A phone with saved numbers">
+Your kubeconfig is a phone's contact list, and the current context is the number already on the screen. Press
+"call" and you reach whoever is on the screen, not whoever you were thinking of. So look before you dial.
+</Callout>
+
+That is the **context gate**, used in every Kubernetes module of this course: before anything else, run
+`kubectl config current-context` and stop if it is not the cluster you expect. `kubectl config get-contexts`
+lists every context and marks the current one with `*`; `kubectl config use-context <name>` switches.
+
+Most objects live in a **namespace**. Without `-n`, kubectl uses the context's default namespace (usually
+`default`), which is why "No resources found" so often means "wrong namespace", not "nothing there". `-A`
+(`--all-namespaces`) asks every namespace at once.
+
+## The everyday verbs
+
+| Verb | What it does | Changes the cluster? |
+|---|---|---|
+| `get` | One-line summary of objects | No |
+| `describe` | Readable report on one object, with its recent **events** | No |
+| `logs` | A container's output; `--previous` shows the last crashed run | No |
+| `explain` | Built-in documentation for any field, e.g. `pod.spec.containers` | No |
+| `auth can-i` | Asks the API server whether you may do something | No |
+| `exec` | Runs a command inside a running container | Can do, inside the container |
+| `apply` | Creates or updates objects from a manifest | Yes |
+| `delete` | Removes objects | Yes |
+
+Read-only verbs are safe to explore with. Before an `apply`, `--dry-run=server` sends the request through all
+the API server's checks without saving anything, so you see whether it would succeed and what it would do.
+
+## Output formats
+
+`get` can print the same object several ways:
+
+- `-o wide`: extra columns, such as the pod's IP and node.
+- `-o yaml` or `-o json`: the full object as the API server stores it, `spec` and `status` included.
+- `-o jsonpath='...'`: just the fields you name, ideal for scripts and quick answers.
+
+A jsonpath expression is a path through the JSON object, written inside braces. `.status.phase` is the pod's
+phase; `.items[*].metadata.name` is every name in a list. Running `-o json` once shows you the paths to use.
+
+**Labels** let you select groups of objects instead of naming them one by one: `-l app=worker` matches every
+object labelled `app=worker`, and `-l 'tier in (api,worker)'` matches either value.
+
+## Reading a crashing pod
+
+A pod that starts, fails and is restarted again and again shows `CrashLoopBackOff`: the kubelet waits longer
+between each restart. kubectl gives you three places to look, in this order:
+
+1. `get pods`: the status and the **RESTARTS** count.
+2. `describe pod`: **Last State** (exit code, reason) and the **Events** at the bottom.
+3. `logs`: what the program itself printed before it died. Add `--previous` if a new attempt has already started.
+
+Most crashes are explained by step 3. Note that diagnosing is not fixing: in an assessment you report what you
+found and leave the client's workload as it was.
+
+## The commands you will use
+
+```bash title="Gate, then look"
+kubectl config current-context                    # the gate: which cluster?
+kubectl config get-contexts                       # every context; * marks the current one
+kubectl config use-context kind-csl-f5            # switch (changes your kubeconfig, not the cluster)
+kubectl get pods -A                               # every namespace
+kubectl get pods -n payments -o wide              # one namespace, extra columns
+kubectl get pods -n payments -l app=worker        # select by label
+kubectl describe pod <pod> -n payments            # status, last state, events
+kubectl logs <pod> -n payments --previous         # output of the last crashed run
+kubectl get pod <pod> -n payments -o jsonpath='{.status.containerStatuses[0].restartCount}'
+kubectl explain pod.spec.containers.env           # what does this field mean?
+kubectl auth can-i delete pods -n payments        # am I allowed to?
+kubectl apply -f fix.yaml --dry-run=server        # would this work? (nothing is saved)
+```
+
+## Why this matters for security
+
+kubectl is the assessor's main instrument, so its habits are security habits. Running commands against the
+wrong context is a scope breach, which is why **Scoping, access and rules of engagement** makes the context
+gate a rule. `get -A` and `-o wide` are the backbone of **Reconnaissance: what is in the cluster?**.
+`auth can-i`, especially `--list`, is how **RBAC: who can do what?** maps a set of credentials. `-o yaml` and
+jsonpath are how **Hunting secrets** reads values out of Secrets, environment variables and annotations; and
+logs often leak tokens and connection strings too.
+
+<Callout type="warn" title="Read-only first">
+`delete`, `apply` and `exec` change things. In an assessment, use them only when the rules of engagement allow
+it, and prefer `--dry-run=server` when you only need to prove that a change would be accepted.
+</Callout>
+
+## What you will do
+
+1. Pass the context gate and see that the wrong cluster is selected.
+2. List the contexts and switch to `kind-csl-f5`.
+3. List the pods in `payments` and spot the one in `CrashLoopBackOff`.
+4. Describe it and read its last state and events.
+5. Use jsonpath to pull out its restart count and exit code.
+6. Read its logs, find the reason for the crash and submit the incident tag. Fix nothing.

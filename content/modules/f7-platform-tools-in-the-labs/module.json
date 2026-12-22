@@ -1,0 +1,29 @@
+{
+  "title": "The platform tools in the labs",
+  "track": "foundations",
+  "order": 7,
+  "summary": "Meet the tools that run inside the practice cluster: Kubernetes Goat, Gatekeeper, Flux, Argo CD, Gitea and an image registry. Learn what each one does and why real teams run it, then find each one with kubectl.",
+  "objectives": [
+    "Describe what Kubernetes Goat, Gatekeeper, Flux, Argo CD, Gitea and a registry each do in a cluster",
+    "Find each tool's namespace and custom resources with `kubectl get`",
+    "Explain how GitOps tools turn a commit in Git into running workloads",
+    "List a registry's images through a local port-forward with `curl` and the registry API"
+  ],
+  "difficulty": "Beginner",
+  "minutes": 35,
+  "tags": [
+    "Gatekeeper",
+    "GitOps",
+    "Flux",
+    "Argo CD",
+    "registry"
+  ],
+  "lab": {
+    "type": "mock-terminal",
+    "brief": "You have just run `./setup.sh`. Take a tour of the practice cluster: find the namespace of each platform tool, list Gatekeeper's policies, Flux's sources and Argo CD's Applications, and read the registry's catalog. The person who set up the tour left a note on one Argo CD Application: find it and submit the value.",
+    "verify": "flag",
+    "flagSha256": "e11e9146dbd31aafa4439516fd9ae82958a90249764ed8c5ccd23dfb44243418",
+    "flagHint": "a note in an Argo CD Application's annotations, CSL{...}",
+    "isolation": "standard"
+  }
+}

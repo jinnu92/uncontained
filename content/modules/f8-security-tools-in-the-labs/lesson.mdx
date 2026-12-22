@@ -1,0 +1,111 @@
+## Why security people use tools
+
+A cluster has thousands of settings, and an image can hold hundreds of packages. Nobody can check all of that
+by hand on every release, so teams run **security tools** that compare what they find with a list of known
+problems and good practice. Each tool answers one narrow question. Knowing which question, and what the tool
+cannot see, is what makes you useful in an assessment.
+
+<Callout type="tip" title="A car's annual check">
+The garage's test machine checks brakes, lights and emissions against a fixed list in minutes. It will not
+notice that the seller tampered with the odometer, or that the driver is the problem. Scanners are that
+machine: fast and consistent, but only as good as their list. You are the mechanic who looks further.
+</Callout>
+
+## The six tools at a glance
+
+| Tool | Question it answers | Looks at | Kind of output |
+|---|---|---|---|
+| trivy | Which known vulnerabilities, secrets and misconfigurations are in this image or cluster? | Images, files, clusters | Table by severity, with fixed versions |
+| kube-bench | Does this node follow the CIS Kubernetes Benchmark? | Node config files and process flags | PASS / FAIL / WARN per check |
+| kubescape | How does this cluster score against a framework such as NSA or MITRE? | Live Kubernetes objects | Controls, failed resources, a compliance score |
+| syft | What exactly is inside this image? | Image layers | A software bill of materials (SBOM) |
+| cosign | Was this image signed by who we expect? | Signatures stored in the registry | Verified, or an error |
+| Falco | Is something suspicious happening right now? | System calls on each node | Alerts as they happen |
+
+The first four inspect things at rest. cosign checks trust. Falco watches live behaviour.
+
+## trivy: known vulnerabilities
+
+trivy reads every layer of an image, lists the packages, and matches their versions against vulnerability
+databases (CVEs). Each row shows the package, the CVE, a **severity** (CRITICAL, HIGH, MEDIUM, LOW, UNKNOWN),
+the installed version and the **fixed version**. An empty fixed version means no patch exists yet: you can
+only remove the package or accept the risk. `trivy k8s` scans a running cluster's workloads too.
+
+**Limits:** it only knows *published* CVEs, reports packages your app may never load, and cannot judge
+whether a bug is reachable. Severity is generic, not specific to your system.
+
+## kube-bench: the CIS checklist for nodes
+
+The **CIS Kubernetes Benchmark** is a checklist of secure settings for the API server, etcd and kubelet.
+kube-bench runs on a node (in the labs, as a Job from `lab/tools/kube-bench-job.yaml`) and marks each check:
+
+- **PASS**: the setting matches.
+- **FAIL**: it does not: read why before you report it.
+- **WARN**: a manual check: kube-bench cannot decide, so you must.
+
+**Limits:** it checks settings, not whether RBAC or network rules are safe. kube-bench v0.17.0 bundles
+profiles up to CIS 2.0, while the current benchmark is 2.1.0, so note the version you tested against.
+
+## kubescape: posture against a framework
+
+kubescape reads your live objects (pods, roles, network policies) and tests them against controls grouped
+in a **framework** such as NSA-CISA hardening guidance or MITRE ATT&CK. It shows failed resources per control
+and an overall score.
+
+**Limits:** a score is not a risk rating, some controls cannot be evaluated on a laptop cluster, and it does
+not test what an application actually does.
+
+## syft and cosign: what is inside, and who made it
+
+**syft** produces an **SBOM**: the list of every package and version in an image. Store it with the release,
+and when a new CVE appears you can tell in seconds which images contain the package.
+
+**cosign** (from Sigstore) signs an image's digest and stores the signature in the registry. `cosign verify`
+checks that signature against a public key or a signing identity. "no signatures found" means nobody you
+trust vouched for that image.
+
+**Limits:** an SBOM lists what is inside, not whether it is safe. A valid signature proves who signed, not
+that the image is free of bugs; and it protects nothing unless the cluster refuses unsigned images.
+
+## Falco: runtime detection
+
+Falco watches system calls on every node and compares them with **rules** such as "a shell was started in a
+container" or "a sensitive file was read". When a rule matches, it writes an **alert** with the rule's
+priority, the process, its command line and the pod. Falco is not installed by `setup.sh`; the lab simulates
+a cluster that runs it as a DaemonSet in the `falco` namespace.
+
+**Limits:** rules need tuning, or real admin work floods you with false positives. An attacker who knows the
+rules can avoid them, and an alert only helps if someone reads it.
+
+## The commands you will use
+
+```bash title="One run of each tool"
+trivy image --severity HIGH,CRITICAL <image>
+kubectl apply -f lab/tools/kube-bench-job.yaml && kubectl logs job/kube-bench
+kubescape scan framework nsa --include-namespaces <namespace>
+syft <image>
+cosign verify --key cosign.pub <image>
+kubectl -n falco logs daemonset/falco
+```
+
+<Callout type="note" title="Results are a starting point">
+Every result is a lead to confirm, not a finding. Check each one by hand, drop the false positives, and
+remember that no tool here finds a command injection, an exposed `.git` folder or a weak business process.
+</Callout>
+
+## Why this matters for security
+
+You will meet these tools again. **Image hardening & distroless** and **Secrets management & supply chain**
+use trivy, syft and cosign; **Registries and image trust** builds on signing. **Network policies & runtime
+defense** and **Audit logs: detection and response** use Falco. **Control plane, kubelet and etcd** uses
+kube-bench, and **Using the tools, and checking them** compares every tool's output with what you found by
+hand.
+
+## What you will do
+
+1. Scan the `tour/web` image with trivy and read severities and fixed versions
+2. Run kube-bench and read its PASS, FAIL and WARN lines
+3. Scan the `tour` namespace with kubescape
+4. List the image's packages with syft
+5. Verify two image tags with cosign
+6. Read Falco's alerts and find the command someone ran in the pod

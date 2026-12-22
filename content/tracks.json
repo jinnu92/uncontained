@@ -1,5 +1,12 @@
 [
   {
+    "id": "foundations",
+    "title": "Foundations",
+    "summary": "New to containers or Kubernetes? Start here. What Docker, Compose, Kubernetes, kubectl, kind and Helm are, plus the platform and security tools the labs use, each with a short lesson and a simulated terminal lab. Optional: experienced learners can skip it, and it isn't needed for the certificate.",
+    "accent": "cyan",
+    "required": false
+  },
+  {
     "id": "container",
     "title": "Container security",
     "summary": "How containers isolate (and fail to isolate) workloads: privileged flags, image hardening, kernel filters, secrets and the supply chain, network and runtime defence, the Docker host itself, and turning lab results into findings. Each module has a terminal lab in the browser.",

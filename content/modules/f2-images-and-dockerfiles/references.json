@@ -1,0 +1,44 @@
+[
+  {
+    "kind": "guide",
+    "title": "Dockerfile reference",
+    "url": "https://docs.docker.com/reference/dockerfile/",
+    "publisher": "Docker",
+    "supports": "What FROM, RUN, COPY, ENV, USER, EXPOSE, CMD, ENTRYPOINT and LABEL do, including that EXPOSE does not publish a port."
+  },
+  {
+    "kind": "guide",
+    "title": "Understanding the image layers",
+    "url": "https://docs.docker.com/get-started/docker-concepts/building-images/understanding-image-layers/",
+    "publisher": "Docker",
+    "supports": "Images are stacks of layers that are shared between images and stacked at run time."
+  },
+  {
+    "kind": "guide",
+    "title": "Docker build cache",
+    "url": "https://docs.docker.com/build/cache/",
+    "publisher": "Docker",
+    "supports": "A changed step invalidates the cache for itself and every later step."
+  },
+  {
+    "kind": "tool",
+    "title": "docker image history reference",
+    "url": "https://docs.docker.com/reference/cli/docker/image/history/",
+    "publisher": "Docker",
+    "supports": "Listing an image's build steps and the --no-trunc option."
+  },
+  {
+    "kind": "guide",
+    "title": "What is a registry?",
+    "url": "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/",
+    "publisher": "Docker",
+    "supports": "Registries store images; pull, push and login move them."
+  },
+  {
+    "kind": "standard",
+    "title": "OCI Image Format Specification",
+    "url": "https://github.com/opencontainers/image-spec",
+    "publisher": "Open Container Initiative",
+    "supports": "Images are content-addressed by sha256 digests; tags are references that can change."
+  }
+]

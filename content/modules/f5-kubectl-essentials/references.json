@@ -1,0 +1,8 @@
+[
+  { "kind": "guide", "title": "Command line tool (kubectl)", "url": "https://kubernetes.io/docs/reference/kubectl/", "publisher": "Kubernetes", "supports": "kubectl sends requests to the API server; overview of verbs and output formats." },
+  { "kind": "guide", "title": "Organizing cluster access using kubeconfig files", "url": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/", "publisher": "Kubernetes", "supports": "Clusters, users, contexts, the current context and the KUBECONFIG variable." },
+  { "kind": "guide", "title": "JSONPath support", "url": "https://kubernetes.io/docs/reference/kubectl/jsonpath/", "publisher": "Kubernetes", "supports": "Selecting fields with `-o jsonpath`." },
+  { "kind": "guide", "title": "Debug running pods", "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/", "publisher": "Kubernetes", "supports": "Using describe, events and logs to find why a pod is failing." },
+  { "kind": "guide", "title": "Authorization: checking API access", "url": "https://kubernetes.io/docs/reference/access-authn-authz/authorization/#checking-api-access", "publisher": "Kubernetes", "supports": "`kubectl auth can-i` asks the API server whether an action is allowed." },
+  { "kind": "guide", "title": "kubectl Quick Reference", "url": "https://kubernetes.io/docs/reference/kubectl/quick-reference/", "publisher": "Kubernetes", "supports": "Label selectors, `-A`, logs `--previous` and dry runs." }
+]
